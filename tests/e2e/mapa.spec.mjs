@@ -481,6 +481,27 @@ for (const [name, size] of [['zwykły telefon', { width: 390, height: 844 }], ['
   });
 }
 
+test('G-MAPA-11 „Zasięg” na małym telefonie: krąg staje między rodzajami a guzikami, także gdy ktoś stuka, zanim mapa dojedzie', { ...phone, width: 360, height: 640 }, async (h) => {
+  await standing(h);
+  await h.tap(button(h, 'Zasięg'));
+  const more = button(h, 'Dalej, większy krąg');
+  const less = button(h, 'Bliżej, mniejszy krąg');
+  // At once, while the map is still making room for the ring.
+  await h.tap(more);
+  await h.tap(more);
+  const hurried = await ball(h);
+  const shown = await minutes(h);
+  await h.tap(less);
+  await h.wait(900);
+  await h.tap(more);
+  await h.wait(900);
+  const calm = await ball(h);
+  expect(await minutes(h)).toBe(shown);
+  expect(Math.abs(hurried.y - calm.y)).toBeLessThan(6);
+  const bar = await top(h).locator('.map-reach').boundingBox();
+  expect(calm.y + 33).toBeLessThan(bar.y);
+});
+
 test('G-MAPA-11 krąg guzikami i z klawiatury: mniejszy, większy, całe miasto', phone, async (h) => {
   await standing(h);
   const open = (await pins(h)).filter((pin) => pin.open).length;

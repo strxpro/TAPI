@@ -129,6 +129,8 @@ export class MapEngine implements Ground {
   private retryTimer: ReturnType<typeof setTimeout> | undefined;
   private wasHeld = false;
   private flights = 0;
+  /** Where the free room ends up. A flight or a hand can cut the way there short, so whoever comes next takes the rest of it along. */
+  private pads: Padding;
 
   private lean: number;
   private leaning: { from: number; to: number; start: number } | null = null;
@@ -193,6 +195,7 @@ export class MapEngine implements Ground {
     this.maxZoom = city.maxZoom;
     this.map.touchZoomRotate.disableRotation();
     this.map.keyboard.disableRotation();
+    this.pads = options.padding;
     this.map.setPadding(options.padding);
 
     this.sheet = new IceLayer(city.center, this.icePaint());
@@ -594,7 +597,7 @@ export class MapEngine implements Ground {
     // Near things slide straight, only far ones rise and land.
     const near = Math.hypot(p.x - c.x, p.y - c.y) < 1.5 * Math.max(clientWidth, clientHeight);
     return this.travel(() => {
-      const camera = { center: toLngLat(at), zoom: target, ...this.turning(target, pitch, bearing), ...this.timing(ms) };
+      const camera = { center: toLngLat(at), zoom: target, padding: this.pads, ...this.turning(target, pitch, bearing), ...this.timing(ms) };
       if (near || this.reducedMotion) map.easeTo(camera);
       else map.flyTo({ ...camera, curve: 1.3 });
     });
@@ -623,6 +626,7 @@ export class MapEngine implements Ground {
     } else if (this.led) {
       this.led = false;
       this.on.move({ center: this.center(), zoom: map.getZoom(), byHand: true });
+      this.setPadding(this.pads);
     }
   }
 
@@ -630,7 +634,7 @@ export class MapEngine implements Ground {
     if (!points.length) return Promise.resolve('arrived');
     const { map } = this;
     const around = typeof margin === 'number' ? { top: margin, right: margin, bottom: margin, left: margin } : { top: 48, right: 48, bottom: 48, left: 48, ...margin };
-    const { top = 0, right = 0, bottom = 0, left = 0 } = map.getPadding();
+    const { top, right, bottom, left } = this.pads;
     const free = { top: top + around.top, right: right + around.right, bottom: bottom + around.bottom, left: left + around.left };
     const lean = this.leaning?.to ?? this.lean;
     const { width, height } = this.size();
@@ -638,15 +642,18 @@ export class MapEngine implements Ground {
     // The margins do not stay: the same picture, seen from the middle of what is free without them.
     const seen: Seen = { center: view.center, zoom: view.zoom, middle: [(width + free.left - free.right) / 2, (height + free.top - free.bottom) / 2], height, pitch: lean * pitchAt(view.zoom), bearing: 0 };
     const center = groundOn({ x: (width + left - right) / 2, y: (height + top - bottom) / 2 }, seen);
-    return this.travel(() => map.easeTo({ center: toLngLat(center), zoom: view.zoom, ...this.turning(view.zoom, undefined, 0), ...this.timing(ms) }));
+    return this.travel(() => map.easeTo({ center: toLngLat(center), zoom: view.zoom, padding: this.pads, ...this.turning(view.zoom, undefined, 0), ...this.timing(ms) }));
   }
 
   setPadding(padding: Padding): void {
+    this.pads = padding;
     const now = this.map.getPadding();
     if ((['top', 'right', 'bottom', 'left'] as const).every((side) => (now[side] ?? 0) === padding[side])) return;
+    // Whoever holds the camera would cut it short with the next frame: `look(null)` comes back to it.
+    if (this.led) return;
     // A flight on its way must not be cut short by a sheet sliding in, nor a finger by anything.
     if (this.map.isMoving()) {
-      this.map.once('moveend', () => queueMicrotask(() => this.setPadding(padding)));
+      this.map.once('moveend', () => queueMicrotask(() => this.setPadding(this.pads)));
       return;
     }
     this.map.easeTo({ padding, ...this.timing(this.motion.paddingMs) });

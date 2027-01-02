@@ -20,7 +20,7 @@
 /* Said by the pill under the kinds, where no card can cover it. */
 .map .tmap-note { display: none; }
 .map-offline { position: absolute; z-index: 5; left: var(--edge); top: calc(var(--safe-top, 0px) + 128px); max-width: calc(100% - 2 * var(--edge)); display: flex; align-items: center; border-radius: 22px; background: var(--surf); color: var(--ink); font-size: var(--t-small); font-weight: 700; box-shadow: 0 10px 24px -14px var(--cast), 0 0 0 1px var(--hair); }
-.map-offline > button { min-height: 44px; min-width: 44px; display: flex; align-items: center; gap: 8px; padding: 0 13px; text-align: left; }
+.map-offline > button { min-height: 44px; min-width: 44px; display: flex; align-items: center; gap: 8px; padding: 6px 13px; text-align: left; }
 .map-offline > button > span { text-wrap: pretty; }
 .map-offline > .map-again { flex: none; min-height: 34px; margin: 5px; border-radius: 17px; background: var(--ink); color: var(--mist); font-weight: 780; }
 .map-offline > .map-again::before { content: ''; position: absolute; inset: 0 0 0 auto; width: 110px; }
