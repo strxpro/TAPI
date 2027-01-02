@@ -141,7 +141,7 @@ Pliki `0029` (tabele) i `0030` (funkcje). Jedna nowa tabela: `venue_views`, ile 
 
 ## 10. Plan dnia
 
-Plik `0028`, potem `0055` (kwota), `0061` (kolejność i posiłki) i `0064` (wyjazdy). Bez nowych tabel: plan leży w `plans` razem z pytaniem, a atrakcje w `spots` dostały rodzaj, dzielnicę, link i `checks` (co gość ma sprawdzić u nich). Pytanie to też „z kim” i „co lubię”: widzi je tylko autor, jest w jego paczce z danymi i znika z kontem.
+Plik `0028`, potem `0055` (kwota), `0061` (kolejność i posiłki), `0064` (wyjazdy) i `0069` (szybciej). Bez nowych tabel: plan leży w `plans` razem z pytaniem, a atrakcje w `spots` dostały rodzaj, dzielnicę, link i `checks` (co gość ma sprawdzić u nich). Pytanie to też „z kim” i „co lubię”: widzi je tylko autor, jest w jego paczce z danymi i znika z kontem.
 
 - Układanie to `private.plan_generate`, te same zasady co w pokazie. Zmieniasz zasadę w jednym miejscu, zmień w drugim: `npm test -- plan-zgodnosc` losuje plany i porównuje każdą odpowiedź.
 - **Większa kwota nigdy nie daje tańszego planu**, także na kilka dni i przy jednym dniu od nowa. Jak to działa, mówi „Kwota” w `docs/KONTRAKT.md`. Liczby są w `PLANNER` (`rungs`, `rich`, `stepDays`).
@@ -202,7 +202,7 @@ Plik `0040`. Trzy kolumny w `venues`: `listing` (skąd i kiedy to wiemy; null = 
 ## Warto wiedzieć
 
 - Darmowy projekt Supabase zasypia po tygodniu bez ruchu. Przed otwarciem dla gości przejdź na płatny: ma też codzienne kopie.
-- Zmieniasz cenę albo limit w `src/view/config/business.ts`? `node supabase/tests/app-config.mjs > supabase/migrations/0069_liczby.sql` (kolejny wolny numer), potem `npx supabase db push --remote`.
+- Zmieniasz cenę albo limit w `src/view/config/business.ts`? `node supabase/tests/app-config.mjs > supabase/migrations/00NN_liczby.sql` (NN to kolejny wolny numer, wyższy od ostatniego pliku), potem `npx supabase db push --remote`.
 - Wgranych migracji nie zmieniaj. Każda poprawka to nowy plik z następnym numerem.
 - `npm run test:db` sprawdza całą bazę na komputerze programisty, na pustym PostgreSQL, nigdy na prawdziwym projekcie.
 
