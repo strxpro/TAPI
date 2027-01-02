@@ -56,7 +56,7 @@ for (const [world, part, names] of SHARES) {
         await h.wait(330);
         if ((await place(h)) !== name) { bad.push(`${name} ${at}: cofnął się za wcześnie`); break; }
       }
-      if ((await place(h)) === name && spots[0]) await h.drag({ x: spots[0][0], y: spots[0][1] }, [150, 3], { ms: 120 });
+      if ((await place(h)) === name && spots[0]) await h.drag({ x: spots[0][0], y: spots[0][1] }, [190, 3], { ms: 120 });
       await h.wait(380);
       if ((await place(h)) !== home) { bad.push(`${name}: nie cofnął, jest ${await place(h)}`); await h.page.evaluate(() => { for (let i = 0; i < 6 && globalThis.__shell.router.nav.stacks[globalThis.__shell.router.tab].length > 1; i++) globalThis.__shell.router.pop(9); }); await h.wait(500); }
       if (await still(h)) bad.push(`${name}: coś zostało po ruchu`);

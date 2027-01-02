@@ -1,7 +1,7 @@
 /* A light shelf from side to side: white by day, the plum of the screen by night. Over screens, sheets and the panel; only the keyboard and the scanner send it away. */
 .nav {
   position: absolute; z-index: 8; left: 0; right: 0; bottom: 0; height: calc(var(--nav) + var(--nav-low));
-  pointer-events: none; will-change: transform;
+  pointer-events: none;
   --edge-ground: var(--surf); --edge-ink: var(--ink);
 }
 .nav-bar { position: relative; height: 100%; display: flex; pointer-events: auto; touch-action: pan-y; }

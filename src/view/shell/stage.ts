@@ -8,9 +8,11 @@
 import { flushSync } from 'react-dom';
 import { coverOf, MorphPicture, Spot } from './morph';
 import { PANEL, PANEL_TAB, screenOn, stackOf, type Entry, type Gesture, type Rect, type Router, type SheetEntry, type Snapshot, type Transition } from './router';
+import { Film } from './film';
 import { feel } from '../feel/feel';
 import type { Barwa } from '../theme';
 import type { Box } from '../motion/body';
+import { move } from '../motion/lift';
 import { calm, clamp, lerp, onDraw, smooth, Spring, SPRINGS, type Feel } from '../motion/spring';
 import { pageAt, wayOf } from './pages';
 import { boxIn, colourOf, elementOf, forgetTouch, lastTouched } from './source';
@@ -98,6 +100,10 @@ class Run {
   grown: ResizeObserver | null = null;
   /** A sheet begins and ends as the thing it came from: one flat piece in its colour. */
   spot: Spot | null = null;
+  /** Going by itself it is played by the phone; under a finger it is drawn. */
+  film: Film | null = null;
+  /** What a sheet says has made it higher. */
+  grew = false;
 
   constructor(
     readonly key: string,
@@ -126,9 +132,24 @@ class Run {
     this.rubber.lag.set(open ? 1 : 0);
     this.rubber.pull.set(0);
   }
+  /** Out of the hands of the phone, just as it looks now. */
+  cut(): void {
+    this.film?.stop();
+    this.film = null;
+  }
   /** Stops where it is, under a finger. */
   hold(): void {
+    this.cut();
     for (const spring of [...Object.values(this.spring), ...Object.values(this.rubber)]) spring.set(spring.p);
+  }
+  get springs(): Spring[] {
+    return this.kind === 'sheet' ? Object.values(this.rubber) : this.kind === 'slide' ? [this.spring.x] : Object.values(this.spring);
+  }
+  /** Everything that is drawn on the way. */
+  get pieces(): HTMLElement[] {
+    if (this.picture) return this.picture.pieces;
+    const sheet = this.kind === 'sheet' ? [this.layer.parentElement, scrimOf(this.layer), this.spot?.el] : [];
+    return [this.layer, this.below, ...sheet].filter((piece): piece is HTMLElement => Boolean(piece));
   }
   aim(open: boolean, feeling: Feel): void {
     if (this.kind === 'sheet') {
@@ -361,9 +382,19 @@ export class Stage {
       this.#draw();
       return;
     }
+    run.cut();
     const thrown = Math.hypot(run.spring.x.v, run.spring.y.v) > 60;
     run.aim(opening, opening ? (transition.direction === 'back' ? SPRINGS.regrow : SPRINGS.grow) : thrown ? SPRINGS.fling : SPRINGS.shrink);
+    this.#shoot(run, opening);
     this.#draw();
+  }
+
+  /** Draws the whole way in advance and lets the phone play it. */
+  #shoot(run: Run, opening: boolean): void {
+    run.cut();
+    run.grew = false;
+    run.picture?.take(run.openness);
+    run.film = new Film(run.springs, run.pieces, () => this.#paint(run, run.openness), () => run.arrived(opening));
   }
 
   #start(transition: Transition, upper: Entry | SheetEntry, fromClosed: boolean): Run | null {
@@ -399,7 +430,11 @@ export class Stage {
         layer.before(run.spot.el);
       }
       // What it says may arrive while it is still growing.
-      run.grown = new ResizeObserver(() => (run.opened = placeOf(layer)));
+      run.grown = new ResizeObserver(() => {
+        const now = placeOf(layer);
+        run.grew ||= now.h !== run.opened.h || now.y !== run.opened.y;
+        run.opened = now;
+      });
       run.grown.observe(layer);
     } else {
       // Nobody touched anything (a notification, an answer that came late): it comes out of the menu.
@@ -451,9 +486,16 @@ export class Stage {
     const run = this.#run;
     const { transition } = this.router.snapshot();
     if (run && transition && transition.motion.kind !== 'flood') {
-      const q = run.openness;
       const forward = transition.direction === 'forward';
-      this.#paint(run, q);
+      run.film?.sync();
+      const news = run.picture?.hasNews(run.openness) || run.grew;
+      if (run.film && news) this.#shoot(run, forward === (transition.target === 1));
+      else if (news) {
+        run.picture?.take(run.openness);
+        run.grew = false;
+      }
+      const q = run.openness;
+      if (!run.film) this.#paint(run, q);
       this.router.setProgress(transition.id, forward ? q : 1 - q);
       const was = this.#navMayStand(transition.before) ? 0 : 1;
       const will = this.#navMayStand(transition.after) ? 0 : 1;
@@ -512,7 +554,8 @@ export class Stage {
     if (!nav) return;
     const away = this.navAway.p;
     const y = away > 1 ? NAV_DOWN : NAV_DOWN * (away < 0 ? away * 0.3 : smooth(away, 0.02, 0.85));
-    nav.style.transform = y ? `translateY(${y}px)` : '';
+    if (y) move(nav, `translateY(${y.toFixed(1)}px)`);
+    else nav.style.transform = '';
     nav.style.visibility = away > 0.9 ? 'hidden' : '';
   }
 

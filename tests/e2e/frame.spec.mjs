@@ -21,8 +21,9 @@ const clean = async (h) => {
     squeezed: [...document.querySelectorAll('.layer .k-block, .layer .k-stack, .layer .k-line, .layer .k-head')].filter((e) => e.style.transform).length,
     seen: document.querySelectorAll('.layer:not([data-away])').length,
     floods: document.querySelectorAll('.flood').length,
+    sliding: document.querySelectorAll('[data-comes], [data-goes]').length,
   }));
-  await expect.poll(left).toEqual({ ghosts: 0, clipped: 0, hidden: 0, squeezed: 0, seen: 1, floods: 0 });
+  await expect.poll(left).toEqual({ ghosts: 0, clipped: 0, hidden: 0, squeezed: 0, seen: 1, floods: 0, sliding: 0 });
 };
 /** The menu is there and can be touched: on a tab, on a screen opened from it and under a sheet. */
 const navStands = (h) => h.page.evaluate(() => {
@@ -283,7 +284,7 @@ test('palec w prawo z dowolnego miejsca: ekran idzie 1:1, pod nim poprzedni; bli
   await clean(h);
   await h.tap('text=Lista');
   await clean(h);
-  await h.drag({ x: 150, y: 300 }, [70, 2], { ms: 60 });
+  await h.drag({ x: 150, y: 300 }, [110, 2], { ms: 60 });
   await isOn(h, 'guest.city');
   await clean(h);
 });

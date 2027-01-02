@@ -29,10 +29,11 @@
 .layer.deep[data-full], html[data-typing] .layer.deep { --safe-bottom: var(--phone-bottom); }
 /* A tab nobody sees has no layers and is not drawn, but keeps its layout, so it comes back at once. Nothing here is inherited: what is inside is not styled again. */
 .layer[data-away] { opacity: 0; content-visibility: hidden; }
-@supports not (content-visibility: hidden) { .layer[data-away] { visibility: hidden; } }
+/* Before iOS 18. Something in it may say `visibility: visible` for itself. */
+@supports not (content-visibility: hidden) { .layer[data-away], .layer[data-away] * { visibility: hidden !important; } }
 /* The camera stands over the whole glass: under it there is nothing to draw and nothing moves. */
 html[data-covered] .frame { content-visibility: hidden; }
-@supports not (content-visibility: hidden) { html[data-covered] .frame { visibility: hidden; } }
+@supports not (content-visibility: hidden) { html[data-covered] :is(.frame, .frame *) { visibility: hidden !important; } }
 .layer-body { height: 100%; }
 .ghosts, .light, .light > i { position: absolute; inset: 0; pointer-events: none; }
 /* A screen that opens is first the thing that was touched: one flat piece in its colour and shape, stretched over the glass. What is shared flies over both. */

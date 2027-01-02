@@ -147,7 +147,7 @@ function lettersOf(element: HTMLElement): Letters {
 /** A photo in a frame that cuts it: the frame is stretched, the photo in it is not. */
 class Cut {
   readonly el = document.createElement('div');
-  constructor(private readonly photo: HTMLElement, private readonly size: Box, corner: number | string) {
+  constructor(readonly photo: HTMLElement, private readonly size: Box, corner: number | string) {
     this.el.className = 'air-cut';
     Object.assign(this.el.style, { width: `${size.w}px`, height: `${size.h}px`, borderRadius: typeof corner === 'string' ? corner : `${corner}px` });
     photo.style.borderRadius = photo.style.clipPath = '';
@@ -166,6 +166,7 @@ class Cut {
 const cornerLike = (corner: number, to: Box, box: Box): string => `${(corner * box.w) / to.w}px / ${(corner * box.h) / to.h}px`;
 /** A photo that came in the middle of the flight shows itself over this part of the way. */
 const LATE_TAKES = 0.18;
+const GIVES_WAY = [0.78, 0.98] as const;
 /** A shared piece: `data-share="word"` in the block and in the screen. */
 class Shared {
   readonly #near: HTMLElement | null;
@@ -178,6 +179,8 @@ class Shared {
   #waiting: boolean;
   /** How far the flight was when it came after all; it shows itself from there. */
   #late: number | null = null;
+  /** Something of the page lies over it. */
+  readonly #under: boolean;
   /** It stood outside the block: the page would show it a second time. */
   readonly #source: HTMLElement | null;
 
@@ -201,14 +204,22 @@ class Shared {
       piece.style.zIndex = photo ? '0' : '1';
       host.append(piece);
     }
+    this.#under = photo && target.matches('[data-share-under]');
     target.style.visibility = 'hidden';
     this.#source = beside ? source : null;
     if (beside) source.style.visibility = 'hidden';
   }
 
-  /** Something in the screen has changed: maybe its photo is there now. */
-  look(q: number): void {
-    if (!this.#waiting || !this.#cuts || !this.target.querySelector('img[data-shown]')) return;
+  /** Everything that `draw` writes on. */
+  get pieces(): HTMLElement[] {
+    return [this.#near, this.#far, this.#cuts?.near?.photo, this.#cuts?.far.photo].filter((piece): piece is HTMLElement => Boolean(piece));
+  }
+  /** The photo of the screen has come in the middle of the flight. */
+  get late(): boolean {
+    return this.#waiting && this.#cuts !== null && this.target.querySelector('img[data-shown]') !== null;
+  }
+  take(q: number): void {
+    if (!this.late || !this.#cuts) return;
     this.#waiting = false;
     this.#late = q;
     const far = new Cut(ghostOf(this.target, this.to), this.to, cornerOf(this.target, this.to));
@@ -216,6 +227,13 @@ class Shared {
     far.el.style.zIndex = '0';
     this.#cuts.far = far;
     this.#far = far.el;
+  }
+
+  /** Under a copy that gives way the page has its own photo again. */
+  uncover(q: number): void {
+    if (!this.#under) return;
+    const seen = q > GIVES_WAY[0] && !this.#waiting ? '' : 'hidden';
+    if (this.target.style.visibility !== seen) this.target.style.visibility = seen;
   }
 
   /** `near`: how much the block is scaled at the moment, `page`: where the screen stands, `home`: where the block stood. */
@@ -236,7 +254,10 @@ class Shared {
       const late = this.#late;
       if (this.#near) this.#near.style.opacity = String(this.#waiting || late !== null ? comes : 1 - smooth(q, 0.3, 0.5));
       // The same shape in the same colour: the new one covers the old one before the old one goes.
-      this.#far.style.opacity = String(this.#waiting ? 0 : late !== null ? smooth(q, late, late + clamp(1 - late, 0.01, LATE_TAKES)) : this.pin ? comes : smooth(q, 0, 0.1));
+      // Words or a shade of the page lie over its photo (`data-share-under`): the copy gives way softly at the end.
+      const ends = this.#under ? 1 - smooth(q, ...GIVES_WAY) : 1;
+      if (this.#near && this.#under) this.#near.style.opacity = String(Number(this.#near.style.opacity) * ends);
+      this.#far.style.opacity = String(ends * (this.#waiting ? 0 : late !== null ? smooth(q, late, late + clamp(1 - late, 0.01, LATE_TAKES)) : this.pin ? comes : smooth(q, 0, 0.1)));
     } else if (this.#letters && this.#near) {
       const { near: a, far: b } = this.#letters;
       const size = lerp(a.size * k, b.size * far, t);
@@ -257,6 +278,11 @@ class Shared {
     if (this.#source) this.#source.style.visibility = '';
   }
 }
+
+/** Later than this nothing new joins the flight. */
+const PAIRS_UNTIL = 0.35;
+/** A name that has not been fitted into its room yet would arrive in the wrong size. */
+const isFit = (target: HTMLElement | undefined): target is HTMLElement => target !== undefined && !(target.matches('.nazwa') && !target.style.fontSize);
 
 export class MorphPicture {
   /** Everything that flies lies over the screen, and the spot under it. */
@@ -327,6 +353,26 @@ export class MorphPicture {
     this.pair();
   }
 
+  /** Everything that `draw` writes on. */
+  get pieces(): HTMLElement[] {
+    return [this.layer, this.below, this.#spot?.el, this.#blockGhost, ...[...this.#shared.values()].flatMap(({ pieces }) => pieces)].filter((piece): piece is HTMLElement => Boolean(piece));
+  }
+
+  /** The screen has got something that belongs to the flight: the other half of a word, or its photo. Then `take` it and draw anew. */
+  hasNews(q: number): boolean {
+    for (const shared of this.#shared.values()) shared.uncover(q);
+    if (!this.#changed) return false;
+    this.#changed = false;
+    if ([...this.#shared.values()].some(({ late }) => late)) return true;
+    if (q >= PAIRS_UNTIL || this.#shared.size === this.#sources.size) return false;
+    const targets = sharedOf(this.body);
+    return [...this.#sources.keys()].some((name) => !this.#shared.has(name) && isFit(targets.get(name)));
+  }
+  take(q: number): void {
+    for (const shared of this.#shared.values()) shared.take(q);
+    if (q < PAIRS_UNTIL) this.pair();
+  }
+
   /** Finds the other half of each shared piece. */
   pair(): void {
     if (this.#shared.size === this.#sources.size) return;
@@ -336,8 +382,7 @@ export class MorphPicture {
     for (const [name, { element, box, beside }] of this.#sources) {
       if (this.#shared.has(name)) continue;
       const target = targets.get(name);
-      // A name that has not been fitted into its room yet would arrive in the wrong size.
-      if (!target || (target.matches('.nazwa') && !target.style.fontSize)) continue;
+      if (!isFit(target)) continue;
       const to = boxOf(target, this.frame);
       if (to.w < 1 || to.h < 1 || to.y > this.frame.height) continue;
       const picture = PICTURES.has(name);
@@ -351,11 +396,6 @@ export class MorphPicture {
 
   draw(R: Box, q: number): void {
     const { frame, home } = this;
-    if (this.#changed) {
-      this.#changed = false;
-      for (const shared of this.#shared.values()) shared.look(q);
-      if (q < 0.35) this.pair();
-    }
     const page = pageIn(R, frame, q);
     this.layer.style.transform = `translate(${page.x.toFixed(1)}px,${page.y.toFixed(1)}px) scale(${page.s.toFixed(4)})`;
     const [from, to] = this.#spot ? RISES : RISES_BARE;
