@@ -1,0 +1,3 @@
+.tmap-tlo { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.tmap-tlo > img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; animation: tmap-tlo 320ms linear; }
+@keyframes tmap-tlo { from { opacity: 0; } }

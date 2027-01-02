@@ -6,7 +6,7 @@ const scrolled = (h) => h.page.evaluate(() => Math.max(0, ...[...document.queryS
 const chosen = (h) => h.page.locator('.od-frame > button:not([aria-hidden])').getAttribute('data-morph');
 const ready = async (h) => {
   await expect(h.page.locator('.intro')).toHaveCount(0, { timeout: 15_000 });
-  await expect(h.page.locator('.od-map .tmap-piece-layer canvas').first()).toBeAttached();
+  await expect(h.page.locator('.od-map .tmap-tlo > img')).toBeAttached();
   await h.wait(700);
   const box = await h.page.locator('.od-map').boundingBox();
   // Beside the tip of the frame: higher up the photograph is in front.
@@ -28,12 +28,19 @@ test('zwykłe przesunięcie w górę na mapie przewija ekran, a nie otwiera mapy
   await expect(h.page.getByRole('heading', { name: 'Na co masz ochotę?' })).toBeInViewport();
 });
 
-test('mapa jest tłem: ledwo widoczna i miękka', home, async (h) => {
+test('mapa jest tłem: jeden mały gotowy obraz, bez płótna i bez filtra, jedzie za karuzelą', home, async (h) => {
   await ready(h);
-  const shut = await h.page.locator('.od-map .tmap').first().evaluate((el) => ({ opacity: Number(getComputedStyle(el).opacity), blur: getComputedStyle(el).filter }));
-  expect(shut.opacity).toBeGreaterThan(0.2);
-  expect(shut.opacity).toBeLessThan(0.5);
-  expect(shut.blur).toContain('blur');
+  const picture = h.page.locator('.od-map .tmap-tlo > img');
+  const look = () => picture.evaluate((el) => ({ seen: Number(getComputedStyle(el).opacity), filter: getComputedStyle(el).filter, mpx: (el.naturalWidth * el.naturalHeight) / 1e6, at: el.style.transform }));
+  const before = await look();
+  expect(before.seen).toBeGreaterThan(0.2);
+  expect(before.seen).toBeLessThan(0.5);
+  expect(before.filter).toBe('none');
+  expect(before.mpx).toBeLessThan(0.6);
+  await expect(h.page.locator('[data-screen="guest.city"] canvas')).toHaveCount(0);
+  await h.drag('.od-stage', [-180, 0], { ms: 200 });
+  await h.wait(900);
+  expect((await look()).at).not.toBe(before.at);
 });
 
 test('dotknięcie mapy otwiera „W pobliżu” z tym samym lokalem na środku', home, async (h) => {
