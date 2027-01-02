@@ -63,13 +63,15 @@ test('75 kreator: część, kolor, cofnij, wylosuj, a „Gotowe” zakłada awat
   await expect(h.page.locator('.ty-face img')).toBeVisible();
 });
 
-test('75 kreator: strzałka nie gubi rysunku, odmowa nie udaje zapisu', { sample: false }, async (h) => {
+test('75 kreator: wyjście palcem nie gubi rysunku, odmowa nie udaje zapisu', { sample: false }, async (h) => {
   await profile(h, 1);
   await maker(h);
   const shape = h.page.getByRole('radio', { name: 'Kształt, 4 z 6' });
   await h.tap(shape);
-  await h.emit('back', {});
+  // A finger to the right leaves it too, and the words come just the same.
+  await h.drag({ x: 60, y: 120 }, [230, 3], { ms: 140 });
   await screen(h, 'guest.profile');
+  await expect(h.page.locator('.k-say-one')).toContainText('Awatar jeszcze nie jest zapisany');
   await expect(face(h).locator('img')).toHaveCount(0);
   await h.wait(700);
   await maker(h);

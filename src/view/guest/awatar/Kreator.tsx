@@ -86,10 +86,12 @@ function Maker({ id, worn, was, active }: { id: string; worn: string | null; was
     const timer = setTimeout(() => router.back(), SEEN_MS);
     return () => clearTimeout(timer);
   }, [state]);
-  const leave = () => {
-    if (changed && steps.length) say(t('kept'));
-    router.back();
-  };
+  // Said however somebody leaves: the arrow, a finger to the right, the button of the phone.
+  const kept = useRef('');
+  kept.current = t('kept');
+  useEffect(() => () => {
+    if (draft) say(kept.current);
+  }, []);
 
   // My own eyes on the tab of the eyes.
   const signs = useDrawn(word, NAMES.length, (n) => closeUp(recipe, SIGN[NAMES[n]!]));
@@ -98,7 +100,7 @@ function Maker({ id, worn, was, active }: { id: string; worn: string | null; was
     <section className="k-screen aw" data-ground="glow" {...barwa(hue)}>
       <h1 className="k-sr">{t('title')}</h1>
       <div className="aw-stage">
-        <IconButton icon="back" look="ink" label={t('leave')} onPress={leave} className="aw-back" />
+        <IconButton icon="back" look="ink" label={t('leave')} onPress={() => router.back()} className="aw-back" />
         <Tool sign={<Icon name="undo" size={24} weight={2.2} />} name={t('undo')} off={!steps.length} onPress={back} />
         <div ref={room} className="aw-room">{size ? <Postac word={word} size={size} active={active} /> : null}</div>
         <Tool sign={<Dice />} name={t('random')} onPress={() => { feel('rosnie'); put(write(faceOf(Math.random))); }} />
