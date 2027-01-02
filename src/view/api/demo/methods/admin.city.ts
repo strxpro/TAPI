@@ -1,6 +1,6 @@
 /** Messages to guests, the business in numbers, stands to send, events and places of the city, switches and the log. */
 import type { AdminBusiness, Audience, Broadcast, FlagKey, InterestId, Locale, Mood, Spot, StandOrderStatus, BroadcastTopic } from '../../contract';
-import { HEARD_FROM, INTERESTS, GOAL, LIMITS, MOODS, RENEWAL, SPOT_KINDS, TEXT } from '../../../config/business';
+import { INTERESTS, GOAL, LIMITS, MOODS, RENEWAL, SPOT_KINDS, TEXT } from '../../../config/business';
 import {
   Check, fail, forUsers, newId, newest, notAllowed, notFound, overLimit, page, plain, uniq, type Ctx, type Handlers,
 } from '../context';
@@ -121,7 +121,6 @@ function business(ctx: Ctx): AdminBusiness {
       total: new Set([...people.map(({ id }) => id), ...taps.flatMap(({ personId }) => personId ?? [])]).size,
       active30: placesOf.size, twoPlaces30: [...placesOf.values()].filter(({ size }) => size > 1).length, offersConsent: people.filter(({ offersConsent }) => offersConsent).length,
     },
-    heardFrom: HEARD_FROM.map((from) => ({ from, people: people.filter((person) => person.heardFrom === from).length })).filter((one) => one.people > 0).sort((a, b) => b.people - a.people),
     taps: { today: taps.filter(({ at }) => at >= since(0)).length, week: taps.filter(({ at }) => at >= since(6)).length },
     coupons30: { claimed: claims.filter(({ createdAt }) => createdAt > month).length, used: claims.filter(({ usedAt }) => usedAt !== null && usedAt > month).length },
     stands: { requested: count('requested'), accepted: count('accepted'), shipped: count('shipped'), delivered: count('delivered') },

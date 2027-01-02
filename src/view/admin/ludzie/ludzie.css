@@ -15,3 +15,6 @@
 .lu-sum .k-word { --size: 3.5rem; letter-spacing: -.045em; line-height: 1.05; font-weight: 600; }
 .lu-sum > .k-text { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 18px; color: var(--sub); }
 .lu-form .k-line > .k-button { padding-inline: 6px; font-variant-numeric: tabular-nums; }
+/* „Kto i co”: the sentence is the news, the bars are the proof. */
+.lu-says { font-family: var(--font-head); font-size: calc(21px + var(--more)); font-weight: 800; letter-spacing: -.02em; line-height: 1.14; text-wrap: balance; }
+.lu-crowd .ap-bars > li { --field: color-mix(in srgb, var(--glow) 18%, var(--p-paper)); }

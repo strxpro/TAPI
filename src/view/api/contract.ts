@@ -367,6 +367,8 @@ export type InterestId =
 
 /** Where somebody heard of TAPI. `sticker` = a stand or a sticker in a venue, `venue` = the people who work there. */
 export type HeardFrom = 'friend' | 'instagram' | 'tiktok' | 'sticker' | 'venue' | 'other';
+/** „Z kim najczęściej wychodzisz?” */
+export type GoesWith = 'friends' | 'partner' | 'family' | 'alone' | 'work';
 
 /** What another person may see of you. Nothing more ever leaves the server. */
 export interface Person {
@@ -408,7 +410,7 @@ export interface Me extends Person {
   birthYear?: number | null;
   /** Private: only I see it, no venue and no friend. `null` = not given. */
   surname?: string | null;
-  /** Private. The panel gets only how many people said the same (`AdminBusiness.heardFrom`). `null` = not said. */
+  /** Private. The panel gets only how many people said the same (`AdminCrowd.heardFrom`). `null` = not said. */
   heardFrom?: HeardFrom | null;
   /** The face I drew last, also while a photograph is shown: the next drawing starts from it. */
   look?: string | null;
@@ -416,6 +418,10 @@ export interface Me extends Person {
   about?: string | null;
   /** Private. Its year is always `birthYear`. */
   birthday?: DateKey | null;
+  /** Private, counted like `heardFrom`. The day planner starts with that many people. `null` = not said. */
+  goesWith?: GoesWith | null;
+  /** „Gdzie mieszkasz?”. Private, counted like `heardFrom`. Not the town on the screen, that is `town`. `null` = not said. */
+  home?: Town | null;
 }
 
 /** Cities where TAPI works. */
@@ -2835,11 +2841,55 @@ export interface AdminBusiness {
   /** The last 12 months, oldest first. */
   months: { month: string; mrrGrosze: Grosze; paying: number; joined: number; left: number }[];
   guests: { total: number; active30: number; twoPlaces30: number; offersConsent: number };
-  /** How many people said they heard of TAPI there, the most first. Numbers only; whoever skipped the question is not here. */
-  heardFrom?: { from: HeardFrom; people: number }[];
   taps: { today: number; week: number };
   coupons30: { claimed: number; used: number };
   stands: { requested: number; accepted: number; shipped: number; delivered: number };
+}
+
+/** In years, by the year of birth alone. */
+export type AgeBand = '16-17' | '18-24' | '25-34' | '35-44' | '45+';
+/** `people: null`: fewer than `CROWD.min` said so, and how many exactly nobody is told. The most first, those at the end. */
+export interface CrowdGroup<K extends string> {
+  key: K;
+  people: number | null;
+}
+export interface CrowdPart<K extends string> {
+  /** Who answered. `likes`: everybody who chose anything; elsewhere the groups on the list added up, so nothing can be subtracted. */
+  people: number | null;
+  groups: CrowdGroup<K>[];
+}
+/**
+ * „Kto i co” for the admin: what people chose to say about themselves and what is used. Numbers only, never a person. The
+ * counters of use know no people, so there the same `CROWD.min` is the smallest number of openings worth saying.
+ */
+export interface AdminCrowd {
+  heardFrom: CrowdPart<HeardFrom>;
+  ages: CrowdPart<AgeBand>;
+  likes: CrowdPart<InterestId>;
+  goesWith: CrowdPart<GoesWith>;
+  /** Towns with enough people, at most `CROWD.towns`. `few`: how many more towns have somebody. */
+  homes: { people: number | null; groups: { town: TownRef; people: number }[]; few: number };
+  /** The last `CROWD.days` days. */
+  use: {
+    /** The most opened first. `done`: the main thing of that screen was done. `left`: it was the last one before TAPI was closed. */
+    screens: { screen: UsageScreen; opened: number | null; done: number | null; left: number | null }[];
+    /** The way in, in its own order, only steps somebody has seen. */
+    steps: { step: UsageStep; opened: number | null }[];
+  };
+}
+
+/** Parts of the app, as the counters of use name them. Coarse on purpose: what is used, never which venue and whose page. */
+export type UsageScreen = 'city' | 'map' | 'venue' | 'event' | 'tap' | 'friends' | 'talk' | 'plan' | 'rewards' | 'surprise' | 'search' | 'stories' | 'bookings' | 'me' | 'settings' | 'business' | 'other';
+/** Steps of the greeting, the guide and the account. */
+export type UsageStep =
+  | 'hi' | 'guide1' | 'guide2' | 'guide3' | 'guide4'
+  | 'mail' | 'code' | 'name' | 'born' | 'consents' | 'likes' | 'heard' | 'with' | 'home' | 'ready';
+export type UsageAct = 'open' | 'done' | 'left';
+/** One line of a counter: that many times. */
+export interface UsageLine {
+  at: UsageScreen | UsageStep;
+  act: UsageAct;
+  n: number;
 }
 
 export interface AdminStandOrder extends StandOrder {
@@ -2928,7 +2978,7 @@ export interface Methods {
   'profile.acceptTerms': W<'user', { version: string; name?: string; age16?: true; birthYear?: number; offersConsent: boolean; locale: Locale }, Session>;
   /**
    * `handle`: `HANDLE` in config/business.ts, a new one once in `HANDLE.changeDays` days (`too_soon`), `null` gives it
-   * up at once. Taken: `conflict: taken`. `phone`, `city`, `birthYear`, `surname`, `heardFrom`, `about`, `birthday`: `null` erases them.
+   * up at once. Taken: `conflict: taken`. `phone`, `city`, `birthYear`, `surname`, `heardFrom`, `goesWith`, `home`, `about`, `birthday`: `null` erases them.
    * `look` is a drawn face and is worn at once, as `avatar`; a photograph sent as `avatar` leaves it for later. `birthday` sets
    * `birthYear` too, and a different `birthYear` erases it.
    */
@@ -2937,7 +2987,7 @@ export interface Methods {
     {
       name?: string; avatar?: MediaRef | null; locale?: Locale; interests?: InterestId[]; privacy?: Partial<Privacy>;
       handle?: string | null; phone?: string | null; city?: CityId | null; birthYear?: number | null;
-      surname?: string | null; heardFrom?: HeardFrom | null; look?: string | null; about?: string | null; birthday?: DateKey | null;
+      surname?: string | null; heardFrom?: HeardFrom | null; goesWith?: GoesWith | null; home?: TownId | null; look?: string | null; about?: string | null; birthday?: DateKey | null;
       /** `useTown` does it. Only the town: where exactly the phone is never leaves it. */
       town?: TownId | null;
     },
@@ -3371,6 +3421,12 @@ export interface Methods {
    */
   'venues.viewed': W<'public', V, Ok>;
   /**
+   * The counters of use: how many times a part of the app was opened, used or left, added to one line of the day and the town.
+   * Nothing about who and nothing about the phone, not even for a limit. A town without places of ours counts as none. Call it
+   * through `api/usage.ts`, which sends one small parcel now and then, and never when somebody switched it off.
+   */
+  'usage.add': W<'public', { town?: TownId | null; lines: UsageLine[] }, Ok>;
+  /**
    * Which place of Google this is, so Google can draw its own card of it: rating, number of opinions, photographs with their
    * authors. Nothing of that comes through us or is kept. `null` = Google does not know the place. Every answer is counted
    * (`GOOGLE_CARD`), so ask only when somebody opens the card, and when it is refused open Google Maps instead.
@@ -3617,6 +3673,7 @@ export interface Methods {
   'admin.wishes.list': R<'admin', None, WishCount[]>;
 
   'admin.business.get': R<'admin', None, AdminBusiness>;
+  'admin.crowd.get': R<'admin', None, AdminCrowd>;
   'admin.business.setGoal': W<'admin', { mrrGrosze: Grosze; payingVenues: number }, AdminBusiness>;
   'admin.stands.list': R<'admin', Paged & { status?: StandOrderStatus }, Page<AdminStandOrder>>;
   /** Left out = unchanged. `accepted` makes the codes, `shipped` switches them on, `cancelled` kills them. */
@@ -3898,6 +3955,7 @@ export const METHODS = {
   'talks.setEta': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['talks.messages'] },
 
   'venues.viewed': { auth: 'public', kind: 'write', errors: ['not_found'], invalidates: [] },
+  'usage.add': { auth: 'public', kind: 'write', errors: [], invalidates: [] },
   'venues.google': { auth: 'public', kind: 'write', edge: true, errors: ['not_found', 'limit'], invalidates: [] },
   'reviews.list': { auth: 'public', kind: 'read', errors: ['not_found'] },
   'reviews.save': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: ['reviews.list', 'venues.get', 'venues.list', 'biz.reviews.list', 'biz.today.get', 'biz.results.get'] },
@@ -4031,6 +4089,7 @@ export const METHODS = {
   'admin.broadcast.list': { auth: 'admin', kind: 'read', errors: [] },
   'admin.wishes.list': { auth: 'admin', kind: 'read', errors: [] },
   'admin.business.get': { auth: 'admin', kind: 'read', errors: [] },
+  'admin.crowd.get': { auth: 'admin', kind: 'read', errors: [] },
   'admin.business.setGoal': { auth: 'admin', kind: 'write', errors: [], invalidates: ['admin.business.get', 'admin.audit.list'] },
   'admin.stands.list': { auth: 'admin', kind: 'read', errors: [] },
   'admin.stands.update': { auth: 'admin', kind: 'write', errors: ['not_found'], invalidates: ['admin.stands.list', 'admin.queue.list', 'admin.business.get', 'biz.stands.list', 'admin.audit.list'] },

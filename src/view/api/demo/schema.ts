@@ -2,11 +2,11 @@
 import type {
   CityId, WishKind,
   Audience, BizNotifyPrefs, BookingSettings, BookingStatus, BroadcastLink, Broadcast, ClaimStatus, DailyPrize, DateKey, DecisionReason, EventCard,
-  EventKind, FlagKey, Grosze, HeardFrom, HHmm, HoursException, Id, InterestId, InvoiceData, Iso, L10n, LedgerReason, Locale, MediaRef, MenuSection,
+  EventKind, FlagKey, GoesWith, Grosze, HeardFrom, HHmm, HoursException, Id, InterestId, InvoiceData, Iso, L10n, LedgerReason, Locale, MediaRef, MenuSection,
   GroupTopic, LatLng, Mood, Notification, NotifyPrefs, OfferAudience, OfferKeep, OfferReward, OfferWindow, Period, Photo, PlanId, PlanPlaceRef, PlanRequest, Points, Privacy, Provider, QueueKind,
   ReactionKey, ReportReason, ReportTarget, SocialTarget, Spot, StandDesign, StandOrderStatus, StickerKey, Address, Statement, TalkEffect, TalkInfo, TalkKind,
   TalkMention, TalkNight, TalkPollTopic, TalkSign, TalkTheme, TapResult, StoryAction, UploadPurpose, VenueApplication, VenueKind, VenueLinks, VenueListing, VenueRole,
-  Town, TownRef, VenueStatus, VenueTrait, Voice, AuditEntry, WeekHours, Film,
+  Town, TownRef, UsageAct, UsageScreen, UsageStep, VenueStatus, VenueTrait, Voice, AuditEntry, WeekHours, Film,
 } from '../contract';
 
 export interface Row {
@@ -49,6 +49,9 @@ export interface PersonRow extends Row {
   look?: string | null;
   about?: string | null;
   birthday?: DateKey | null;
+  goesWith?: GoesWith | null;
+  /** Where they live. The whole town, as `town`. */
+  home?: Town | null;
   /** Google and Apple. Left out = none. */
   ways?: { provider: Provider; email: string; since: Iso }[];
   /** The account was made with one of them and stands on nothing else. */
@@ -252,6 +255,14 @@ export interface ViewRow extends Row {
   venueId: Id;
   date: DateKey;
   count: number;
+}
+/** One line of the counters of use: the day, the town ('' = none of ours), the part of the app, what, how many times. Nobody's. */
+export interface UsageRow extends Row {
+  date: DateKey;
+  town: string;
+  at: UsageScreen | UsageStep;
+  act: UsageAct;
+  n: number;
 }
 export interface LedgerRow extends Row {
   personId: Id;
@@ -816,6 +827,7 @@ export interface Tables {
   planSpans: PlanSpanRow;
   taps: TapRow;
   views: ViewRow;
+  usage: UsageRow;
   ledger: LedgerRow;
   offers: OfferRow;
   claims: ClaimRow;
@@ -870,7 +882,7 @@ export type TableName = keyof Tables;
 
 export const TABLES = [
   'people', 'session', 'codes', 'push', 'notifications', 'venues', 'menus', 'members', 'teamInvites', 'stands', 'standOrders', 'billing', 'planSpans',
-  'taps', 'views', 'ledger', 'offers', 'claims', 'bookings', 'events', 'stories', 'storySeen', 'saves', 'plans', 'friends', 'friendInvites', 'blocks', 'friendAsks', 'handles', 'collections', 'wishes',
+  'taps', 'views', 'usage', 'ledger', 'offers', 'claims', 'bookings', 'events', 'stories', 'storySeen', 'saves', 'plans', 'friends', 'friendInvites', 'blocks', 'friendAsks', 'handles', 'collections', 'wishes',
   'rooms', 'roomMembers', 'roomMessages', 'roomPhotos', 'talks', 'talkLeavers', 'acts', 'moments', 'momentSeen', 'momentHidden', 'capsules', 'capsulePeople', 'capsuleThings', 'groups', 'groupAsks', 'reviews', 'letterThreads', 'letters', 'reports', 'queue', 'spots', 'flags', 'broadcasts',
   'audit', 'goal', 'once', 'attempts', 'uploads', 'decisions',
   'follows', 'recommendations', 'newsSent', 'daily',

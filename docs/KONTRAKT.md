@@ -2,7 +2,7 @@
 
 **Wersja 1, zamrożona.** Od teraz zmienia ją tylko lider, z wpisem na końcu tego dokumentu.
 
-Każda rzecz, którą aplikacja może przeczytać albo zmienić, ma jedną nazwę i jest na liście poniżej. Jest ich 290. Czego tu nie ma, tego aplikacja nie potrafi.
+Każda rzecz, którą aplikacja może przeczytać albo zmienić, ma jedną nazwę i jest na liście poniżej. Jest ich 292. Czego tu nie ma, tego aplikacja nie potrafi.
 
 | Plik | Co w nim jest |
 |---|---|
@@ -35,7 +35,7 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 |---|---|---|---|
 | `session.get` | każdy | czyta | Kim jestem, co jest włączone, ile mam nieprzeczytanych, która godzina na serwerze. |
 | `profile.acceptTerms` | konto, zawsze | zmienia | Akceptacja regulaminu, rok urodzenia (16+), osobno zgoda na oferty. Za pierwszym razem także imię. |
-| `profile.update` | konto | zmienia | Imię, zdjęcie, język, zainteresowania, prywatność, nick, telefon, miasto, rok urodzenia, nazwisko i skąd o nas wiesz. |
+| `profile.update` | konto | zmienia | Imię, zdjęcie, język, zainteresowania, prywatność, nick, telefon, miasto, rok urodzenia, nazwisko, skąd o nas wiesz, z kim wychodzisz i gdzie mieszkasz. |
 | `profile.checkHandle` | konto | czyta | Czy nick jest wolny, także przed zgodami. Nie mówi, czyj jest. |
 | `profile.counts` | konto | czyta | Liczniki w profilu: zapisane, listy, kupony, plany, rezerwacje, miejsca, znajomi. |
 | `profile.wishes` | konto | czyta | O jakie miasta i języki proszę. |
@@ -67,6 +67,7 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 | `venues.surprise` | każdy | czyta | „Nie wiem”: jedno otwarte miejsce. |
 | `venues.cards` | każdy | czyta | Polecane e-wizytówki: telefon, strona, Instagram, Facebook, profil Google, e-mail. |
 | `venues.viewed` | każdy | zmienia | Wizytówka naprawdę otwarta. Dodaje jeden do licznika dnia, nie zapisuje czyje. Woła się ją przez `countView()`. |
+| `usage.add` | każdy | zmienia | Ile razy otwarto części TAPI: paczka liczników bez osoby i bez telefonu. Woła się ją tylko przez `api/usage.ts`, który pilnuje wyłącznika. |
 | `venues.google` | każdy | zmienia | Które to miejsce w Google, żeby Google narysował swoją kartę. Liczy każde otwarcie. Domyślnie wyłączone (`google`). Opis: `docs/GOOGLE.md`. |
 | `events.list` | każdy | czyta | Wydarzenia lokali i miasta. |
 | `events.get` | każdy | czyta | Jedno wydarzenie. |
@@ -373,6 +374,7 @@ Zasady: „Relacje znajomych”, „Kapsuła czasu” i „Grupy” niżej.
 | `admin.broadcast.send` | admin | zmienia | Wysyła albo planuje. |
 | `admin.broadcast.cancel` | admin | zmienia | Odwołuje zaplanowaną. |
 | `admin.broadcast.list` | admin | czyta | Historia wysyłek. |
+| `admin.crowd.get` | admin | czyta | „Kto i co”: skąd przychodzą, wiek, co lubią, z kim wychodzą, gdzie mieszkają, czego używają i gdzie się zatrzymują. Same grupy, od 5 osób. |
 | `admin.business.get` | admin | czyta | Przychód, cel, lokale płacące, na próbie i za darmo, ciche lokale z telefonem. |
 | `admin.business.setGoal` | admin | zmienia | Zmienia cel. |
 | `admin.stands.list` | admin | czyta | Zamówienia stojaków. |
@@ -1038,8 +1040,12 @@ Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Nie
 - **Dopisek** (31.12.2026): plan zawsze na widoku. `PlanState.since` (początek okresu, który działa; z `until` daje „ile zostało”), `AdminVenueRow.planUntil` i `planRenew`, a `admin.venues.list` z `ending: true` pokazuje tylko próby i opłacone plany, które kończą się w ciągu 7 dni, najbliższe na górze. Obsługa lokalu dalej zna tylko nazwę planu (`BizVenueRef.plan`), bez terminu i kwot. Migracja `0049_plan_firmy`.
 - **Dopisek** (1.01.2027): relacje. Guzik relacji może prowadzić do karty dań (`StoryAction` `menu`; gdy menu zniknie, `works` jest `false` i guzik prowadzi do wizytówki), migracja `0058_relacja_menu`. `ReportCase.video` (film zgłoszonej relacji, obok `photo`; admin ogląda go z dźwiękiem, dopóki sprawa jest otwarta), migracja `0059_zgloszony_film`.
 - **Dopisek** (2.01.2027): plan i słowa, bez nowych metod i pól. Zasada kwoty działa także na wyjeździe i w `plans.refill` (migracja `0064_plan_na_kilka_dni`, opis: „Plan dnia”), a pytanie o plan w dużym mieście jest o jedną czwartą szybsze (`0069_plan_szybciej`). Powiadomienia i raporty dla lokalu liczą „wizyty”, nie „stuknięcia” (`0066_liczby`); w panelu TAPI „stuknięć dziś” zostaje, bo to liczba zbliżeń telefonu. Liczba metod wcześniej mówiła 277, jest 288.
-- **Dopisek** (2.01.2027): niespodzianka dnia, 2 metody, razem 290. `daily.get` (co już odsłonięte, który dzień z siedmiu, kiedy następna) i `daily.open` (ustala dzisiejszą przy pierwszym dotknięciu, powtórka i drugi telefon oddają to samo). Migracje `0070_niespodzianka` i `0071_liczby`, liczby `DAILY`.
+- **Dopisek** (2.01.2027): niespodzianka dnia, 2 metody. `daily.get` (co już odsłonięte, który dzień z siedmiu, kiedy następna) i `daily.open` (ustala dzisiejszą przy pierwszym dotknięciu, powtórka i drugi telefon oddają to samo). Migracje `0070_niespodzianka` i `0071_liczby`, liczby `DAILY`.
   - Każdy dostaje coś co dzień, za darmo, bez zakupu i bez stawki: kilka punktów, „dziś wizyta liczy się podwójnie” albo kupon lokalu, który sam włączył „Dorzuć do zdrapki”. Siódmy dzień z rzędu daje więcej. Dzień zmienia się o północy w Warszawie, dla wszystkich tak samo.
   - Bez konta `daily.open` pokazuje punkty tego dnia i nic nie zapisuje. Po założeniu konta aplikacja woła je z `guest: true` i te same punkty trafiają na konto, do końca dnia.
   - Oferta ma pole `daily` (ile sztuk dziennie, 1–50, tylko oferty za punkty i „przy każdej wizycie”), a w panelu `dailyOut` (dziś, razem, odebrane). Kupon ze zdrapki schodzi z zapasu oferty jak każdy inny i nigdy poniżej zera; gdy sztuk nie ma, zostają punkty.
   - Nowy powód punktów `daily`. Podnosi stan punktów, nie poziom. W paczce z danymi: `surprises`, znika razem z kontem.
+- **Dopisek** (2.01.2027): kto i co. Dwie metody: `usage.add` (liczniki użycia) i `admin.crowd.get` (panel TAPI), migracja `0080_kto_i_co`. `profile.update` przyjmuje `goesWith` i `home` (`null` kasuje), `Me` je oddaje. `AdminBusiness.heardFrom` przeniosło się do `admin.crowd.get`.
+  - Licznik to dzień, miejscowość, nazwa części aplikacji, czynność i liczba. Nie ma w nim konta, numeru telefonu, adresu sieciowego ani godziny, więc nie da się go przypisać do osoby. Dzień wpisuje serwer, miejscowość bez naszych lokali zostaje pusta, a po 400 dniach wiersz znika.
+  - Panel nie zna grup mniejszych niż `CROWD.min` (5): zamiast liczby dostaje `null` („za mało osób”). Przy pytaniach z jedną odpowiedzią suma to suma pokazanych grup, więc brakującej nie da się odjąć.
+  - Odpowiedzi „z kim” i „gdzie mieszkasz” widzi tylko właściciel konta. Są w paczce z danymi i znikają z kontem.

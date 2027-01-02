@@ -33,6 +33,8 @@ export const meView = (row: PersonRow, termsVersion: string): Me => ({
   about: row.about ?? null,
   // The year may have been said again since, with new terms.
   birthday: row.birthday && Number(row.birthday.slice(0, 4)) === row.birthYear ? row.birthday : null,
+  goesWith: row.goesWith ?? null,
+  home: row.home ?? null,
 });
 
 /** The person chose to go in 30 days: until then nobody meets them and nothing arrives. */

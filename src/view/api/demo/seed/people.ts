@@ -13,6 +13,7 @@ import type { Ctx } from '../context';
 import { venueId, type Calendar } from './city';
 import { faceOf } from './faces';
 import { samplePhoto, type SampleId } from './photos';
+import { toldBy } from './told';
 import { VENUES, type SampleVenue } from './venues';
 
 /** The sample account of the „Pokaz” sheet. The row itself appears when somebody opens it; its history waits here. */
@@ -38,7 +39,7 @@ const SAID_YES: Partial<Record<Key, readonly [Locale, readonly InterestId[]]>> =
 export const person = (key: string, name: string, joined: string, isAdmin = false): PersonRow => ({
   id: pid(key), demo: true, email: `${key}@example.com`, name, ...faceOf(key), locale: SAID_YES[key as Key]?.[0] ?? 'pl', interests: [...(SAID_YES[key as Key]?.[1] ?? [])], createdAt: joined,
   terms: TERMS.guest, bizTerms: null, offersConsent: key in SAID_YES, ...(key in NAMES && { handle: key === 'ola' ? 'hania' : key }),
-  privacy: { friendsSeeVisits: key === 'ola' || key === 'kuba', inFriendsRanking: true }, notify: { bookings: true, points: true, social: true }, isAdmin, blocked: null, deletion: null, lastSeenAt: null,
+  privacy: { friendsSeeVisits: key === 'ola' || key === 'kuba', inFriendsRanking: true }, notify: { bookings: true, points: true, social: true }, isAdmin, blocked: null, deletion: null, lastSeenAt: null, ...toldBy(key),
 });
 
 export type Visit = [daysAgo: number, venue: string, time: string];

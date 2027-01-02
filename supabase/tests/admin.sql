@@ -365,7 +365,7 @@ select pg_temp.yes('lista wysyłek', jsonb_array_length(pg_temp.call(:A, 'admin.
 /* ───────────────────────────────────────────────── firma w liczbach ── */
 
 select pg_temp.call(:A, 'admin.business.setGoal', '{"mrrGrosze":500000,"payingVenues":50}') as b \gset
-select pg_temp.yes('kształt firmy', pg_temp.keys(:'b', 'mrrGrosze goal venues trials quietVenues renewals months guests taps coupons30 stands heardFrom') and (:'b'::jsonb ->> 'mrrGrosze')::int = 7900
+select pg_temp.yes('kształt firmy', pg_temp.keys(:'b', 'mrrGrosze goal venues trials quietVenues renewals months guests taps coupons30 stands') and (:'b'::jsonb ->> 'mrrGrosze')::int = 7900
   and :'b'::jsonb -> 'goal' = '{"mrrGrosze":500000,"payingVenues":50}' and pg_temp.keys(:'b'::jsonb -> 'venues', 'public paying trial free pro vip founderPlaces') and jsonb_array_length(:'b'::jsonb -> 'months') = 12
   and :'b'::jsonb #> '{months,11}' = jsonb_build_object('month', to_char(now() at time zone 'Europe/Warsaw', 'YYYY-MM'), 'mrrGrosze', 7900, 'paying', 1, 'joined', 1, 'left', 0)
   and :'b'::jsonb -> 'guests' = '{"total":7,"active30":2,"twoPlaces30":1,"offersConsent":7}' and :'b'::jsonb #>> '{stands,shipped}' = '1' and :'b'::jsonb #>> '{quietVenues,0,id}' = 'v-mlask');

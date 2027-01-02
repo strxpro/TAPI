@@ -20,8 +20,8 @@ export const needsTowns = (method: MethodName, args: Parameters<typeof townsIn>[
 
 const FIRST_REF = townRef(FIRST_TOWN);
 /** The towns a call names. A place for our list names it with its pin: the same place may be there already. */
-export const townsIn = ({ town, request, place }: { town?: unknown; request?: { town?: unknown }; place?: (Partial<LatLng> & { town?: unknown }) | null }): TownId[] =>
-  [town, request?.town, place?.town, typeof place?.lat === 'number' && typeof place.lng === 'number' ? townAt({ lat: place.lat, lng: place.lng })?.id : null].filter((one): one is TownId => typeof one === 'string');
+export const townsIn = ({ town, home, request, place }: { town?: unknown; /** Where somebody lives (`profile.update`). */ home?: unknown; request?: { town?: unknown }; place?: (Partial<LatLng> & { town?: unknown }) | null }): TownId[] =>
+  [town, home, request?.town, place?.town, typeof place?.lat === 'number' && typeof place.lng === 'number' ? townAt({ lat: place.lat, lng: place.lng })?.id : null].filter((one): one is TownId => typeof one === 'string');
 
 /** Rows of the sample keep a town only when it is not the first one. */
 export const townHere = (row: { town?: TownRef | null }): TownRef => row.town ?? FIRST_REF;

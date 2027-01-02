@@ -1,4 +1,4 @@
--- Nazwisko i „skąd o nas wiesz”: widzi je tylko ta osoba, panel dostaje samą liczbę. Na świeżej bazie z wszystkimi migracjami:
+-- Nazwisko i „skąd o nas wiesz”: widzi je tylko ta osoba, a panel najwyżej grupę. Grupy sprawdza kto-i-co.sql. Na świeżej bazie z wszystkimi migracjami:
 --
 --   npm run test:db -- rejestracja
 
@@ -62,7 +62,7 @@ select pg_temp.ok('tabeli profili nikt nie czyta wprost: ' || r || '.' || c, not
 select private.befriend(:nowa, :zna);
 insert into public.friend_asks (user_id, to_id) select :nowa, :obca on conflict do nothing;
 /** Wszystko, w czym stoi cudza osoba: znajomy, obca, admin. Nazwiska nie ma nigdzie. */
-select pg_temp.ok('nazwisko i „skąd” nie wychodzą: ' || w.kto || ' ' || w.m, not r ? 'raised' and r::text not like '%Tajemnicza%' and (w.m = 'admin.business.get' or r::text not like '%tiktok%'), r)
+select pg_temp.ok('nazwisko i „skąd” nie wychodzą: ' || w.kto || ' ' || w.m, not r ? 'raised' and r::text not like '%Tajemnicza%' and r::text not like '%tiktok%', r)
   from (values ('znajomy', :zna, 'friends.list', '{}'), ('znajomy', :zna, 'friends.ranking', '{"period":"month"}'), ('znajomy', :zna, 'friends.page', jsonb_build_object('personId', :nowa)::text),
     ('znajomy', :zna, 'friends.find', '{"handle":"nowa.osoba"}'), ('obca', :obca, 'friends.find', '{"handle":"nowa.osoba"}'), ('obca', :obca, 'friends.asks', '{}'),
     ('admin', :szef, 'admin.people.list', '{}'), ('admin', :szef, 'admin.people.get', jsonb_build_object('personId', :nowa)::text), ('admin', :szef, 'admin.business.get', '{}')) w (kto, who, m, p),
@@ -70,10 +70,8 @@ select pg_temp.ok('nazwisko i „skąd” nie wychodzą: ' || w.kto || ' ' || w.
 
 /* ───────────────────────────────────────────────────────────────── panel ── */
 
-select pg_temp.ok('panel dostaje samą liczbę', r -> 'heardFrom' = '[{"from":"tiktok","people":1}]', r -> 'heardFrom') from pg_temp.call(:szef, 'admin.business.get') r;
-select pg_temp.call(:zna, 'profile.update', '{"heardFrom":"friend"}'), pg_temp.call(:obca, 'profile.update', '{"heardFrom":"friend"}');
-select pg_temp.ok('najczęstsze na górze', r -> 'heardFrom' = '[{"from":"friend","people":2},{"from":"tiktok","people":1}]', r -> 'heardFrom') from pg_temp.call(:szef, 'admin.business.get') r;
-select pg_temp.ok('i tylko dla admina', r ->> 'raised' = 'not_allowed', r) from pg_temp.call(:zna, 'admin.business.get') r;
+select pg_temp.ok('o jednej osobie panel nie mówi liczby', r -> 'heardFrom' = '{"people":null,"groups":[{"key":"tiktok","people":null}]}', r -> 'heardFrom') from pg_temp.call(:szef, 'admin.crowd.get') r;
+select pg_temp.ok('i tylko dla admina', r ->> 'raised' = 'not_allowed', r) from unnest(array['admin.business.get', 'admin.crowd.get']) m, lateral pg_temp.call(:zna, m) r;
 
 /* ─────────────────────────────────────────────────────────────── zmiana i usunięcie ── */
 

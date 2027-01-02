@@ -9,6 +9,7 @@
  */
 
 import type {
+  AgeBand,
   Allergen,
   AppLink,
   BookingSettings,
@@ -18,6 +19,7 @@ import type {
   DecisionReason,
   EventKind,
   GroupTopic,
+  GoesWith,
   HeardFrom,
   InterestId,
   L10n,
@@ -41,6 +43,9 @@ import type {
   TalkPollTopic,
   TalkSign,
   TalkTheme,
+  UsageAct,
+  UsageScreen,
+  UsageStep,
   VenueKind,
   VenueRankKey,
   VenueTrait,
@@ -856,6 +861,27 @@ export const INTERESTS: Record<InterestId, { name: L10n; kinds: readonly VenueKi
 
 /** „Skąd o nas wiesz?”, in this order on the screen. The database keeps the same six words in a check of its own. */
 export const HEARD_FROM = ['friend', 'instagram', 'tiktok', 'sticker', 'venue', 'other'] as const satisfies readonly HeardFrom[];
+/** „Z kim najczęściej wychodzisz?”, in this order. The same words in 0080. */
+export const GOES_WITH = ['friends', 'partner', 'family', 'alone', 'work'] as const satisfies readonly GoesWith[];
+
+/** „Kto i co” in the panel (`admin.crowd.get`) and the counters of use (`usage.add`). Same numbers and words in 0080. */
+export const CROWD = {
+  /** A group smaller than this is never counted out loud. */
+  min: 5,
+  days: 30,
+  towns: 12,
+  ages: [[16, '16-17'], [18, '18-24'], [25, '25-34'], [35, '35-44'], [45, '45+']],
+} as const satisfies { min: number; days: number; towns: number; ages: readonly (readonly [from: number, band: AgeBand])[] };
+export const USAGE = {
+  screens: ['city', 'map', 'venue', 'event', 'tap', 'friends', 'talk', 'plan', 'rewards', 'surprise', 'search', 'stories', 'bookings', 'me', 'settings', 'business', 'other'],
+  steps: ['hi', 'guide1', 'guide2', 'guide3', 'guide4', 'mail', 'code', 'name', 'born', 'consents', 'likes', 'heard', 'with', 'home', 'ready'],
+  acts: ['open', 'done', 'left'],
+  /** One parcel. More in one is a mistake or a script. */
+  lines: 60,
+  most: 200,
+  /** Days a line is kept. */
+  keepDays: 400,
+} as const satisfies { screens: readonly UsageScreen[]; steps: readonly UsageStep[]; acts: readonly UsageAct[]; lines: number; most: number; keepDays: number };
 
 /** Sights and walks of the planner. */
 export const SPOT_KINDS: Record<SpotKind, L10n> = {

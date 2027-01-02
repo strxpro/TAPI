@@ -139,6 +139,13 @@ Pliki `0029` (tabele) i `0030` (funkcje). Jedna nowa tabela: `venue_views`, ile 
 - Menu w PDF leży w prywatnym kuble i znika w nocy, jak każdy plik, którego nikt nie użył.
 - **Czytanie menu włącza się w trzech krokach.** Klucz: `npx supabase secrets set GEMINI_API_KEY=… GEMINI_MODEL=…`. Funkcja: `npx supabase functions deploy biz-menu-scan --use-api`. Przełącznik „Menu ze zdjęcia” w panelu admina. Bez klucza aplikacja mówi, że czytanie jest wyłączone, i proponuje wpisanie ręczne. Każda strona to jedno płatne pytanie u dostawcy, najwyżej `LIMITS.menuScansPerDay` dziennie na lokal.
 
+## 9a. Kto i co
+
+Plik `0080`. Jedna nowa tabela: `usage_daily`, ile razy danego dnia otwarto którą część TAPI. Kolumny to dzień, miejscowość, część, czynność i liczba: nie ma w niej osoby, telefonu ani adresu, więc przy kasowaniu konta nie ma czego kasować. Tabeli nie czyta nikt z zewnątrz, a wiersze starsze niż 400 dni kasuje `private.tick()`. W `profiles` przybyły `goes_with` i `home`.
+
+- Limit na `usage.add` jest wspólny dla wszystkich (1200 paczek na minutę), bo licznik na osobę musiałby wiedzieć, kto pyta.
+- Słowa, które wolno liczyć, są w `USAGE` (`config/business.ts`) i drugi raz w `private.usage_words`. Pilnuje ich `npm test -- backend/kto-i-co`.
+
 ## 10. Plan dnia
 
 Plik `0028`, potem `0055` (kwota), `0061` (kolejność i posiłki), `0064` (wyjazdy) i `0069` (szybciej). Bez nowych tabel: plan leży w `plans` razem z pytaniem, a atrakcje w `spots` dostały rodzaj, dzielnicę, link i `checks` (co gość ma sprawdzić u nich). Pytanie to też „z kim” i „co lubię”: widzi je tylko autor, jest w jego paczce z danymi i znika z kontem.

@@ -6,6 +6,7 @@ import type { BaseRows } from '../store';
 import { DAY, HOUR, addDays, instant, iso, weekdayOf } from '../time';
 import { sampleMember, samplePerson } from './biz';
 import { CHANGE, venueId, type Calendar } from './city';
+import { usageSeed } from './told';
 import { VENUES } from './venues';
 
 const NOTHING: L10n = { pl: '', en: '', it: '' };
@@ -79,6 +80,7 @@ export function adminSeed(calendar: Calendar): BaseRows {
   const gossip = [6, 7, 8].find((days) => weekdayOf(addDays(today, -days)) !== 1) ?? 6;
 
   return {
+    usage: usageSeed(today),
     people: [
       ...Object.entries(OWNERS).map(([venue, [key, name]], n) => samplePerson(key, name, at(100 - n, '09:00'), venue === 'trzask' ? { deletion: { requestedAt: ago(52), dueAt: iso(now - 52 * HOUR + 30 * DAY) } } : {})),
       ...APPLICANTS.map(({ person: [key, name], hours }) => samplePerson(key, name, ago(hours + 2))),

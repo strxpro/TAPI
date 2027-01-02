@@ -56,6 +56,7 @@ function Numbers({ business, box }: { business: AdminBusiness; box: Ref<HTMLDivE
         <Tile hue={37} value={sent} name={t('stands')} icon="stand" label={`${t('stands')}: ${t('standsOut', { count: sent })}`} onPress={(press) => router.push('admin.stands', {}, press)}
           note={stands.requested + stands.accepted ? t('standsWait', { count: stands.requested + stands.accepted }) : t('standsSent')} />
       </Tiles>
+      <Way card icon="people" hue={268} sub={t('crowdText')} morph="biz-crowd" onPress={(press) => router.push('admin.crowd', {}, press)}>{t('crowd')}</Way>
       <Shares venues={venues} />
       <Endings business={business} />
       <Months months={business.months} />
@@ -63,12 +64,6 @@ function Numbers({ business, box }: { business: AdminBusiness; box: Ref<HTMLDivE
         <Item end={f.number(guests.twoPlaces30)}>{t('twoPlaces')}</Item>
         <Item sub={f.money(PRICES.founder.month)} end={f.number(venues.founderPlaces)}>{t('places')}</Item>
       </List>
-      {business.heardFrom?.length ? (
-        <>
-          <SectionHead>{t('heardFrom')}</SectionHead>
-          <List label={t('heardFrom')}>{business.heardFrom.map(({ from, people }) => <Item key={from} end={f.number(people)}>{t(from)}</Item>)}</List>
-        </>
-      ) : null}
       <Part title={t('rest')}>
         <div className="ap-rows">
           <Way icon="money" hue={125} sub={t('invoicesText')} onPress={(press) => router.push('admin.invoices', {}, press)}>{t('invoices')}</Way>

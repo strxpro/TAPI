@@ -7,6 +7,7 @@ import { capsules } from './methods/capsules';
 import { circle } from './methods/circle';
 import { coupons } from './methods/coupons';
 import { daily } from './methods/daily';
+import { usage } from './methods/usage';
 import { friends } from './methods/friends';
 import { groups } from './methods/groups';
 import { letters } from './methods/letters';
@@ -30,7 +31,7 @@ function merge(all: Handlers, ...groups: readonly Handlers[]): Handlers {
 }
 
 /** What a guest may ask for. The handlers of the panels join them in `openPanel`. */
-export const handlers: Handlers = merge({}, session, city, town, tap, coupons, daily, bookings, plans, friends, circle, pages, moments, capsules, groups, me, wishes, talks, reviews, letters, venues);
+export const handlers: Handlers = merge({}, session, city, town, tap, coupons, daily, bookings, plans, friends, circle, pages, moments, capsules, groups, me, wishes, talks, reviews, letters, venues, usage);
 
 let opening: Promise<unknown> | null = null;
 /** The venue's side and the admin's are a quarter of the demo: they are read when somebody walks in there. */

@@ -1,5 +1,5 @@
 import type { Notification, Session } from '../../contract';
-import { CITIES, HEARD_FROM, INTERESTS, LIMITS, TERMS, TEXT, TOWN, cleanHandle, isHandle, oldEnough } from '../../../config/business';
+import { CITIES, GOES_WITH, HEARD_FROM, INTERESTS, LIMITS, TERMS, TEXT, TOWN, cleanHandle, isHandle, oldEnough } from '../../../config/business';
 import { isFace } from '../../../config/face';
 import type { DateKey, InterestId } from '../../contract';
 import { Check, fail, forUsers, invalid, newest, notAllowed, page, uniq, type Ctx, type Handlers, type UserCtx } from '../context';
@@ -67,7 +67,7 @@ export const session: Handlers = {
       update(ctx, { terms: version, locale, offersConsent, name: typed || ctx.me.name, ...(birthYear === undefined ? {} : { birthYear }) });
       return sessionView(ctx);
     },
-    'profile.update'(ctx, { name, avatar, locale, interests, privacy, handle, phone, city, town, birthYear, surname, heardFrom, look, about, birthday }) {
+    'profile.update'(ctx, { name, avatar, locale, interests, privacy, handle, phone, city, town, birthYear, surname, heardFrom, goesWith, home, look, about, birthday }) {
       const check = new Check();
       const change: Partial<UserCtx['me']> = {};
       if (name !== undefined) change.name = check.text('name', name, TEXT.personName, { required: true });
@@ -116,6 +116,11 @@ export const session: Handlers = {
         // Worn at once; without it the letter comes back, but a photograph stays.
         if (look !== null || isFace(ctx.me.avatar)) change.avatar = look;
       }
+      if (goesWith !== undefined) {
+        if (goesWith !== null) check.oneOf('goesWith', goesWith, GOES_WITH);
+        change.goesWith = goesWith;
+      }
+      if (home !== undefined) change.home = checkTown(check, home, 'home');
       const nick = typeof handle === 'string' ? cleanHandle(handle) : null;
       if (nick !== null && !isHandle(nick)) check.add('handle', 'format');
       check.done();
