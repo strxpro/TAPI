@@ -219,7 +219,7 @@ test('pocztówka: „Udostępnij” daje całą kartkę, a ze zdaniem obie stron
   expect(sizeOf(h.calls('share.image')[1].params.base64)).toEqual([1080, 1620]);
 });
 
-test('pocztówka: kto nie ma tu jeszcze rozmów, wysyła poza TAPI albo zakłada ekipę', phone, async (h) => {
+test('pocztówka: kto nie ma tu jeszcze rozmów, wysyła poza TAPI albo zakłada grupę', phone, async (h) => {
   await signIn(h);
   await signIn(h, 'nowa@example.org', 'Nowa');
   await day(h, ['v-karma 10:00 100']);
@@ -237,7 +237,7 @@ test('pocztówka: kto nie ma tu jeszcze rozmów, wysyła poza TAPI albo zakłada
   await h.wait(500);
   await h.tap(button(top(h), 'Wyślij znajomemu'));
   await settled(h);
-  await h.tap(button(dialog(h), 'Załóż ekipę'));
+  await h.tap(button(dialog(h), 'Załóż grupę'));
   await expect(dialog(h).getByText('Nowa grupa')).toBeVisible();
 });
 

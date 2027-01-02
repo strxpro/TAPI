@@ -253,6 +253,8 @@ function Shut({ one, part, active, onOpen }: { one: CapsuleData; part: Spring; a
   const left = useCountdown(one.opens.on === 'date' && !ready && days !== null && days < 2 ? one.opensAt : null);
   const last = left > 0 && left < 86_400_000;
   const box = useRef<HTMLButtonElement>(null);
+  // On a short phone the button under it has to be in sight.
+  const low = innerHeight < 700 && !out;
   const open = useMutation('capsules.open');
   const turn = useAct(async () => {
     if (!ready) { feel('opor'); part.kick(1.6); return false; }
@@ -274,7 +276,7 @@ function Shut({ one, part, active, onOpen }: { one: CapsuleData; part: Spring; a
   return (
     <>
       <div className="ka-press">
-        <button ref={box} type="button" aria-label={t(ready ? 'openIt' : 'shut')} aria-busy={turn.state === 'busy' || undefined} disabled={out} onClick={() => void turn.run()}><Shell size={ready || out ? 226 : 176} part={part}>
+        <button ref={box} type="button" aria-label={t(ready ? 'openIt' : 'shut')} aria-busy={turn.state === 'busy' || undefined} disabled={out} onClick={() => void turn.run()}><Shell size={low ? 150 : ready || out ? 226 : 176} part={part}>
           {out ? (one.things ?? []).slice(0, OUT.length).map((thing, i) => (
             <i key={thing.id} className="ka-out" data-type={thing.type} style={{ '--x': `${OUT[i]![0]}px`, '--y': `${OUT[i]![1]}px`, '--r': `${OUT[i]![2]}deg`, '--turn': i } as CSSProperties} {...barwa(HUES[i % HUES.length]!)}>
               {thing.type === 'photo' ? <Photo photo={thing.photo} radius={0} /> : thing.type === 'voice' ? <Glyph name="mic" size={34} weight={2.3} /> : <em><span>{thing.text}</span></em>}

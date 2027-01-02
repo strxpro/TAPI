@@ -12,7 +12,7 @@ Trzy światy w jednej aplikacji. Ten sam zestaw klocków, inne kolory i inny tem
 
 ## Układ aplikacji (nic ponad to nie trafia do dolnego paska)
 
-**Gość:** `Miasto` · `Mapa` · **`Stuknij`** (środek, największy przycisk aplikacji) · `Ekipa` · `Ja`
+**Gość:** `Odkrywaj` · `W pobliżu` · **`Skanuj`** (środek) · `Znajomi` · `Profil`
 **Firma:** `Dziś` · `Rezerwacje` · **`Odbierz`** (środek) · `Oferty` · `Lokal`
 **Admin:** `Kolejka` · `Lokale` · **`Wyślij`** (środek) · `Ludzie` · `Biznes`
 
@@ -27,8 +27,8 @@ Trzy światy w jednej aplikacji. Ten sam zestaw klocków, inne kolory i inny tem
 5. **Stuknij** — aparat (QR) i NFC, plus kod z klawiatury. Udane stuknięcie to najlepszy moment aplikacji: stempel, punkty, mgła znika, oferta dnia. Raz na lokal na dobę.
 6. **Punkty i nagrody** — stan, poziom, seria tygodni, historia. Kupon odbierasz przytrzymaniem; pokazuje kod QR + 6 znaków, ważny 10 minut; obsługa go potwierdza i telefon gościa od razu świętuje.
 7. **Rezerwacja** — ile osób, kiedy, imię. Trzy dotknięcia. Status na żywo, odwołanie, przypomnienie.
-8. **Plan dnia** — klimat, pora, tempo → trasa 3–5 miejsc na osi czasu, które można przeciągać i wymieniać. Zapis, wysłanie ekipie.
-9. **Ekipa** — znajomi przez link lub kod, wspólny wieczór (pokój): czat, głosowanie dokąd idziemy, wspólne zdjęcia odsłaniane następnego dnia. Ranking tylko z prawdziwych punktów i tylko między znajomymi.
+8. **Plan dnia** — klimat, pora, tempo → trasa 3–5 miejsc na osi czasu, które można przeciągać i wymieniać. Zapis, wysłanie znajomym.
+9. **Znajomi** — dodawani linkiem, kodem albo po nicku, grupy, rozmowy, relacje i kapsuły czasu, wspólny wieczór (pokój): czat, głosowanie dokąd idziemy, wspólne zdjęcia odsłaniane następnego dnia. Ranking tylko z prawdziwych punktów i tylko między znajomymi.
 10. **Ja** — punkty, zapisane, rezerwacje, kupony, zainteresowania, język (pl / en / it), powiadomienia, wibracje i dźwięk, wygląd (jasny / ciemny / systemowy), prywatność, pomoc, wylogowanie, **prawdziwe** usunięcie konta.
 11. **Powiadomienia** — skrzynka w aplikacji + push.
 

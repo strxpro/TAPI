@@ -585,7 +585,7 @@ Rachunki dla ekranów są w `src/view/guest/plan`: `days.ts` (zakładki, przenos
 
 ## Rozmowa
 
-**Trzy rodzaje, jedna lista.** We dwoje (`pair`), stała ekipa (`crew`) i wieczór (`evening`). Wieczór to dotychczasowy pokój: `talkId` = `roomId`. Metody `rooms.*` działają dalej i patrzą na te same dane. Wiadomość nowego rodzaju `rooms.messages` pokazuje jako tekst z `TALK_LINES`.
+**Trzy rodzaje, jedna lista.** We dwoje (`pair`), stała ekipa (`crew`; w aplikacji mówimy „grupa”) i wieczór (`evening`). Wieczór to dotychczasowy pokój: `talkId` = `roomId`. Metody `rooms.*` działają dalej i patrzą na te same dane. Wiadomość nowego rodzaju `rooms.messages` pokazuje jako tekst z `TALK_LINES`.
 
 | | We dwoje | Ekipa | Wieczór |
 |---|---|---|---|

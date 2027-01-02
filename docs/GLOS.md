@@ -65,7 +65,7 @@ Jeden słownik dla wszystkich ekranów. Ekrany biorą gotowe słowa z `src/view/
 
 | | | | środek | | |
 |---|---|---|---|---|---|
-| Gość | Miasto · City · Città | Mapa · Map · Mappa | **Stuknij · Tap · Tocca** | Ekipa · Crew · Squadra | Ja · Me · Profilo |
+| Gość | Odkrywaj · Discover · Scopri | W pobliżu · Nearby · Vicino | **Skanuj · Scan · Scansiona** | Znajomi · Friends · Amici | Profil · Profile · Profilo |
 | Firma | Dziś · Today · Oggi | Rezerwacje · Bookings · Prenotazioni | **Odbierz · Redeem · Convalida** | Oferty · Offers · Offerte | Lokal · Venue · Locale |
 | Admin | Kolejka · Queue · Coda | Lokale · Venues · Locali | **Wyślij · Send · Invia** | Ludzie · People · Persone | Biznes · Business · Business |
 
