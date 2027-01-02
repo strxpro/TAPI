@@ -6,6 +6,9 @@ check('DESIGN-02 powrót z wizytówki: klocki miasta wracają na miejsce, żaden
   const city = h.page.locator('[data-screen="guest.city"]');
   // The one in the middle: a touch of its neighbour only brings that one here.
   const block = city.locator('.od-frame > button:not([aria-hidden])');
+  // The places on the wheel of the day wait out of sight until it comes on the screen: only what stood there can get lost.
+  const stood = await city.locator('[data-morph^=venue-]').evaluateAll((all) => all.map((row) => row.dataset.stood = row.style.visibility !== 'hidden' ? 'yes' : 'no'));
+  expect(stood.filter((one) => one === 'yes').length).toBeGreaterThan(5);
   await h.tap(block);
   await h.wait(1300);
   // Rows of the city are their own skin; the one that flies home is drawn by its copy.
@@ -15,7 +18,7 @@ check('DESIGN-02 powrót z wizytówki: klocki miasta wracają na miejsce, żaden
     const from = performance.now();
     const look = () => {
       for (const row of document.querySelectorAll('[data-screen="guest.city"] [data-morph^=venue-]')) {
-        if (row.style.visibility === 'hidden' && row.dataset.morph !== home) lost.add(row.dataset.morph);
+        if (row.dataset.stood === 'yes' && row.style.visibility === 'hidden' && row.dataset.morph !== home) lost.add(row.dataset.morph);
       }
       if (performance.now() - from < 900) requestAnimationFrame(look);
       else done([...lost]);
