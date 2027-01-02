@@ -12,6 +12,7 @@ import type { DateKey, Id, ReportReason, ReportTarget } from '../api/contract';
 import type { DocId } from '../legal';
 import type { ParamArgs } from './routes';
 import type { Router } from './router';
+import type { Trial } from './trial';
 
 type None = Record<never, never>;
 
@@ -37,6 +38,8 @@ export interface SheetMap {
   legal: { params: { doc: DocId; section?: string }; result: void };
   /** What "Pokaz" means, and the switch of sample people. The shell's own. */
   demo: { params: None; result: void };
+  /** What „Sprawdź płynność” has measured. The shell's own. */
+  smooth: { params: Trial; result: void };
   /** The panel of the person, see cards.ts: open it with `openPanel(card)`. The shell's own. */
   me: { params: None; result: void };
 }

@@ -8,6 +8,7 @@ import { glossary } from '../i18n/glossary';
 import { Button, Icon, SheetHead } from '../kit';
 import { look } from '../theme';
 import { demoPeople, pointOf, openDoor, sheets, useNav, worlds } from './app';
+import { measure } from './measure';
 import { defineFeature, type World } from './routes';
 import type { Point } from './router';
 import type { SheetProps } from './sheets';
@@ -18,19 +19,19 @@ const copy = defineCopy({
     title: 'To jest pokaz',
     text: 'Lokale, ludzie i oferty są przykładowe. Zapisują się tylko w tym telefonie. Zajrzyj, gdzie chcesz.',
     owner: 'Konto przykładowe: punkty, znajomi, firma', guest: 'Zaczyna od zera', now: 'to Ty', busy: 'Chwila', live: 'Przejdź do prawdziwej aplikacji', city: 'Miasto', cityText: 'Tak widzi TAPI gość', venue: 'Firma', venueText: 'Pulpit właściciela lokalu', panel: 'Admin', panelText: 'Zgłoszenia, lokale i treści', here: 'Tu jesteś', people: 'Kim jesteś',
-    failed: 'Nie udało się. Spróbuj jeszcze raz.',
+    smooth: 'Sprawdź płynność', smoothText: 'TAPI samo przejdzie po zakładkach i zmierzy Twój telefon', failed: 'Nie udało się. Spróbuj jeszcze raz.',
   },
   en: {
     title: 'This is a demo',
     text: 'The venues, people and offers are samples, saved on this phone only. Look anywhere you like.',
     owner: 'Sample account: points, friends, a venue', guest: 'Starts from nothing', now: 'you', busy: 'One moment', live: 'Go to the real app', city: 'City', cityText: 'What a guest sees', venue: 'Business', venueText: 'The desk of a venue owner', panel: 'Admin', panelText: 'Requests, venues and content', here: 'You are here', people: 'Who you are',
-    failed: 'That did not work. Try again.',
+    smooth: 'Check how smooth it is', smoothText: 'TAPI goes through the tabs by itself and measures your phone', failed: 'That did not work. Try again.',
   },
   it: {
     title: 'Questa è una demo',
     text: 'Locali, persone e offerte sono esempi, salvati solo su questo telefono. Guarda dove vuoi.',
     owner: 'Account di esempio: punti, amici, un locale', guest: 'Parte da zero', now: 'sei tu', busy: 'Un attimo', live: 'Passa all’app vera', city: 'Città', cityText: 'Quello che vede l’ospite', venue: 'Azienda', venueText: 'Il pannello del titolare', panel: 'Admin', panelText: 'Richieste, locali e contenuti', here: 'Sei qui', people: 'Chi sei',
-    failed: 'Non è andata. Riprova.',
+    smooth: 'Controlla la fluidità', smoothText: 'TAPI passa da solo tra le schede e misura il tuo telefono', failed: 'Non è andata. Riprova.',
   },
 });
 
@@ -38,13 +39,20 @@ const copy = defineCopy({
 function useRowTaken(screen: string, shown: boolean): boolean {
   const [taken, setTaken] = useState(false);
   useEffect(() => {
+    let now = false;
+    let first = 0;
     const look = () => {
       const layer = [...document.querySelectorAll('.layer:not([data-away])')].at(-1);
-      setTaken([...(layer?.querySelectorAll('.k-view') ?? [])].some(({ scrollTop }) => scrollTop > 6));
+      setTaken((now = [...(layer?.querySelectorAll('.k-view') ?? [])].some(({ scrollTop }) => scrollTop > 6)));
     };
-    look();
-    document.addEventListener('scroll', look, { capture: true, passive: true });
-    return () => document.removeEventListener('scroll', look, { capture: true });
+    // Not inside the change of the screen: asking for a place there would lay the whole of it out once more.
+    first = requestAnimationFrame(() => (first = requestAnimationFrame(look)));
+    const scrolled = ({ target }: Event) => void (target instanceof Element && target.matches('.k-view') && target.scrollTop > 6 !== now && look());
+    document.addEventListener('scroll', scrolled, { capture: true, passive: true });
+    return () => {
+      cancelAnimationFrame(first);
+      document.removeEventListener('scroll', scrolled, { capture: true });
+    };
   }, [screen, shown]);
   return taken;
 }
@@ -120,10 +128,15 @@ function Demo({ close }: SheetProps<'demo'>) {
           );
         })}
       </div>
+      <button type="button" className="demo-door" disabled={busy !== null} onClick={() => { close(); void measure(); }}>
+        <i><Icon name="chart" size={21} /></i>
+        <span>{t('smooth')}<small>{t('smoothText')}</small></span>
+        <Icon name="next" size={15} weight={2.2} />
+      </button>
       {engineInfo().canGoLive && <Button tone="block" onPress={() => void switchEngine('live').catch(() => app.restart())}>{t('live')}</Button>}
     </div>
   );
 }
 
 /** Registered next to the teams' features in main.tsx. */
-export const shellFeature = defineFeature({ sheets: { demo: async () => ({ default: Demo }), me: () => import('./Panel'), legal: () => import('../legal/Sheet') }, cards: { news: () => import('./Notifications') } });
+export const shellFeature = defineFeature({ sheets: { demo: async () => ({ default: Demo }), me: () => import('./Panel'), legal: () => import('../legal/Sheet'), smooth: () => import('./Smooth') }, cards: { news: () => import('./Notifications') } });

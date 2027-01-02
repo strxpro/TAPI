@@ -22,7 +22,7 @@ export const FIRST_PERSON: Id = 'p-first';
 export const FIRST_VENUES = { pro: venueId('zorzyk'), base: venueId('ulep') } as const;
 
 /** What friends see of each other: the first name. The surname is a field of its own, and nobody else ever gets it. Nobody here is called like the sample account. */
-const FRIENDS = { ola: 'Hania', kuba: 'Kuba', mati: 'Mati', zosia: 'Zosia' } as const;
+const FRIENDS = { ola: 'Hania', kuba: 'Bartek', mati: 'Mati', zosia: 'Zosia' } as const;
 const OTHERS = {
   hortek: 'Hortensjusz Wąs', bronka: 'Bronka Kapsel', zenobia: 'Zenobia Pędzel', gustaw: 'Gustaw Rondel', lucjan: 'Lucjan Precel', pelagia: 'Pelagia Kompas',
   tytus: 'Tytus Parasol', eulalia: 'Eulalia Guzik',
@@ -38,7 +38,7 @@ const SAID_YES: Partial<Record<Key, readonly [Locale, readonly InterestId[]]>> =
 
 export const person = (key: string, name: string, joined: string, isAdmin = false): PersonRow => ({
   id: pid(key), demo: true, email: `${key}@example.com`, name, ...faceOf(key), locale: SAID_YES[key as Key]?.[0] ?? 'pl', interests: [...(SAID_YES[key as Key]?.[1] ?? [])], createdAt: joined,
-  terms: TERMS.guest, bizTerms: null, offersConsent: key in SAID_YES, ...(key in NAMES && { handle: key === 'ola' ? 'hania' : key }),
+  terms: TERMS.guest, bizTerms: null, offersConsent: key in SAID_YES, ...(key in NAMES && { handle: key === 'ola' ? 'hania' : key === 'kuba' ? 'bartek' : key }),
   privacy: { friendsSeeVisits: key === 'ola' || key === 'kuba', inFriendsRanking: true }, notify: { bookings: true, points: true, social: true }, isAdmin, blocked: null, deletion: null, lastSeenAt: null, ...toldBy(key),
 });
 
