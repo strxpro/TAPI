@@ -42,7 +42,7 @@ for (const [what, more] of [['390', {}], ['360, ciemny, bez ruchu', { width: 360
       expect(x >= 0 && y >= 0 && x + width <= h.page.viewportSize().width).toBe(true);
     }
     await slide(finger, at, await middle(fan(h).nth(1)));
-    await expect(h.page.locator('.k-fan > b')).toHaveText('Trasa');
+    await expect(h.page.locator('.k-fan > button[data-near]')).toHaveText('Trasa');
     expect(kinds(h, before).at(-1)).toBe('selection');
     await finger.up();
     await expect(h.page.locator('[data-sheet=way]')).toBeVisible();
