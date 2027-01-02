@@ -1,7 +1,7 @@
 /**
  * Sights and walks of Kraków for the planner: real places, the same in the demo and in the database (`supabase/tests/atrakcje.mjs`
  * writes the migration from this file). Hours and prices are here only when there is nothing to open and nothing to pay: the
- * rest says `check`, and `link` leads to the page of the place. The owner fills them in the panel.
+ * rest says `check`, and `link` leads to the page of the place. The owner fills them in the panel. MOCAK is on the list of venues.
  *
  * Positions were held against Wikipedia. Not found there, so put by hand and good to about 100 m: Planty, Rynek with
  * Sukiennice, Ratusz and Podziemia, Wawel with Katedra, Smok and Bulwary, Krzysztofory, Hipolici, Kanonicza, Teatr,
@@ -19,7 +19,7 @@ export interface CitySpot {
   lat: number;
   lng: number;
   address: string;
-  district: string;
+  district: string | null;
   stayMin: number;
   moods: Mood[];
   interests: InterestId[];
@@ -132,8 +132,6 @@ const LINES: readonly Line[] = [
     50.0463, 19.9541, 'plac Bohaterów Getta 18', 'Podgórze', 45, ['culture'], [], ASK, MK],
   ['schindler', 'museum', ['Fabryka Schindlera', 'Schindler’s Factory', 'La fabbrica di Schindler'], ['Kraków w czasie wojny. Bilety lepiej kupić wcześniej', 'Kraków during the war. Better to buy tickets ahead', 'Cracovia durante la guerra. Meglio prendere i biglietti prima'],
     50.0474, 19.9618, 'ul. Lipowa 4', 'Zabłocie', 110, ['culture'], ['art'], ASK, MK],
-  ['mocak', 'museum', ['MOCAK', 'MOCAK', 'MOCAK'], ['Sztuka współczesna w halach dawnej fabryki', 'Contemporary art in old factory halls', 'Arte contemporanea negli spazi di una vecchia fabbrica'],
-    50.0478, 19.9611, 'ul. Lipowa 4', 'Zabłocie', 90, ['culture', 'calm'], ['art', 'books'], ASK, 'https://www.mocak.pl'],
   ['cricoteka', 'museum', ['Cricoteka', 'Cricoteka', 'Cricoteka'], ['Teatr Tadeusza Kantora w rdzawym moście nad elektrownią', 'Tadeusz Kantor’s theatre in a rust-red bridge over a power plant', 'Il teatro di Tadeusz Kantor in un ponte color ruggine sopra una centrale'],
     50.0474, 19.9513, 'ul. Nadwiślańska 2-4', 'Podgórze', 60, ['culture'], ['art'], ASK, 'https://www.cricoteka.pl'],
   ['rynek-podgorski', 'landmark', ['Rynek Podgórski', 'Podgórze Square', 'Piazza di Podgórze'], ['Kościół św. Józefa jak z bajki i spokojne kamienice', 'A fairy-tale church and quiet old houses', 'Una chiesa da fiaba e vecchie case tranquille'],

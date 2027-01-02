@@ -7,8 +7,9 @@ import { BOOKING, COUNTRIES, PLANNER } from '../../../config/business';
 import { FIRST_TOWN } from '../../towns/first';
 import type { Season } from '../rules/hours';
 import { addDays, instant, iso } from '../time';
-import { venueId } from './city';
+import { spotRows, venueId } from './city';
 import type { Part } from './index';
+import type { CitySpot } from './spots';
 
 /** As in a file for the panel, only told in full, and with what the tool has cut out of it. */
 interface ListedPhoto extends Required<ListedPicture> {
@@ -96,7 +97,7 @@ export const listedMenu = (v: Pick<ListedInput, 'key' | 'hue' | 'menu' | 'photos
   })),
 }));
 
-export const listedSeed = (town: TownRef, places: readonly ListedPlace[], pictures: Record<string, unknown>): Part => ({ today }) => {
+export const listedSeed = (town: TownRef, places: readonly ListedPlace[], pictures: Record<string, unknown>, spots: readonly CitySpot[] = []): Part => ({ today }) => {
   for (const [name, file] of Object.entries(pictures)) files.set(name, file);
   const { timezone } = COUNTRIES[town.country];
   // Older than any „Nowe”: the place is not new, only our list is.
@@ -111,5 +112,6 @@ export const listedSeed = (town: TownRef, places: readonly ListedPlace[], pictur
       founderUntil: null, createdAt: since, publicSince: since, removedAt: null,
     })),
     menus: places.map((v) => ({ id: venueId(v.key), demo: true, sections: listedMenu(v) })),
+    ...(spots.length && { spots: spotRows(spots) }),
   };
 };

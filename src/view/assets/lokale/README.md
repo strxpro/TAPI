@@ -18,3 +18,5 @@ Pliki robi `python3 tools/lokale.py <folder z danymi> [miasto …]`; ręcznie zm
 Zdjęcie dania pokazuje dokładnie to danie, nie podobne. Nie bierzemy zdjęć ze stron lokali, z Google, z Facebooka ani z serwisów z opiniami; jak o nie poprosić, mówi `docs/ZGODY-NA-ZDJECIA.md`.
 
 **Lokale nie są w TAPI.** Nie mają punktów, nagród, stolików, relacji ani ocen i nigdzie ich nie udajemy. `alcohol: true`: lokal jest na liście, na mapie i w szukaniu, ale nigdy w polecanych, losowaniu, planie ani reklamie. Położenie: © OpenStreetMap.
+
+**Miejsca za darmo** tych miejscowości (rynek, park, taras, spacer nad wodą) są w `src/view/api/demo/seed/spots-towns.ts` i w migracji `0068`. Nazwy i położenie: © autorzy OpenStreetMap, licencja ODbL, podpis jak na mapie. Godzin i cen, których nie sprawdziliśmy, nie podajemy.

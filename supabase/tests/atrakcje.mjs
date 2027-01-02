@@ -3,6 +3,7 @@
  *
  *   node --no-warnings supabase/tests/atrakcje.mjs --krakow     wypisuje polecenia; tak powstała końcówka 0028_plan.sql
  *   node --no-warnings supabase/tests/atrakcje.mjs --bolonia    to samo dla Bolonii: 0037_atrakcje_bolonia.sql
+ *   node --no-warnings supabase/tests/atrakcje.mjs --miasta     Skoczów, Cieszyn, Pszczyna i Santa Teresa: 0068_atrakcje_miast.sql
  *   node --no-warnings supabase/tests/atrakcje.mjs <baza>       sprawdza, czy świeża baza ma to samo co pokaz
  *
  * Potem miejscami rządzi panel: migracja nie nadpisuje tego, co już jest.
@@ -12,8 +13,9 @@ import { pathToFileURL } from 'node:url';
 import { startShim } from '../../tests/backend/shim.mjs';
 import { SPOTS } from '../../src/view/api/demo/seed/spots.ts';
 import { BOLOGNA_SPOTS } from '../../src/view/api/demo/seed/spots-bologna.ts';
+import { TOWN_SPOTS } from '../../src/view/api/demo/seed/spots-towns.ts';
 
-const LISTS = { '--krakow': SPOTS, '--bolonia': BOLOGNA_SPOTS };
+const LISTS = { '--krakow': SPOTS, '--bolonia': BOLOGNA_SPOTS, '--miasta': TOWN_SPOTS };
 const ALL = Object.values(LISTS).flat();
 
 const text = (value) => (value === null ? 'null' : `'${String(value).replaceAll("'", "''")}'`);

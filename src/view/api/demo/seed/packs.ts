@@ -28,8 +28,8 @@ const listed = Object.fromEntries(Object.entries(LISTED).map(([id, { name, slugs
     covers: (asked) => asked === id,
     names: new Set([...all, ...all.map((slug) => `v-${slug}`)]),
     read: async () => {
-      const { places, files } = (await read()).default;
-      return listedSeed({ id, name: { pl: name, en: name, it: name }, country: id.slice(0, 2).toUpperCase() as TownRef['country'] }, places, files);
+      const [{ places, files }, { townSpots }] = [(await read()).default, await import('./spots-towns')];
+      return listedSeed({ id, name: { pl: name, en: name, it: name }, country: id.slice(0, 2).toUpperCase() as TownRef['country'] }, places, files, townSpots(id));
     },
   };
   return [id, pack];
