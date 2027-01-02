@@ -7,10 +7,10 @@ import { data, useSession } from '../../api';
 import { parseLink, type VenueRef } from '../../api/contract';
 import { boot, camera, open, type Permission } from '../../feel/bridge';
 import { useT } from '../../i18n/core';
-import { Button, feel, Icon, PageHead, pressOf, Screen, useElastic, ZnakLokalu } from '../../kit';
+import { Button, feel, Icon, PageHead, Screen, useElastic, ZnakLokalu } from '../../kit';
 import { preloadMap } from '../../map';
 import { calm } from '../../motion';
-import { router, useAccess, worlds } from '../../shell/app';
+import { router } from '../../shell/app';
 import { Mark } from '../../shell/Logo';
 import { preload, type ParamsOf, type ScreenProps } from '../../shell/routes';
 import { barwa, tones } from '../../theme';
@@ -36,7 +36,6 @@ export default function Tap({ active }: ScreenProps<'guest.tap'>) {
   const [asking, setAsking] = useState(false);
   const [{ pin }] = useState(sizes);
   const signedIn = Boolean(useSession()?.me);
-  const staff = useAccess('biz') === 'open' && signedIn;
   const nfc = boot.can.nfc === 'system';
 
   useEffect(() => {
@@ -104,7 +103,7 @@ export default function Tap({ active }: ScreenProps<'guest.tap'>) {
   const why = trouble ? t('noCamera') : nfc ? t('nearWhy') : null;
   return (
     <div className="sk sk-home" {...barwa(SCAN_HUE)}>
-      <Screen ground="full">
+      <Screen ground="dusk">
         <PageHead title={nfc ? t('nearBig') : t('scanBig')} small={t('orType')} />
         <div className="sk-door">
           <button type="button" className="sk-pin" aria-label={word} {...elastic} onClick={() => void once(scan)}>
@@ -138,16 +137,6 @@ export default function Tap({ active }: ScreenProps<'guest.tap'>) {
               ))}
             </div>
           </section>
-        ) : null}
-        {staff ? (
-          <button type="button" className="sk-staff" onPointerDown={() => feel('dotyk')} onClick={(event) => {
-            const { point } = pressOf(event, event.currentTarget);
-            void worlds.open({ name: 'biz.redeem', params: {} }, { tab: 'biz.redeem', origin: point });
-          }}>
-            <Icon name="ticket" size={24} />
-            <span><b>{t('guestCoupon')}</b><small>{t('guestCouponWhy')}</small></span>
-            <Icon name="next" size={20} />
-          </button>
         ) : null}
         <p className="sk-hours">{t('hours')}</p>
       </Screen>

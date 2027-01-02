@@ -2,7 +2,7 @@ import { test } from './harness.mjs';
 import { asked, call, count, expect, faults, later, phone, screenName, show, signIn, stands, top } from './stuknij/lib.mjs';
 
 const button = (h, name) => top(h).getByRole('button', { name, exact: true });
-const digits = (h) => h.page.getByRole('textbox', { name: /Kod ze stojaka/ });
+const digits = (h) => h.page.getByRole('textbox', { name: /Kod przy kasie/ });
 
 test('G-STUKNIJ-01 stuknięcie daje 100 pkt, wpis, stempel i kawałek mapy', phone, async (h) => {
   await signIn(h);

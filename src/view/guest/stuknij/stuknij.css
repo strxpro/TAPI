@@ -57,12 +57,6 @@
 .sk-stands > button { flex: none; width: 88px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 4px; border: 0; background: none; color: inherit; transition: transform var(--press) var(--ease); }
 .sk-stands > button:active { transform: scale(.93); }
 .sk-stands span:last-child { width: 100%; font-size: .84375rem; font-weight: 720; line-height: 1.15; text-align: center; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.sk-staff { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; margin-bottom: 18px; padding: 10px 16px; border: 0; border-radius: 19px; background: var(--onfull); color: var(--full); text-align: left; transition: transform var(--press) var(--ease); }
-.sk-staff:active { transform: scale(.97); }
-.sk-staff > span { flex: 1; min-width: 0; }
-.sk-staff b, .sk-staff small { display: block; line-height: 1.2; }
-.sk-staff b { font-size: 1.0625rem; font-weight: 800; }
-.sk-staff small { margin-top: 2px; font-size: .875rem; font-weight: 600; }
 .sk-hours { font-size: .9375rem; font-weight: 600; line-height: 1.4; }
 
 /* ── the party ── */

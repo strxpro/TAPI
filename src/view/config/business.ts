@@ -1243,7 +1243,7 @@ export const NOTIFICATIONS: Record<
   quarter_uncovered: {
     topic: 'points', push: false, to: 'points',
     title: { pl: 'Nowy kawałek miasta', en: 'A new part of the city', it: 'Un nuovo pezzo di città' },
-    body: { pl: '{venue}: mgła zeszła z mapy dookoła. Odkryte kwartały: {text}.', en: '{venue}: the fog around it is gone. Parts of the city uncovered: {text}.', it: '{venue}: la nebbia intorno è sparita. Zone scoperte: {text}.' },
+    body: { pl: '{venue}: mapa dookoła się odsłoniła. Odkryte części miasta: {text}.', en: '{venue}: the map around it is open now. Parts of the city uncovered: {text}.', it: '{venue}: la mappa intorno si è scoperta. Zone scoperte: {text}.' },
   },
   biz_booking_new: {
     topic: 'biz.bookings', push: true, to: 'biz_bookings',

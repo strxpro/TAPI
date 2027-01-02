@@ -11,7 +11,7 @@ import { THINGS } from '../../../kit/samples';
 import { swallowClick } from '../../../kit/swallow';
 import { watchSize } from '../../../kit/okno/watch';
 import { calm, clamp, lerp, onDraw, onTick, smooth, Speed, Spring, SPRINGS } from '../../../motion';
-import { onBack } from '../../../feel/bridge';
+import { boot, onBack } from '../../../feel/bridge';
 import { useT } from '../../../i18n/core';
 import { barwa } from '../../../theme';
 import { play } from './copy';
@@ -515,7 +515,7 @@ export function Guide({ thing, onEnd, onLeave, onAccount, onBackOut }: GuideProp
         );
       }) : null}
       <div ref={cupEl} className="ws-cup" aria-hidden="true"><Wycinek cut={THINGS.kawa} size={CUP} /></div>
-      {room.w ? <PinView held={pin} label={t(`${part.id}Do`)} onPlay={() => { if (live.own !== null) refs[live.own]!.current?.show(); }} /> : null}
+      {room.w ? <PinView held={pin} label={t(part.id === 'tap' && boot.can.nfc !== 'system' ? 'tapScan' : `${part.id}Do`)} onPlay={() => { if (live.own !== null) refs[live.own]!.current?.show(); }} /> : null}
       <button type="button" className="ws-next" data-chrome="" data-ready={done.has(at) || undefined} style={{ height: hillOf(room).awake + 6 }} aria-label={t(last ? 'last' : 'next')}
         onPointerDown={pull} onClick={(event) => { if (live.at !== LAST) next(); else if (event.detail === 0) hold(room.w / 2, room.h - 60, true); }} />
       <div className="ws-chrome" {...barwa(part.hue)} data-chrome="">

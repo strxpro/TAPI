@@ -5,9 +5,10 @@ const FIRST = POINTS.visit + POINTS.firstVisit;
 
 export const copy = defineCopy({
   pl: {
+    firstScan: 'Zeskanuj kod przy kasie',
     hey: 'Cześć!', noPlaces: 'Tu jeszcze nie ma ani jednego miejsca.', toBoard: 'Wróć do Profilu', editMe: 'Zmień imię i zdjęcie', rLevel: 'Punkty', rRewards: 'Nagrody', rTables: 'Kupony i stoliki', rAlbum: 'Album', rNews: 'Nowości', rSettings: 'Ustawienia',
     pointsOffline: 'Nie ma sieci. Punkty pokażą się, gdy wróci.',
-    now: 'Teraz', nextOne: 'Pokaż następne: {name}', nowTable: 'Twój stolik', nowTableWaits: 'Stolik czeka na odpowiedź', nowCoupon: 'Twój kupon', nowPostcard: 'Kartka z dnia', nowStart: 'Zacznij tutaj', firstVisit: '{points} punktów za pierwszą wizytę', firstHow: 'Zbliż telefon do stojaka w lokalu',
+    now: 'Teraz', nextOne: 'Pokaż następne: {name}', nowTable: 'Twój stolik', nowTableWaits: 'Stolik czeka na odpowiedź', nowCoupon: 'Twój kupon', nowPostcard: 'Kartka z dnia', nowStart: 'Zacznij tutaj', firstVisit: '{points} punktów za pierwszą wizytę', firstHow: 'Zbliż telefon do znaczka TAPI przy kasie',
     toTake: 'do wzięcia', toEarn: 'do zdobycia', waits: { one: 'czeka', few: 'czekają', many: 'czeka' }, forLater: 'na później', ofPlaces: { one: 'z {count} miejsca', few: 'z {count} miejsc', many: 'z {count} miejsc' }, toFind: 'do odkrycia',
     newsCount: { one: '{count} nowa', few: '{count} nowe', many: '{count} nowych' }, settingsHold: 'Twoje dane, język, miasto, powiadomienia', night: 'Noc', speakAndSet: 'Język i ustawienia', iHaveVenue: 'Mam lokal',
     helloText: 'Z kontem zbierasz punkty w lokalach i wymieniasz je na kupony.', open: 'Załóż konto', already: 'Masz już konto? Wejdziesz tym samym guzikiem.',
@@ -84,9 +85,10 @@ export const copy = defineCopy({
     askHeardWhy: 'Jedno stuknięcie',
   },
   en: {
+    firstScan: 'Scan the code at the counter',
     hey: 'Hi there!', noPlaces: 'There is not a single place here yet.', toBoard: 'Back to your profile', editMe: 'Change your name and photo', rLevel: 'Points', rRewards: 'Rewards', rTables: 'Coupons and tables', rAlbum: 'Album', rNews: 'News', rSettings: 'Settings',
     pointsOffline: 'You are offline. Your points will show up when you are back.',
-    now: 'Now', nextOne: 'Show the next one: {name}', nowTable: 'Your table', nowTableWaits: 'Your table waits for an answer', nowCoupon: 'Your coupon', nowPostcard: 'Postcard of the day', nowStart: 'Start here', firstVisit: '{points} points for your first visit', firstHow: 'Hold the phone to the stand in a venue',
+    now: 'Now', nextOne: 'Show the next one: {name}', nowTable: 'Your table', nowTableWaits: 'Your table waits for an answer', nowCoupon: 'Your coupon', nowPostcard: 'Postcard of the day', nowStart: 'Start here', firstVisit: '{points} points for your first visit', firstHow: 'Hold your phone to the TAPI sign at the counter',
     toTake: 'yours to take', toEarn: 'to earn', waits: { one: 'waiting', other: 'waiting' }, forLater: 'for later', ofPlaces: { one: 'of {count} place', other: 'of {count} places' }, toFind: 'to discover',
     newsCount: { one: '{count} new', other: '{count} new' }, settingsHold: 'Your details, language, town, notifications', night: 'Night', speakAndSet: 'Language and settings', iHaveVenue: 'I have a venue',
     helloText: 'With an account you collect points in venues and swap them for coupons.', open: 'Create an account', already: 'Already have one? The same button lets you in.',
@@ -163,9 +165,10 @@ export const copy = defineCopy({
     askHeardWhy: 'Just one tap',
   },
   it: {
+    firstScan: 'Inquadra il codice alla cassa',
     hey: 'Ciao!', noPlaces: 'Qui non c’è ancora nessun posto.', toBoard: 'Torna al profilo', editMe: 'Cambia nome e foto', rLevel: 'Punti', rRewards: 'Premi', rTables: 'Coupon e tavoli', rAlbum: 'Album', rNews: 'Novità', rSettings: 'Impostazioni',
     pointsOffline: 'Sei offline. I punti tornano insieme alla rete.',
-    now: 'Adesso', nextOne: 'Mostra il prossimo: {name}', nowTable: 'Il tuo tavolo', nowTableWaits: 'Il tavolo aspetta una risposta', nowCoupon: 'Il tuo coupon', nowPostcard: 'Cartolina del giorno', nowStart: 'Comincia da qui', firstVisit: '{points} punti per la prima visita', firstHow: 'Avvicina il telefono all’espositore nel locale',
+    now: 'Adesso', nextOne: 'Mostra il prossimo: {name}', nowTable: 'Il tuo tavolo', nowTableWaits: 'Il tavolo aspetta una risposta', nowCoupon: 'Il tuo coupon', nowPostcard: 'Cartolina del giorno', nowStart: 'Comincia da qui', firstVisit: '{points} punti per la prima visita', firstHow: 'Avvicina il telefono al segno TAPI alla cassa',
     toTake: 'da prendere', toEarn: 'da guadagnare', waits: { one: 'ti aspetta', other: 'ti aspettano' }, forLater: 'per dopo', ofPlaces: { one: 'di {count} posto', other: 'di {count} posti' }, toFind: 'da scoprire',
     newsCount: { one: '{count} nuova', other: '{count} nuove' }, settingsHold: 'I tuoi dati, lingua, località, notifiche', night: 'Notte', speakAndSet: 'Lingua e impostazioni', iHaveVenue: 'Ho un locale',
     helloText: 'Con un account raccogli punti nei locali e li scambi con i coupon.', open: 'Crea un account', already: 'Ce l’hai già? Entri con lo stesso pulsante.',

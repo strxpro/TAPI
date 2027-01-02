@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { data, useCountdown, useQuery, useSession, useTown } from '../../api';
 import type { Booking, Claim } from '../../api/contract';
 import { POINTS } from '../../config/business';
+import { boot } from '../../feel/bridge';
 import { useFormat, useT } from '../../i18n/core';
 import { feel, Icon, pinPath, pressOf, Rzecz, type IconName, type Press } from '../../kit';
 import { calm } from '../../motion/spring';
@@ -89,7 +90,7 @@ const Pin = ({ icon, hue }: { icon: IconName; hue: number }) => (
 /** Where the first points are. */
 function Start() {
   const t = useT(copy);
-  return <Slip what={t('nowStart')} big={t('firstVisit', { points: POINTS.visit + POINTS.firstVisit })} sub={t('firstHow')} onPress={() => router.select('guest.tap')} picture={<Pin icon="scan" hue={91} />} />;
+  return <Slip what={t('nowStart')} big={t('firstVisit', { points: POINTS.visit + POINTS.firstVisit })} sub={t(boot.can.nfc === 'system' ? 'firstHow' : 'firstScan')} onPress={() => router.select('guest.tap')} picture={<Pin icon="scan" hue={91} />} />;
 }
 
 /** To the list of places in „Odkrywaj” where somebody can say which one they wait for. */
