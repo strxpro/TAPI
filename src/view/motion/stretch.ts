@@ -1,24 +1,25 @@
 /**
- * Rubber. A thing is pulled out of the place that was touched: the corners nearest to the goal arrive first, the far
- * ones lag and overshoot, and it goes back the same way. Only `clip-path`, so what lies inside is never laid out again.
+ * Rubber. A sheet of paper is pulled out of the place that was touched: the edges nearest to the goal arrive first, the far ones lag
+ * and overshoot, and it goes back the same way. Only `transform`: the paper is drawn once and the phone stretches the picture, what
+ * lies on it comes up by itself (`each`).
  *
- *   const skin = new Stretch(el, { from: () => box, to: () => ({ box, corner: 30 }), each: (lead) => { … } });
- *   await skin.open();   await skin.close();   skin.stir();   skin.end();
+ *   const rubber = new Stretch(paper, { from: () => box, to: () => ({ box, corner: 30 }), each: (lead) => { … } });
+ *   await rubber.open();   await rubber.close();   rubber.stir();   rubber.end();
  *
- * `el` fills the room both boxes are measured in.
+ * `paper` is an empty thing with a colour in the corner of the room both boxes are measured in.
  */
-import { boxPts, pathOf, pinPts, type Points } from '../kit/okno/shape';
 import type { Box } from './body';
-import { calm, clamp, lerp, onDraw, Spring, SPRINGS } from './spring';
+import { calm, lerp, onDraw, Spring, SPRINGS } from './spring';
+import { move } from './lift';
 
 export interface StretchOptions {
   /** What was touched. Asked again on the way back: it may have moved. */
   from(): Box;
   to(): { box: Box; corner: number };
-  /** The source is a circle (a face) and not a pin. */
-  round?: boolean;
-  /** `lead` 0–1 and a little more: the first corner. What lies inside comes with it. */
+  /** `lead` 0–1 and a little more: the first edge. What lies on the paper comes with it. */
   each?(lead: number, lag: number): void;
+  /** It has arrived (then it may be exchanged for the thing itself), or has started again. */
+  stands?(still: boolean): void;
 }
 
 export class Stretch {
@@ -27,10 +28,11 @@ export class Stretch {
   #off: () => void;
   #last = '';
   #open = false;
+  #stood = false;
   #settled: ((done: boolean) => void) | null = null;
-  constructor(private readonly el: HTMLElement, private readonly o: StretchOptions) {
+  constructor(private readonly paper: HTMLElement, private readonly o: StretchOptions) {
     this.#off = onDraw(this.#frame);
-    el.style.visibility = 'hidden';
+    paper.style.visibility = 'hidden';
   }
   get isOpen(): boolean {
     return this.#open;
@@ -64,31 +66,35 @@ export class Stretch {
     const key = `${a.toFixed(4)},${b.toFixed(4)},${still}`;
     if (key === this.#last) return;
     this.#last = key;
-    const { el, o } = this;
-    if (still && !this.#open) {
-      el.style.visibility = 'hidden';
-      o.each?.(0, 0);
-    } else {
+    const { paper, o } = this;
+    const stands = still && this.#open;
+    if (stands !== this.#stood) o.stands?.((this.#stood = stands));
+    paper.style.visibility = still ? 'hidden' : '';
+    if (!still) {
       const { box, corner } = o.to();
-      el.style.visibility = 'visible';
-      el.style.clipPath = `path('${pathOf(still || calm() ? boxPts(box, corner) : this.#between(boxPts(box, corner), a, b))}')`;
-      o.each?.(still ? 1 : a, still ? 1 : b);
+      const [wide, tall, round] = [`${box.w}px`, `${box.h}px`, `${corner}px`];
+      if (paper.style.width !== wide) paper.style.width = wide;
+      if (paper.style.height !== tall) paper.style.height = tall;
+      if (paper.style.borderRadius !== round) paper.style.borderRadius = round;
+      const at = calm() ? box : this.#between(box, a, b);
+      move(paper, `translate(${at.x.toFixed(1)}px,${at.y.toFixed(1)}px) scale(${(at.w / box.w).toFixed(4)},${(at.h / box.h).toFixed(4)})`);
     }
+    o.each?.(stands ? 1 : still ? 0 : a, stands ? 1 : still ? 0 : b);
     if (still) {
       const tell = this.#settled;
       this.#settled = null;
       tell?.(true);
     }
   };
-  #between(goal: Points, a: number, b: number): Points {
+  /** The farther an edge has to go, the more it lags. */
+  #between(goal: Box, a: number, b: number): Box {
     const from = this.o.from();
-    const start = this.o.round ? boxPts(from, from.w / 2) : pinPts(from);
-    const far = goal.map((v, i) => (i % 2 ? 0 : Math.hypot(start[i]! - v, start[i + 1]! - goal[i + 1]!)));
+    const start = [from.x, from.y, from.x + from.w, from.y + from.h] as const;
+    const end = [goal.x, goal.y, goal.x + goal.w, goal.y + goal.h] as const;
+    const far = end.map((v, i) => Math.abs(v - start[i]!));
     const most = Math.max(1, ...far);
-    return goal.map((v, i) => {
-      const share = clamp(far[i - (i % 2)]! / most, 0, 1);
-      return lerp(start[i]!, v, lerp(a, b, share * share));
-    });
+    const [x, y, right, low] = end.map((v, i) => lerp(start[i]!, v, lerp(a, b, (far[i]! / most) ** 2))) as [number, number, number, number];
+    return { x, y, w: Math.max(1, right - x), h: Math.max(1, low - y) };
   }
   end(): void {
     this.#off();

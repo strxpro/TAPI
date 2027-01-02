@@ -138,7 +138,7 @@ export function Krag({ ref, map, ground, room, centre, stop, onStop, onPull, onH
     pen.setTransform(ratio, 0, 0, ratio, 0, 0);
     pen.clearRect(0, 0, width, height);
     const on = clamp(there.p, 0, 1);
-    knob.style.visibility = on < 0.02 ? 'hidden' : 'visible';
+    knob.style.visibility = on < 0.02 ? 'hidden' : 'inherit';
     const dotted = latest.current.flat;
     if (on < 0.01 && !dotted) return;
     const [full, white] = [dye(latest.current.hue), WHITE()];
@@ -147,7 +147,7 @@ export function Krag({ ref, map, ground, room, centre, stop, onStop, onPull, onH
     const gone = clamp((r.p - whole * 0.93) / (whole * 0.07), 0, 1);
     const size = metres * (0.62 + 0.38 * on);
     const path = new Path2D();
-    for (let i = 0; i < CORNERS; i++) {
+    for (let i = 0; on > 0 && i < CORNERS; i++) {
       const angle = (i / CORNERS) * 2 * Math.PI;
       const out = 1 - gum.p * LAGS * (1 - Math.exp(-((apart(angle, turn.p) / WIDE) ** 2)));
       const p = handle.point(along(at, size * out, angle));

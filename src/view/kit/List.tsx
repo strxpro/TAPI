@@ -75,7 +75,7 @@ export function Item({ children, sub, icon, start, end, onPress, arrow = icon !=
     const off = onDraw(() => {
       if (row.current) row.current.style.transform = x.p ? `translateX(${x.p.toFixed(1)}px)` : '';
       // At rest its colour would shine through at the round corners.
-      if (under.current) under.current.style.visibility = x.p < -0.5 ? 'visible' : 'hidden';
+      if (under.current) under.current.style.visibility = x.p < -0.5 ? 'inherit' : 'hidden';
     });
     return () => {
       off();

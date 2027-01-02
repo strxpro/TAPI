@@ -107,7 +107,7 @@ export function Dial({ ref, map, level, hue, free, hangs = 0, aim, onEnter, onHo
       for (const [el, at] of [[root.current, seat.current.side], [twin.current, -seat.current.side]] as const) {
         if (!el) continue;
         move(el, `translateX(${(at * away).toFixed(1)}px)`);
-        el.style.visibility = out.p < 0.01 ? 'hidden' : 'visible';
+        el.style.visibility = out.p < 0.01 ? 'hidden' : 'inherit';
       }
       if (peeking.current && out.still && out.t === 0) {
         peeking.current = false;
@@ -128,7 +128,7 @@ export function Dial({ ref, map, level, hue, free, hangs = 0, aim, onEnter, onHo
         // One name at a time: where the map stands now.
         const here = 1 - smooth(Math.abs(off), 0.36, 0.6);
         const gone = said * here < 0.01;
-        el.style.visibility = gone ? 'hidden' : 'visible';
+        el.style.visibility = gone ? 'hidden' : 'inherit';
         if (gone) return;
         const angle = off * APART * RAD;
         const x = -seat.current.side * ((R + BESIDE) * Math.cos(angle) - BEHIND);

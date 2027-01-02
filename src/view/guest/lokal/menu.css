@@ -42,9 +42,7 @@
 .m-find:focus-within { outline: 3px solid var(--p-ink); outline-offset: -3px; }
 
 /* It runs to the right edge of the phone, so a cut word is seen as a word that goes on. */
-.m-strip { --l: 0px; --r: 0px; position: relative; height: 48px; margin: 6px calc(-1 * var(--edge)) 0 0; padding-right: var(--edge); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-radius: var(--m-round) 0 0 var(--m-round); -webkit-mask-image: linear-gradient(90deg, transparent, var(--black) var(--l), var(--black) calc(100% - var(--r)), transparent); mask-image: linear-gradient(90deg, transparent, var(--black) var(--l), var(--black) calc(100% - var(--r)), transparent); }
-.m-strip[data-left] { --l: 26px; }
-.m-strip[data-right] { --r: 44px; }
+.m-strip { position: relative; height: 48px; margin: 6px calc(-1 * var(--edge)) 0 0; padding-right: var(--edge); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-radius: var(--m-round) 0 0 var(--m-round); }
 .m-strip::-webkit-scrollbar { display: none; }
 .m-strip > div { position: relative; display: flex; width: max-content; min-width: 100%; height: 100%; }
 .m-strip :is(button, span) { flex: none; height: 48px; padding: 0 13px; line-height: 48px; font-size: 1rem; font-weight: 780; letter-spacing: -.01em; white-space: nowrap; }

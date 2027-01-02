@@ -81,7 +81,7 @@ export function Stol({ people, onPeople, max = 8, tables, at = 0, onAt, height =
     plates.current.forEach((plate, i) => {
       if (!plate) return;
       const off = i - pos.p;
-      plate.style.visibility = Math.abs(off) < 1.3 ? 'visible' : 'hidden';
+      plate.style.visibility = Math.abs(off) < 1.3 ? 'inherit' : 'hidden';
       plate.style.transform = `translate(${(cx + off * STEP * Math.max(k, 0.86)).toFixed(2)}px, ${cy}px) scale(${((1 - 0.14 * Math.min(1, Math.abs(off))) * k).toFixed(4)}) rotate(${(off * 24).toFixed(2)}deg)`;
     });
     const away = Math.min(1, Math.abs(pos.p - Math.round(pos.p)) * 3.2);

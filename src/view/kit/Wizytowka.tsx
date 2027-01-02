@@ -155,7 +155,7 @@ export function Talia({ cards, label, note, peek = 46, onTop, onCall, acts, onSa
       if (!node) return;
       const place = (i - now + all) % all;
       const seen = place <= behind + 1 && place < 5;
-      node.style.visibility = seen ? 'visible' : 'hidden';
+      node.style.visibility = seen ? 'inherit' : 'hidden';
       if (!seen) return;
       node.style.zIndex = String(20 - place);
       if (!place) {

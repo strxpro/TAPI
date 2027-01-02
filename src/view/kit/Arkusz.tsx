@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { onBack } from '../feel/bridge';
 import { feel } from '../feel/feel';
 import type { Box } from '../motion/body';
+import { move } from '../motion/lift';
 import { calm, clamp, lerp, onDraw, Spring, SPRINGS } from '../motion/spring';
 import { Stretch } from '../motion/stretch';
 import { barwa, type Barwa } from '../theme/tokens';
@@ -56,6 +57,7 @@ export function Arkusz(props: ArkuszProps) {
 function Sheet({ open, onClose, onGone, title, label, children, from, hue }: ArkuszProps & { onGone(): void }) {
   const root = useRef<HTMLDivElement>(null);
   const skin = useRef<HTMLDivElement>(null);
+  const paper = useRef<HTMLElement>(null);
   const pane = useRef<HTMLElement>(null);
   const inner = useRef<HTMLDivElement>(null);
   const head = useId();
@@ -71,8 +73,8 @@ function Sheet({ open, onClose, onGone, title, label, children, from, hue }: Ark
   gone.current = onGone;
 
   useLayoutEffect(() => {
-    const [r, s, p] = [root.current, skin.current, pane.current];
-    if (!r || !s || !p) return;
+    const [r, s, p, sheet] = [root.current, skin.current, pane.current, paper.current];
+    if (!r || !s || !p || !sheet) return;
     const source = from ?? (touched && performance.now() - touched.at < FRESH_MS ? touched.el : null);
     let last: Box = { x: r.clientWidth / 2 - 22, y: r.clientHeight - 150, w: 44, h: 46 };
     const box = (): Box => {
@@ -87,13 +89,18 @@ function Sheet({ open, onClose, onGone, title, label, children, from, hue }: Ark
     };
     size();
     const start = box();
-    const skinned: Stretch = new Stretch(s, {
+    p.style.opacity = '0';
+    const skinned: Stretch = new Stretch(sheet, {
       from: (): Box => (skinned.isOpen ? start : box()),
       to: () => goal,
       each(lead) {
         const k = words(lead);
         p.style.opacity = k.toFixed(3);
-        p.style.transform = k < 1 ? `translateY(${lerp(26, 0, k).toFixed(1)}px)` : '';
+        move(p, k < 1 ? `translateY(${lerp(26, 0, k).toFixed(1)}px)` : 'none');
+      },
+      stands(still) {
+        if (!still) size();
+        p.toggleAttribute('data-stands', still);
       },
     });
     rubber.current = skinned;
@@ -102,7 +109,7 @@ function Sheet({ open, onClose, onGone, title, label, children, from, hue }: Ark
       skinned.stir();
     });
     const offPull = onDraw(() => {
-      s.style.transform = pull.p ? `translateY(${pull.p.toFixed(1)}px)` : '';
+      move(s, pull.p ? `translateY(${pull.p.toFixed(1)}px)` : 'none');
     });
     const offBack = onBack(() => close.current());
     // What is said now stands at the top: at the bottom it would cover the button of the sheet.
@@ -131,11 +138,8 @@ function Sheet({ open, onClose, onGone, title, label, children, from, hue }: Ark
       opened.current = performance.now();
       feel('rosnie');
       void skinned.open(calm());
-      // What is not seen cannot take the focus, and the rubber shows itself only with its first drawing.
-      const [s, p] = [skin.current, pane.current];
-      if (s && p && !p.contains(document.activeElement)) {
-        s.style.clipPath ||= 'inset(50%)';
-        s.style.visibility = 'visible';
+      const p = pane.current;
+      if (p && !p.contains(document.activeElement)) {
         (p.querySelector<HTMLElement>('[data-autofocus]') ?? p).focus({ preventScroll: true });
       }
     } else {
@@ -161,7 +165,7 @@ function Sheet({ open, onClose, onGone, title, label, children, from, hue }: Ark
       locked = false;
       if (touch) at = { x: touch.clientX, y: touch.clientY, last: touch.clientY, time: e.timeStamp, v: 0 };
     };
-    const move = (e: TouchEvent) => {
+    const drag = (e: TouchEvent) => {
       const touch = e.touches[0];
       if (!on || !touch) return;
       const down = touch.clientY - at.y;
@@ -185,12 +189,12 @@ function Sheet({ open, onClose, onGone, title, label, children, from, hue }: Ark
       else pull.tune(SPRINGS.pop).to(0);
     };
     el.addEventListener('touchstart', start, { passive: true });
-    el.addEventListener('touchmove', move, { passive: false });
+    el.addEventListener('touchmove', drag, { passive: false });
     el.addEventListener('touchend', end);
     el.addEventListener('touchcancel', end);
     return () => {
       el.removeEventListener('touchstart', start);
-      el.removeEventListener('touchmove', move);
+      el.removeEventListener('touchmove', drag);
       el.removeEventListener('touchend', end);
       el.removeEventListener('touchcancel', end);
     };
@@ -218,6 +222,7 @@ function Sheet({ open, onClose, onGone, title, label, children, from, hue }: Ark
     >
       <div className="arkusz-shade" aria-hidden="true" onClick={() => performance.now() - opened.current > EAGER_MS && onClose()} />
       <div ref={skin} className="arkusz-skin">
+        <i ref={paper} className="arkusz-paper" aria-hidden="true" />
         <section ref={pane} className="arkusz-pane" role="dialog" aria-modal="true" aria-label={title ? undefined : label} aria-labelledby={title ? head : undefined} tabIndex={-1} inert={!open}>
           <div ref={inner} className="arkusz-in">
             {title ? <h2 id={head}>{title}</h2> : null}

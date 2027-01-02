@@ -68,12 +68,12 @@ export function Panel({ pose, onPose, tall, over, deck, head, list }: Props) {
     const show = (el: HTMLElement | null, much: number) => {
       if (!el) return;
       el.style.opacity = much.toFixed(3);
-      el.style.visibility = much < 0.01 ? 'hidden' : 'visible';
+      el.style.visibility = much < 0.01 ? 'hidden' : 'inherit';
     };
     const draw = () => {
       if (root.current) {
         move(root.current, `translateY(${y.p.toFixed(1)}px)`);
-        root.current.style.visibility = poseNow.current === 'away' && y.still ? 'hidden' : 'visible';
+        root.current.style.visibility = poseNow.current === 'away' && y.still ? 'hidden' : 'inherit';
       }
       const open = 1 - clamp(y.p / Math.max(1, rest.current('deck')), 0, 1);
       const listed = smooth(open, 0, 0.16);

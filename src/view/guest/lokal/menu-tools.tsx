@@ -79,11 +79,6 @@ function Strip({ view, sections }: { view: RefObject<HTMLDivElement | null>; sec
     const box = line?.closest<HTMLElement>('.k-view');
     if (!box || !line) return;
     let drawn = NaN;
-    // More words wait past an edge: there the row melts away instead of being cut.
-    const edges = () => {
-      line.toggleAttribute('data-left', line.scrollLeft > 4);
-      line.toggleAttribute('data-right', line.scrollLeft < line.scrollWidth - line.clientWidth - 4);
-    };
     const draw = () => {
       if (at.p === drawn || !places.current.length) return;
       drawn = at.p;
@@ -97,7 +92,6 @@ function Strip({ view, sections }: { view: RefObject<HTMLDivElement | null>; sec
       const right = lerp(a.x + a.w, b.x + b.w, 1 - (1 - part) * (1 - part));
       if (over.current) over.current.style.clipPath = `inset(0 calc(100% - ${right.toFixed(1)}px) 0 ${left.toFixed(1)}px round var(--m-round))`;
       line.scrollLeft = (left + right) / 2 - line.clientWidth / 2;
-      edges();
     };
     const measure = () => {
       places.current = [...line.querySelectorAll('button')].map((el) => ({ x: el.offsetLeft, w: el.offsetWidth }));
@@ -125,14 +119,12 @@ function Strip({ view, sections }: { view: RefObject<HTMLDivElement | null>; sec
     const off = onDraw(draw);
     const stop = watchSize(line, () => { measure(); look(); });
     const free = () => { aimed.current = null; };
-    line.addEventListener('scroll', edges, { passive: true });
     box.addEventListener('scroll', look, { passive: true });
     box.addEventListener('pointerdown', free, { passive: true });
     box.addEventListener('wheel', free, { passive: true });
     return () => {
       off();
       stop();
-      line.removeEventListener('scroll', edges);
       box.removeEventListener('scroll', look);
       box.removeEventListener('pointerdown', free);
       box.removeEventListener('wheel', free);

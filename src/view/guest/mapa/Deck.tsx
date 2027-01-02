@@ -90,7 +90,7 @@ export function Deck<T extends DeckItem>({ items, chosen, onChoose, map, sky, wi
       if (!el) return;
       const d = i - p;
       const off = Math.abs(d) > 1.6;
-      el.style.visibility = off ? 'hidden' : 'visible';
+      el.style.visibility = off ? 'hidden' : 'inherit';
       move(el, `translateX(${(d * step).toFixed(1)}px) scale(${(1 - 0.05 * Math.min(1, Math.abs(d))).toFixed(4)})`);
     });
     const low = clamp(Math.floor(p), 0, Math.max(0, all.length - 1));

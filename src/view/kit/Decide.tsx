@@ -102,7 +102,7 @@ export function Decide({ id, children, yes, no, yesDone, noDone, onDecide, tone 
         if (!el2) continue;
         // The other colour never peeks out when the card swings a little past its place.
         const mine = (side === 'yes') === right && a > 12;
-        el2.style.visibility = mine ? 'visible' : 'hidden';
+        el2.style.visibility = mine ? 'inherit' : 'hidden';
         if (!mine) continue;
         const width = Math.max(0, a - gap / 2);
         const box: Box = { x: right ? 0 : w - width, y: 0, w: width, h };

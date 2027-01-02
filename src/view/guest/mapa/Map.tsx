@@ -495,7 +495,6 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
   useEffect(() => {
     const [row, one] = [strips.current, strips.current?.querySelector<HTMLElement>('[aria-checked=true]')];
     if (row && one) row.scrollTo({ left: one.offsetLeft - (row.clientWidth - one.offsetWidth) / 2, behavior: calm() ? 'auto' : 'smooth' });
-    if (row) fade(row);
   }, [filter.category, mode, all.length, going]);
   const uncovered = async () => {
     const answer = await sheets.ask('uncovered', {});
@@ -673,7 +672,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
         {strip ? (
           <div className="map-top">
             {extras ? <Sift extras={extras} onPress={() => void sift()} /> : null}
-            <div ref={strips} onScroll={(event) => fade(event.currentTarget)} className="map-kinds" role="radiogroup" aria-label={t('category')}>
+            <div ref={strips} className="map-kinds" role="radiogroup" aria-label={t('category')}>
               <button type="button" role="radio" data-press="" aria-checked={mode === 'places' && filter.category === 'all'} onClick={() => pick('all')}><b>{t('all')}</b></button>
               {kinds.map(({ id, hue, thing }) => (
                 <button key={id} type="button" role="radio" data-press="" aria-checked={mode === 'places' && filter.category === id} {...barwa(hue)} onClick={() => pick(id)}><Wycinek cut={thing} size={36} /><b>{o(id)}</b></button>
@@ -691,12 +690,6 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
       </div>
     </Screen>
   );
-}
-
-/** The strip melts away on the side where there is more of it. */
-function fade(row: HTMLElement): void {
-  row.toggleAttribute('data-before', row.scrollLeft > 6);
-  row.toggleAttribute('data-after', row.scrollLeft + row.clientWidth < row.scrollWidth - 6);
 }
 
 /** There is no network: said once in words, then only the sign of it stays. A touch says it again and tries once more. */

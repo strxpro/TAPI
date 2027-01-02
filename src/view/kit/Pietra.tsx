@@ -1,7 +1,10 @@
 /** The long way down: every floor is a sheet of its own colour, and the next sheet slides over it together with its floor. */
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { barwa, type Barwa } from '../theme/tokens';
+import { cutOf, type Edge } from './brzeg';
 import { watchSize } from './okno/watch';
+
+export type { Edge } from './brzeg';
 
 interface Light {
   node: HTMLElement;
@@ -11,8 +14,6 @@ interface Light {
   edge: Edge | undefined;
   top: number;
 }
-/** How the sheet is cut at the top. By itself: a card with round corners. */
-export type Edge = 'wave' | 'ticket' | 'arc' | 'torn' | 'steps' | 'tilt';
 interface Way {
   add(node: HTMLElement, hue: Barwa | null, edge: Edge | undefined): () => void;
 }
@@ -56,7 +57,7 @@ export function Pietra({ children, onHue, veil, className }: PietraProps) {
     add(node, hue, edge) {
       const way = document.createElement('b');
       const sheet = way.appendChild(document.createElement('i'));
-      if (edge) sheet.dataset.edge = edge;
+      trim(sheet, edge);
       dye(sheet, hue);
       const one: Light = { node, way, hue, edge, top: 1e6 };
       floors.current.push(one);
@@ -96,8 +97,7 @@ export function Pietra({ children, onHue, veil, className }: PietraProps) {
       below.hidden = cut === null;
       if (cut === null || !next) return;
       dye(below, next.hue);
-      if (next.edge) below.dataset.edge = next.edge;
-      else delete below.dataset.edge;
+      trim(below, next.edge);
       Object.assign(below.style, { transform: `translateY(${cut}px)`, height: `${tall - cut}px` });
     };
     const shine = () => {
@@ -147,6 +147,12 @@ export function Pietra({ children, onHue, veil, className }: PietraProps) {
       <div ref={root} className={`pietra ${className ?? ''}`}>{children}</div>
     </WayContext>
   );
+}
+/** Without an edge of its own a sheet is a card with round corners. */
+function trim(sheet: HTMLElement, edge: Edge | undefined): void {
+  if (edge) sheet.dataset.edge = edge;
+  else delete sheet.dataset.edge;
+  sheet.style.setProperty('--cut', edge ? cutOf(edge) : '');
 }
 function dye(sheet: HTMLElement, hue: Barwa | null): void {
   if (hue !== null) for (const [name, value] of Object.entries(barwa(hue))) sheet.setAttribute(name, String(value));
