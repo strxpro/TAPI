@@ -7,7 +7,7 @@ import type { Id } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
 import { feel, Photo, pinPath, TextButton } from '../../kit';
 import { pressOf } from '../../kit/press';
-import { calm, clamp, onDraw, Spring, SPRINGS } from '../../motion';
+import { calm, clamp, move, onDraw, Spring, SPRINGS } from '../../motion';
 import { router } from '../../shell/app';
 import { isMood, useAlbum, type Shot } from './album';
 import { copy } from './copy';
@@ -77,9 +77,10 @@ function Wall({ venue, album, columns }: { venue: Shown; album: readonly Shot[];
       const lean = swing.p.toFixed(3);
       for (const { el, deep, mid, w, near } of cells) {
         const off = (mid - x - wide / 2) / wide;
-        if (Math.abs(off) > 1.4) continue;
-        el.style.transform = still ? '' : `translateX(${(near ? off * AHEAD : 0).toFixed(1)}px) rotate(${lean}deg)`;
-        if (deep) deep.style.transform = still ? '' : `translateX(${(-clamp(off, -1, 1) * DEPTH * w).toFixed(1)}px)`;
+        // The ones off the screen stand still until the row brings them.
+        if (cells.length > HELD && Math.abs(off) > 0.7 + w / wide / 2) continue;
+        move(el, still ? '' : `translateX(${(near ? off * AHEAD : 0).toFixed(1)}px) rotate(${lean}deg)`);
+        move(deep, still ? '' : `translateX(${(-clamp(off, -1, 1) * DEPTH * w).toFixed(1)}px)`);
       }
     };
     const measure = () => {
@@ -90,17 +91,13 @@ function Wall({ venue, album, columns }: { venue: Shown; album: readonly Shot[];
     };
     let before = { x: view.scrollLeft, at: 0 };
     let rest = 0;
-    const move = (event: Event) => {
+    const scroll = (event: Event) => {
       const x = view.scrollLeft;
       const ms = event.timeStamp - before.at;
       if (ms > 0 && ms < 120) swing.to(clamp(((x - before.x) / ms) * 1.5, -SWING, SWING));
       before = { x, at: event.timeStamp };
-      view.dataset.moves = '';
       window.clearTimeout(rest);
-      rest = window.setTimeout(() => {
-        swing.to(0);
-        delete view.dataset.moves;
-      }, REST_MS);
+      rest = window.setTimeout(() => swing.to(0), REST_MS);
       hold(x);
       draw();
     };
@@ -125,7 +122,7 @@ function Wall({ venue, album, columns }: { venue: Shown; album: readonly Shot[];
     }, { threshold: 0.15 });
     seen.observe(view);
     comes.observe(view);
-    view.addEventListener('scroll', move, { passive: true });
+    view.addEventListener('scroll', scroll, { passive: true });
     // Everything on the page that moves calls this: only the swing of the row is ours.
     let leans = 0;
     const off = onDraw(() => {
@@ -139,7 +136,7 @@ function Wall({ venue, album, columns }: { venue: Shown; album: readonly Shot[];
       seen.disconnect();
       comes.disconnect();
       window.clearTimeout(rest);
-      view.removeEventListener('scroll', move);
+      view.removeEventListener('scroll', scroll);
       swing.stop();
     };
   }, [columns, swing]);

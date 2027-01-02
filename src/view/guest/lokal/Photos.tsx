@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { useQuery } from '../../api';
 import { useT } from '../../i18n/core';
 import { feel, Photo, pinPath, Screen, Wait } from '../../kit';
-import { clamp, onDraw, rubber, Spring, SPRINGS, useDrag } from '../../motion';
+import { clamp, move, onDraw, rubber, Spring, SPRINGS, useDrag } from '../../motion';
 import { router } from '../../shell/app';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
@@ -91,8 +91,9 @@ function Reel({ photos, at, onAt, name }: { photos: readonly Shot[]; at: number;
       if (!slide) return;
       const off = i - pos.p;
       const here = i === now.current;
-      slide.style.visibility = Math.abs(off) < 1.3 ? '' : 'hidden';
-      slide.style.transform = `translate(${(off * (size.current.w + GAP) + (here ? near.x.p : 0)).toFixed(1)}px,${(here ? near.y.p : 0).toFixed(1)}px) scale(${(here ? near.z.p : 1).toFixed(4)})`;
+      const seen = Math.abs(off) < 1.3;
+      slide.style.visibility = seen ? '' : 'hidden';
+      if (seen) move(slide, `translate(${(off * (size.current.w + GAP) + (here ? near.x.p : 0)).toFixed(1)}px,${(here ? near.y.p : 0).toFixed(1)}px) scale(${(here ? near.z.p : 1).toFixed(4)})`);
       slide.style.zIndex = here ? '1' : '';
     });
     const measure = () => {
@@ -178,7 +179,7 @@ function Reel({ photos, at, onAt, name }: { photos: readonly Shot[]; at: number;
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const move = (event: globalThis.PointerEvent) => {
+    const track = (event: globalThis.PointerEvent) => {
       if (!fingers.current.has(event.pointerId)) return;
       fingers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
       const start = grip.current;
@@ -213,12 +214,12 @@ function Reel({ photos, at, onAt, name }: { photos: readonly Shot[]; at: number;
     const keep = (event: TouchEvent) => {
       if (event.cancelable && (event.touches.length > 1 || closeNow.current)) event.preventDefault();
     };
-    window.addEventListener('pointermove', move);
+    window.addEventListener('pointermove', track);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
     el.addEventListener('touchmove', keep, { passive: false });
     return () => {
-      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointermove', track);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
       el.removeEventListener('touchmove', keep);

@@ -23,8 +23,8 @@ test('zdjęcia: ramki jadą za palcem i kołyszą się, dotknięta otwiera się 
   await h.drag(frames.first(), [-210, 0], { ms: 160 });
   await h.wait(900);
   expect((await frames.first().boundingBox()).x).toBeLessThan(before.x - 60);
-  // It has stopped: nothing is a layer of its own, nothing leans.
-  await expect(wall).not.toHaveAttribute('data-moves', '');
+  // It has stopped: nothing in the row is a layer of its own any more.
+  await expect.poll(() => wall.evaluate((row) => [...row.querySelectorAll('*')].filter((el) => getComputedStyle(el).willChange !== 'auto').length)).toBe(0);
   expect(await held(h)).toBeLessThanOrEqual(4);
   const frame = wall.locator('[data-at="2"] > button');
   await frame.scrollIntoViewIfNeeded();

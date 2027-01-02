@@ -39,7 +39,7 @@ html:not([data-theme=dark]) .l-floor[data-paint=full] { --floor: var(--full); --
 .l-spin { position: relative; height: 338px; margin: 0 calc(-1 * var(--side)); overflow: hidden; overflow: clip; overflow-clip-margin: 40px; touch-action: pan-y; }
 /* The table itself: only its upper edge is on the screen. */
 .l-spin::before { content: ''; position: absolute; left: 50%; top: 128px; width: 640px; height: 640px; margin-left: -320px; border-radius: 50%; background: var(--surf); }
-.l-plate { position: absolute; left: 0; top: 0; will-change: transform; }
+.l-plate { position: absolute; left: 0; top: 0; }
 .l-plate > span { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; overflow: hidden; background: var(--glow); }
 .l-plate > span > .k-photo { width: 100% !important; height: 100% !important; }
 .l-plate[data-out] > span { opacity: .5; }
@@ -88,7 +88,7 @@ html:not([data-theme=dark]) .l-floor[data-paint=full] { --floor: var(--full); --
 .l-sky-house > .okno { transition: opacity 240ms linear; }
 .l-sky:not([data-open]) > .l-sky-house > .okno { opacity: .38; }
 .l-sky > .l-sky-ground { top: auto; bottom: 0; width: 100%; height: 34px; fill: var(--floor); }
-.l-ball { position: absolute; z-index: 2; left: 0; top: 0; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: var(--full); color: var(--onfull); cursor: grab; touch-action: none; will-change: transform; }
+.l-ball { position: absolute; z-index: 2; left: 0; top: 0; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: var(--full); color: var(--onfull); cursor: grab; touch-action: none; }
 .l-ball::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
 .l-ball > b { font-size: 16px; font-weight: 900; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .l-ball[data-moon] { background: var(--white); }

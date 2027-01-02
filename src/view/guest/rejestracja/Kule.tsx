@@ -10,7 +10,7 @@ import { INTERESTS } from '../../config/business';
 import { useFormat } from '../../i18n/core';
 import { feel, Icon } from '../../kit';
 import { watchSize } from '../../kit/okno/watch';
-import { calm, clamp, onDraw, smooth, Spring, SPRINGS, useDrag } from '../../motion';
+import { calm, clamp, move, onDraw, smooth, Spring, SPRINGS, useDrag } from '../../motion';
 import { barwa } from '../../theme';
 import { bend, CELLS, RADIUS, settle, wrap } from './kula';
 import { LIKES, Thing } from './rzeczy';
@@ -68,7 +68,7 @@ function Globe({ value, onChange, label }: KuleProps) {
       // Whoever is nearer covers the one that goes behind the edge.
       const over = String(Math.round(seen.scale * 12) + (own.on.t ? 1 : 0));
       if (el.style.zIndex !== over) el.style.zIndex = over;
-      el.style.transform = `translate3d(${(w / 2 + seen.x * step - BASE / 2).toFixed(2)}px,${(h / 2 + seen.y * step * tall - BASE / 2).toFixed(2)}px,0) scale(${scale.toFixed(4)})`;
+      move(el, `translate3d(${(w / 2 + seen.x * step - BASE / 2).toFixed(2)}px,${(h / 2 + seen.y * step * tall - BASE / 2).toFixed(2)}px,0) scale(${scale.toFixed(4)})`);
       el.style.setProperty('--say', smooth(seen.scale, 0.5, 0.72).toFixed(2));
     });
     if (front !== at.front) {

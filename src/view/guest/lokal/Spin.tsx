@@ -7,7 +7,7 @@ import type { MenuItem } from '../../api/contract';
 import { useFormat, useT } from '../../i18n/core';
 import { feel, Photo } from '../../kit';
 import { watchSize } from '../../kit/okno/watch';
-import { clamp, lerp, onDraw, Spring, SPRINGS, useDrag } from '../../motion';
+import { clamp, lerp, move, onDraw, Spring, SPRINGS, useDrag } from '../../motion';
 import { copy } from './copy';
 import { Thingy, usePrice, whole, type Place } from './Dish';
 import type { Chosen } from './menu-more';
@@ -49,11 +49,13 @@ export function Spin({ dishes, place, label, onOpen }: { dishes: readonly Chosen
       const at = turn.p;
       for (const [k, node] of plates.current) {
         const off = k - at;
+        const gone = Math.abs(off) > SIDE - 0.4;
+        node.style.visibility = gone ? 'hidden' : '';
+        if (gone) continue;
         const a = off * STEP * RAD;
         const near = Math.min(1, Math.abs(off));
         const size = lerp(1, 0.6, near * (2 - near) * 0.999);
-        node.style.transform = `translate(${(wide / 2 + Math.sin(a) * RIM - PLATE / 2).toFixed(1)}px, ${(TOP + (1 - Math.cos(a)) * RIM - PLATE / 2).toFixed(1)}px) rotate(${(off * STEP * 0.8).toFixed(2)}deg) scale(${size.toFixed(3)})`;
-        node.style.visibility = Math.abs(off) > SIDE - 0.4 ? 'hidden' : '';
+        move(node, `translate(${(wide / 2 + Math.sin(a) * RIM - PLATE / 2).toFixed(1)}px, ${(TOP + (1 - Math.cos(a)) * RIM - PLATE / 2).toFixed(1)}px) rotate(${(off * STEP * 0.8).toFixed(2)}deg) scale(${size.toFixed(3)})`);
       }
       const next = round ? Math.round(at) : clamp(Math.round(at), 0, n - 1);
       if (next === last.current) return;

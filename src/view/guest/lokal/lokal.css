@@ -123,8 +123,6 @@ html[data-typing] .l-cta { visibility: hidden; }
 .l-frames > [data-kind=pair]:nth-child(odd) > :first-child { flex-grow: .7; }
 .l-frames [data-cell] > button { position: relative; display: block; width: 100%; height: 100%; border-radius: var(--r-card); overflow: hidden; background: var(--glow); transition: transform var(--press) var(--ease); }
 .l-frames [data-cell] > button:active { transform: scale(.96); }
-/* Layers of their own only while the row moves, and only for the photographs that are there. */
-.l-frames[data-moves] [data-held], .l-frames[data-moves] [data-held] .l-deep { will-change: transform; }
 .l-in { position: absolute; inset: 0; overflow: hidden; }
 /* A little wider than its frame, so that it has where to slide. */
 .l-deep { position: absolute; top: 0; bottom: 0; left: -10%; width: 120%; }
@@ -263,7 +261,6 @@ html[data-typing] .l-cta { visibility: hidden; }
 .l-reel > div { position: absolute; inset: 0; display: grid; place-items: center; container-type: size; }
 .l-reel > div > span { position: relative; display: block; width: 100%; max-height: 100%; border-radius: 34px; overflow: hidden; background: var(--glow); }
 .l-reel > div > span > .k-photo { position: absolute; inset: 0; }
-.l-reel > [data-held] { will-change: transform; }
 .l-reel[data-close] { z-index: 7; }
 .l-pips { flex: none; display: flex; align-items: center; height: 56px; margin: 0 calc(-1 * var(--side)); padding: 0 var(--side); overflow-x: auto; scrollbar-width: none; }
 .l-pips::-webkit-scrollbar { display: none; }

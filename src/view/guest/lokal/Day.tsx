@@ -7,7 +7,7 @@ import type { HoursRange, VenueDetail, Weekday, WeekHours } from '../../api/cont
 import { useFormat, useT } from '../../i18n/core';
 import { feel, Icon, Okno, TextButton, ZnakLokalu } from '../../kit';
 import { watchSize } from '../../kit/okno/watch';
-import { clamp, onDraw, Spring, SPRINGS } from '../../motion';
+import { clamp, move, onDraw, Spring, SPRINGS } from '../../motion';
 import { barwa } from '../../theme';
 import { angleOf, clockOf, FROM, isWhole, minuteAt, skyAt, spansOf, stateAt, STEP, TO } from './sky';
 import { capital } from './parts';
@@ -60,7 +60,7 @@ export function Day({ venue, week, unsure, today, now }: DayProps) {
     if (!wide) return;
     const draw = () => {
       const a = angleOf(turn.p);
-      if (ball.current) ball.current.style.transform = `translate(${(cx + Math.cos(a) * r - BALL / 2).toFixed(1)}px, ${(GROUND - Math.sin(a) * r - BALL / 2).toFixed(1)}px)`;
+      move(ball.current, `translate(${(cx + Math.cos(a) * r - BALL / 2).toFixed(1)}px, ${(GROUND - Math.sin(a) * r - BALL / 2).toFixed(1)}px)`);
       const sky = skyAt(turn.p);
       if (night.current) night.current.style.opacity = sky.night.toFixed(3);
       if (glow.current) glow.current.style.opacity = sky.glow.toFixed(3);
@@ -120,7 +120,7 @@ export function Day({ venue, week, unsure, today, now }: DayProps) {
     turn.set(turn.p);
     feel('ugiecie');
   };
-  const move = (event: PointerEvent) => {
+  const drag = (event: PointerEvent) => {
     if (!held.current) return;
     const raw = clamp(minuteOf(event.clientX, event.clientY) - held.current.off, FROM, TO - STEP);
     turn.set(raw);
@@ -185,7 +185,7 @@ export function Day({ venue, week, unsure, today, now }: DayProps) {
         <svg className="l-sky-ground" viewBox="0 0 390 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34V13C70 1 128-2 195 3S322 14 390 7V34Z" /></svg>
         <div
           ref={ball} className="l-ball" role="slider" tabIndex={0} aria-label={p('clock')} aria-valuemin={FROM} aria-valuemax={TO} aria-valuenow={minute} aria-valuetext={text} data-own-drag=""
-          {...barwa(SUN)} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={keys}
+          {...barwa(SUN)} onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up} onKeyDown={keys}
         ><b>{time(minute)}</b></div>
       </div>
       <p className="l-day-say"><b>{text}</b>{live ? null : <TextButton onPress={toNow}>{p('now')}</TextButton>}</p>

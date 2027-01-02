@@ -2,7 +2,7 @@
 .kule { position: relative; width: 100%; height: 100%; min-height: 0; contain: layout; -webkit-user-select: none; user-select: none; }
 .kule-globe { position: absolute; left: 50%; top: 50%; border-radius: 50%; translate: -50% -50%; pointer-events: none; background: radial-gradient(circle at 38% 30%, color-mix(in srgb, var(--white) 46%, transparent), color-mix(in srgb, var(--white) 10%, transparent) 58%, color-mix(in srgb, var(--black) 12%, transparent) 100%); }
 .kule-ball {
-  position: absolute; left: 0; top: 0; display: block; width: 132px; height: 132px; border-radius: 50%; touch-action: none; will-change: transform; visibility: hidden; color: var(--onfull); outline: 0;
+  position: absolute; left: 0; top: 0; display: block; width: 132px; height: 132px; border-radius: 50%; touch-action: none; visibility: hidden; color: var(--onfull); outline: 0;
   background: radial-gradient(circle at 36% 26%, color-mix(in srgb, var(--full) 40%, var(--white)) 0, color-mix(in srgb, var(--full) 72%, var(--white)) 46%, color-mix(in srgb, var(--full) 86%, var(--white)) 78%, var(--full) 100%);
 }
 .kule-ball[aria-checked=true] { background: radial-gradient(circle at 36% 26%, color-mix(in srgb, var(--full) 66%, var(--white)) 0, var(--full) 52%, color-mix(in srgb, var(--full) 88%, var(--onfull)) 100%); box-shadow: inset 0 0 0 5px var(--onfull); }
