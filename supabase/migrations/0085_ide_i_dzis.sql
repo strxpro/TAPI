@@ -194,10 +194,22 @@ begin
      where v.id <> all (used) and (k.interest is not null or ((k.rating ->> 'average')::numeric >= 4.5 and (k.rating ->> 'count')::integer >= 3))
      order by k.interest is null, l.i limit 1;
     if x.id is not null then
+      used := used || x.id;
       cards := cards || jsonb_build_object('why', 'liked', 'interest', x.interest, 'venue', private.venue_card(x.id, me, lat, lng));
     end if;
   end if;
 
-  return jsonb_build_object('date', stamp, 'cards', coalesce((select jsonb_agg(c order by private.lot(stamp || ':' || (c ->> 'why'))) from jsonb_array_elements(cards) c), '[]'));
+  -- spokojna miejscowość: jeszcze dobre adresy, do trzech kart, każdy innego rodzaju
+  while jsonb_array_length(cards) < 3 loop
+    select v.id into x from unnest(places) with ordinality l(id, i) join public.venues v on v.id = l.id left join (select private.open_now() as id) o on o.id = v.id
+     where num_nonnulls(v.phone, v.website, v.instagram, v.facebook, v.google_profile, case when v.email_public then v.email end) > 0 and v.id <> all (used)
+       and not exists (select 1 from public.venues u where u.id = any (used) and u.kind = v.kind)
+     order by o.id is null, l.i limit 1;
+    exit when x.id is null;
+    used := used || x.id;
+    cards := cards || jsonb_build_object('why', 'address', 'venue', private.venue_card(x.id, me, lat, lng));
+  end loop;
+
+  return jsonb_build_object('date', stamp, 'cards', coalesce((select jsonb_agg(c order by private.lot(stamp || ':' || (c ->> 'why')), i) from jsonb_array_elements(cards) with ordinality e(c, i)), '[]'));
 end $$;
 select private.expose('today.cards', 'public');

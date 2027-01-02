@@ -1,0 +1,14 @@
+/* ── the drum of words ── */
+#kinds .naglowek-row { margin-bottom: 0; }
+.bb { position: relative; margin-top: -4px; }
+.bb-word { position: absolute; left: 0; top: 50%; height: 78px; margin-top: -39px; display: flex; align-items: center; white-space: nowrap; font-family: var(--font-head); font-weight: 900; letter-spacing: -.035em; line-height: 1; color: inherit; transform-origin: 0 50%; }
+.bb[data-moving] .bb-word { will-change: transform, opacity; }
+.bb-thing { position: relative; width: 100%; display: grid; place-items: center; margin: 8px 0 16px; transition: transform 180ms var(--ease); }
+.bb-thing:active { transform: scale(.97); }
+.bb-in { position: relative; display: block; animation: bb-in 460ms var(--ease) backwards; }
+@keyframes bb-in { from { transform: translateY(46px) rotate(-14deg) scale(.6); opacity: 0; } }
+.bb-thing[data-spin] .bb-in { animation: bb-whirl 420ms linear infinite; }
+@keyframes bb-whirl { to { transform: rotate(360deg); } }
+.bb-sign { position: absolute; right: -14px; bottom: 6px; }
+.bb-do > * { min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .bb-in, .bb-thing[data-spin] .bb-in { animation: none; } .bb-thing { transition: none; } }

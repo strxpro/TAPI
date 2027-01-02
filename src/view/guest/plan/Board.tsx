@@ -73,7 +73,7 @@ export function Board({ bench, board, scroller, editable, times }: { bench: Benc
           const long = slot.to - slot.from;
           const next = slots[i + 1];
           return [
-            <div key={slot.key} className="plan-stop" data-stop={slot.key} data-shows={(editable && !known && i === 0 && slots.length > 1) || undefined} data-warning={warning} {...hueOf(place)} style={{ '--turn': Math.min(i, 6), minHeight: Math.round(LOW + Math.min(long, 240) * PX_PER_MIN) } as CSSProperties}>
+            <div key={slot.key} className="plan-stop" data-at-start="" data-stop={slot.key} data-shows={(editable && !known && i === 0 && slots.length > 1) || undefined} data-warning={warning} {...hueOf(place)} style={{ '--turn': Math.min(i, 6), minHeight: Math.round(LOW + Math.min(long, 240) * PX_PER_MIN) } as CSSProperties}>
               <button
                 type="button" className="plan-card" data-press=""
                 aria-label={`${t('stop', { n: i + 1, name, from: clockOf(slot.from), to: clockOf(slot.to) })}${warning ? `, ${t(warning)}` : place.holiday ? `, ${t('dayOff')}` : ''}${place.sample ? `, ${t('sample')}` : ''}`}
@@ -206,7 +206,7 @@ function Edge({ slot, next, name, editable, onStay, onUndo }: { slot: Slot; next
   const metres = next?.stop.fromPreviousM ?? null;
   const walk = next && metres !== null ? [next.walk > 0 ? f.duration(next.walk) : '', f.distance(metres)].filter(Boolean).join(', ') : '';
   return (
-    <div className="plan-edge" data-last={!next || undefined}>
+    <div className="plan-edge" data-at-start="" data-last={!next || undefined}>
       <span>{walk ? <><Icon name={next?.stop.by === 'ride' ? 'car' : 'walk'} size={16} weight={2.3} />{t('about', { what: walk })}</> : next ? null : t('dayEnd', { time: clockOf(slot.to) })}</span>
       {editable ? (
         <div

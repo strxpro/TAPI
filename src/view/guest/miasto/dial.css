@@ -2,7 +2,7 @@
 .td { position: relative; margin: 0 calc(-1 * var(--edge)); touch-action: pan-y; cursor: grab; overflow-x: clip; user-select: none; -webkit-user-select: none; }
 .td-window { position: absolute; left: 0; right: 0; top: 0; overflow: clip; }
 .td-sky { position: absolute; border-radius: 50%; }
-.td-wheel { width: 100%; height: 100%; will-change: transform; }
+.td-wheel { width: 100%; height: 100%; }
 .td-wheel > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .td-field { fill: var(--l, var(--full)) var(--d, var(--glow)); }
 .td-white { fill: var(--l, var(--white)) var(--d, color-mix(in srgb, var(--white) 26%, transparent)); }
@@ -21,7 +21,7 @@
 @keyframes td-in { from { opacity: 0; transform: translateY(-26px) rotate(9deg) scale(.8); } }
 
 .td-crowd { position: absolute; inset: 0; isolation: isolate; pointer-events: none; }
-.td-spot { position: absolute; transform-origin: 50% 100%; pointer-events: auto; visibility: hidden; will-change: transform; }
+.td-spot { position: absolute; transform-origin: 50% 100%; pointer-events: auto; visibility: hidden; }
 .td-spot[data-front] { z-index: 1; }
 .td-rim { position: absolute; left: 0; top: 0; color: var(--white); }
 .td-spot > span { position: absolute; left: 4px; top: 4px; transition: transform 180ms var(--ease); }
@@ -36,7 +36,7 @@
 .td-count { position: absolute; left: 50%; bottom: 8px; display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% - 24px); min-height: 46px; padding: 0 12px; transform: translateX(-50%); color: var(--ink); font-size: 1.0625rem; font-weight: 850; letter-spacing: -.02em; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .td-count:active { transform: translateX(-50%) scale(.95); }
 
-.td-knob { position: absolute; z-index: 2; top: 0; color: var(--white); touch-action: pan-y; cursor: ew-resize; will-change: transform; transform-origin: 50% 100%; }
+.td-knob { position: absolute; z-index: 2; top: 0; color: var(--white); touch-action: pan-y; cursor: ew-resize; transform-origin: 50% 100%; }
 .td-knob:focus-visible { outline-offset: -3px; border-radius: 40px; }
 .td-knob > svg { position: absolute; left: 0; top: 0; }
 .td-knob > :is(b, small) { position: absolute; left: 0; right: 0; text-align: center; color: var(--black); }
@@ -48,3 +48,5 @@
 .td-hop:active { transform: scale(.92); }
 .td-hop:disabled { opacity: .3; }
 @media (prefers-reduced-motion: reduce) { .td-beside { animation: none; } }
+/* On a screen of its own the bar above has already left the room that a floor keeps for it. */
+.oh .od-screen .pietro:first-child { padding-top: 4px; }

@@ -47,3 +47,25 @@ test('F-055 „Do planu” dodaje wydarzenie do prawdziwego planu i go otwiera',
   await expect(h.page.getByText('Warsztat: serduszko w mleku').last()).toBeAttached();
   await expect(h.page.getByRole('button', { name: 'Wyślij' }).last()).toBeVisible();
 });
+
+test('„Idę” na karuzeli zapisuje wydarzenie, widać to na jego stronie, a „Cofnij” je oddaje', phone, async (h) => {
+  await signIn(h);
+  await h.emit('back', {});
+  await h.wait(900);
+  const go = h.page.locator('.od-go');
+  await expect(go).toHaveAttribute('aria-pressed', 'false');
+  const asked = () => h.page.evaluate(async () => (await globalThis.__shell.data.call('events.list', {})).items.filter((one) => one.going).map((one) => [one.saved, one.title.pl]));
+  expect(await asked()).toEqual([]);
+  await h.tap(go);
+  await expect(go).toHaveAttribute('aria-pressed', 'true');
+  await expect(h.page.getByText('Idziesz. Znajomi to zobaczą.')).toBeVisible();
+  const [[saved, title]] = await asked();
+  expect(saved).toBe(true);
+  await h.tap(button(h, `Wejdź: ${title}`));
+  const foot = h.page.locator('.ev-page .ev-foot');
+  await expect(foot.getByRole('button', { name: 'Idziesz' })).toBeVisible();
+  await h.wait(900);
+  await h.tap(foot.getByRole('button', { name: 'Idziesz' }));
+  await expect(foot.getByRole('button', { name: /^Idę/ })).toBeVisible();
+  expect(await asked()).toEqual([]);
+});

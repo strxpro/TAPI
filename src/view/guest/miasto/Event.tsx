@@ -10,6 +10,7 @@ import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
 import { barwa } from '../../theme';
 import { copy } from './copy';
+import { Going, useGoing } from './going';
 import { dyeOf, knownEvent, useLook } from './known';
 import { useMinute } from './hours';
 import { useNear } from './near';
@@ -55,6 +56,7 @@ function Sheet({ event, entryKey, active, close }: { event: EventCard & Partial<
   useScroll(entryKey, list);
   const save = useSave('event', event);
   const reminders = useReminders();
+  const going = useGoing(event);
   const plan = useToPlan(event, town, { name: o('plan'), done: o('inPlan') });
   const planned = plan.act.state === 'done';
 
@@ -93,14 +95,14 @@ function Sheet({ event, entryKey, active, close }: { event: EventCard & Partial<
   const away = event.distanceM === null ? null : f.distance(event.distanceM);
   const lead = () => sheets.open('way', { lat: event.place.lat, lng: event.place.lng, name: place, distanceM: event.distanceM });
   const buy = ticket && !gone ? () => void phone.url(ticket).catch(() => say(t('ticketFailed'))) : null;
-  const toPlan = <Button look={buy ? 'soft' : 'main'} icon={planned ? 'check' : 'plus'} {...(planned ? { onPress: plan.open } : { act: plan.act })}>{o(planned ? 'inPlan' : 'toPlan')}</Button>;
+  const toPlan = <IconWord icon={planned ? 'check' : 'plus'} on={planned} {...(planned ? { onPress: plan.open } : { act: plan.act })}>{o(planned ? 'inPlan' : 'toPlan')}</IconWord>;
   const keep = <IconWord icon="bookmark" on={event.saved} label={t(event.saved ? 'unsaveNamed' : 'saveNamed', { name: title })} onPress={save.toggle}>{o(event.saved ? 'remembered' : 'remember')}</IconWord>;
   return (
     <div className="od-dye" {...barwa(dye)}>
       <Screen scroll scrollRef={list} ground={ground} className="ev-page" left={<span className="ev-kind">{eventKind(words, event)}</span>} onClose={close}
         {...(!gone && { footer: (
           <div className="ev-foot">
-            {buy ? <Button icon="ticket" onPress={buy}>{price && event.priceGrosze ? `${t('ticket')}, ${price}` : t('ticket')}</Button> : toPlan}
+            <Button look={going.on ? 'soft' : 'main'} busy={going.busy} {...(going.on && { icon: 'check' })} onPress={going.toggle}>{o(going.on ? 'youGo' : event.friendsGoing?.length ? 'goingToo' : 'goingWord')}</Button>
             {keep}
           </div>
         ) })}
@@ -118,11 +120,12 @@ function Sheet({ event, entryKey, active, close }: { event: EventCard & Partial<
           </button>
           <button type="button" data-press="" onClick={() => { feel('dotyk'); lead(); }}><Icon name="route" size={18} weight={2.3} />{t('way')}</button>
         </div>
+        {gone ? null : <Going event={event} />}
         {about ? <Text read>{about}</Text> : null}
-        {price ? <p className="ev-price">{t('price')}: <b>{price}</b></p> : null}
-        {buy ? toPlan : null}
+        {price && !(buy && event.priceGrosze) ? <p className="ev-price">{t('price')}: <b>{price}</b></p> : null}
+        {buy ? <Button look="soft" icon="ticket" onPress={buy}>{price && event.priceGrosze ? `${t('ticket')}, ${price}` : t('ticket')}</Button> : null}
         <Line gap={6}>
-          {gone ? keep : null}
+          {gone ? keep : toPlan}
           {canRemind ? <IconWord icon={reminder ? 'check' : 'bell'} on={Boolean(reminder)} act={remind}>{reminder ? t('reminded') : t('remind')}</IconWord> : null}
           {event.cancelled ? null : <IconWord icon="share" onPress={() => void share({ text: `${title}, ${when.day}, ${when.time}, ${place}`, url: makeLink('event', event.id) }).catch(() => undefined)}>{words.buttons.invite}</IconWord>}
         </Line>

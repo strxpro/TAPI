@@ -10,7 +10,7 @@ import { useFormat, useT } from '../../i18n/core';
 import { Chip, Count, feel, say } from '../../kit';
 import { barwa } from '../../theme';
 import { Refusal } from '../ekipa/parts';
-import { Knob } from '../miasto/Knob';
+import { Knob } from './Knob';
 import { words } from '../miasto/words';
 import { draftOf, perPerson, stepOf, SUMS, turned, type Money } from './asked';
 import type { Bench } from './bench';

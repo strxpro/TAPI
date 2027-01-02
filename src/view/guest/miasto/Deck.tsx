@@ -13,8 +13,10 @@ import { words } from './words';
 /** How many places on both sides are ready. */
 const NEAR = 1;
 /** What stands over and under the window, px: on a low phone it gets smaller, so that the way back to the list stays on the screen. */
-const AROUND = 560;
+const AROUND = 640;
 const LEAST = 160;
+/** The drop of colour that grows over the field, px: drawn once at this size and only made bigger. */
+const DROP = 400;
 /** Where the deck stood, for the way back from a place. */
 let last = { key: '', at: 0 };
 
@@ -44,6 +46,7 @@ export function Deck({ venues, of, hasMore, onMore }: DeckProps) {
   useLayoutEffect(() => {
     const draw = () => {
       const near = clamp(Math.round(pos.p), 0, Math.max(0, most));
+      box.current?.toggleAttribute('data-moving', pos.p !== Math.round(pos.p));
       if (near !== now.current) {
         now.current = near;
         last = { key: of, at: near };
@@ -57,7 +60,8 @@ export function Deck({ venues, of, hasMore, onMore }: DeckProps) {
         slide.style.visibility = a > 1.02 ? 'hidden' : 'visible';
         // The colour of the next one comes out of its window as it moves in.
         const open = clamp(1 - d, 0, 1);
-        field.style.clipPath = open >= 1 ? 'none' : `circle(${(open ** 1.6 * 780).toFixed(1)}px at ${(W / 2 + d * step).toFixed(1)}px ${(pin * 0.62).toFixed(1)}px)`;
+        field.toggleAttribute('data-whole', open >= 1);
+        (field.firstElementChild as HTMLElement).style.transform = `translate(${(W / 2 + d * step - DROP / 2).toFixed(1)}px,${(pin * 0.62 - DROP / 2).toFixed(1)}px) scale(${((open ** 1.6 * 1560) / DROP).toFixed(4)})`;
         thing.style.transform = `translate3d(${(d * step).toFixed(1)}px,${(a * 26).toFixed(1)}px,0) rotate(${(d * 13).toFixed(2)}deg) scale(${(1 - 0.24 * Math.min(1, a)).toFixed(4)})`;
         text.style.transform = `translate3d(${(d * W * 0.9).toFixed(1)}px,0,0)`;
         text.style.opacity = clamp(1.25 - a * 2.1, 0, 1).toFixed(3);
@@ -97,7 +101,7 @@ export function Deck({ venues, of, hasMore, onMore }: DeckProps) {
     if (by) { event.preventDefault(); go(Math.round(pos.t) + by); }
   };
   return (
-    <div ref={box} className="mt" data-own-drag="" {...drag} onKeyDown={keys} style={{ ...drag.style, height: pin * PIN + 178 }}>
+    <div ref={box} className="mt" data-own-drag="" data-at-start={at ? undefined : ''} {...drag} onKeyDown={keys} style={{ ...drag.style, height: pin * PIN + 178 }}>
       {venues.map((venue, k) => (Math.abs(k - at) <= NEAR ? <Slide key={venue.id} venue={venue} k={k} here={k === at} pin={pin} W={W} /> : null))}
       <span className="mt-at" role="status">{t('deckAt', { at: f.number(at + 1, 0), all: `${venues.length}${hasMore ? '+' : ''}` })}</span>
       {([[-1, 'back', t('deckBack'), at === 0], [1, 'next', t('deckNext'), at >= most]] as const).map(([by, icon, name, end]) => (
@@ -113,7 +117,7 @@ function Slide({ venue, k, here, pin, W }: { venue: VenueCard; k: number; here: 
   const card = useRef<HTMLDivElement>(null);
   return (
     <div ref={card} className="mt-slide" data-k={k} data-shut={!venue.open.open || undefined} aria-hidden={here ? undefined : true} {...barwa(venue)}>
-      <i className="mt-field" />
+      <i className="mt-field"><i style={{ width: DROP, height: DROP }} /></i>
       <div className="mt-thing" data-morph={`venue-${venue.id}`} style={{ width: pin, height: pin * PIN, left: (W - pin) / 2 }}>
         <button type="button" className="ms-in mt-in" data-press="" tabIndex={here ? undefined : -1} aria-label={label} onClick={(event) => { feel('rosnie'); openVenue(venue)(pressOf(event, card.current?.querySelector('.mt-thing') ?? event.currentTarget, `venue-${venue.id}`)); }}>
           <Okno photo={venue.cover} kind={venue.kind} size={pin} /><Halo venue={venue} size={pin} ground={venue} spot="deck" />

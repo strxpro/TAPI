@@ -1,75 +1,60 @@
-/** Everything under the first screen, one floor after another. */
-import { useEffect, useState, type ReactNode, type RefObject } from 'react';
-import type { VenueCard } from '../../api/contract';
-import { Button, feel } from '../../kit';
+/**
+ * Everything under the first screen, one floor after another: the stories, the surprise of the day, what one feels like, five cards
+ * for today, the plan and the hours. A floor has its colour and its height from the start, and its inside only when somebody comes near.
+ */
+import { lazy, memo, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { feel, Icon, Pietro } from '../../kit';
 import { useT } from '../../i18n/core';
-import { whenCalm } from '../../shell/calm';
+import { router } from '../../shell/app';
 import type { City, Room } from './data';
-import { Cards } from './Cards';
-import { Dial } from './Dial';
-import { EventsFloor } from './EventsFloor';
-import { PlanFloor } from './PlanFloor';
-import { Picks } from './Picks';
+import { Drum } from './Drum';
+import { PlanDoor } from './PlanDoor';
 import { Rings, Voices } from './Rings';
-import { Table } from './Table';
-import { TableFloor } from './TableFloor';
+import { Today } from './Today';
 import { words } from './words';
 
-export interface FloorsProps {
-  city: City;
-  room: Room;
-  /** The place in the middle of the first screen. */
-  venue: VenueCard | null;
-  box: RefObject<HTMLElement | null>;
-  onTop(): void;
-}
+const Niespodzianka = lazy(() => import('../zdrapka/Sekcja'));
 
-export default function Floors({ city, room, venue, onTop }: FloorsProps) {
-  const t = useT(words);
-  const floors: ReactNode[] = [
-    <Rings key="rings" city={city} room={room} hue={92} />,
-    <Table key="kinds" city={city} room={room} hue={230} />,
-    <Dial key="now" city={city} room={room} hue={330} />,
-    <Voices key="voices" city={city} hue={60} />,
-    <PlanFloor key="plan" city={city} hue={244} />,
-    <EventsFloor key="events" city={city} hue={296} />,
-    <Picks key="picks" city={city} hue={350} beside={venue?.id ?? null} />,
-    <TableFloor key="table" city={city} hue={30} start={venue?.id ?? null} />,
-    <Cards key="cards" city={city} hue={91} />,
-  ];
-  const ready = useOneByOne(floors.length);
+/** So far under the screen a floor is made ready: a throw of a thumb does not outrun it. */
+const NEAR = '900px 0px';
+
+export default function Floors({ city, room }: { city: City; room: Room }) {
   return (
     <>
-      {floors.slice(0, ready)}
-      {ready < floors.length ? <div className="od-below" /> : <Button look="soft" className="od-up" icon="up" onPress={() => { feel('rosnie'); onTop(); }}>{t('up')}</Button>}
+      <Rings city={city} room={room} hue={92} />
+      <Pietro hue={37} full={false} id="prizes">
+        <Suspense fallback={<div style={{ height: 440 }} />}><Niespodzianka active={city.active} /></Suspense>
+      </Pietro>
+      <When height={560}><Drum city={city} room={room} /></When>
+      <When height={540}><Today city={city} room={room} hue={232} edge="tilt" /></When>
+      <When height={300}>
+        <Voices city={city} hue={60} />
+        <PlanDoor city={city} room={room} hue={92} />
+        <More />
+      </When>
     </>
   );
 }
 
-/** One more after each quiet moment, so that no single task holds the phone. */
-function useOneByOne(all: number): number {
-  const [ready, setReady] = useState(2);
+/** Once near, always there: what has been built is not built again on the way back. */
+function When({ height, children }: { height: number; children: ReactNode }) {
+  const el = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
   useEffect(() => {
-    if (ready >= all) return;
-    let off = (): void => undefined;
-    let here = true;
-    // Not while the welcome plays over the first screen.
-    void whenCalm().then(() => {
-      if (!here) return;
-      const more = () => setReady(ready + 1);
-      const idle = window.requestIdleCallback as typeof window.requestIdleCallback | undefined;
-      if (idle) {
-        const id = idle(more, { timeout: 300 });
-        off = () => cancelIdleCallback(id);
-      } else {
-        const id = setTimeout(more, 30);
-        off = () => clearTimeout(id);
-      }
-    });
-    return () => {
-      here = false;
-      off();
-    };
-  }, [ready, all]);
-  return ready;
+    if (!el.current) return;
+    const watch = new IntersectionObserver(([entry]) => entry?.isIntersecting && setNear(true), { root: el.current.closest('.k-view'), rootMargin: NEAR });
+    watch.observe(el.current);
+    return () => watch.disconnect();
+  }, []);
+  return near ? children : <div ref={el} style={{ height }} />;
 }
+
+/** The wheel of the day is heavy and seldom asked for, so it waits behind its question. */
+const More = memo(function More() {
+  const t = useT(words);
+  return (
+    <div className="od-more">
+      <button type="button" className="od-line" data-press="" onClick={() => { feel('rosnie'); router.push('guest.hours', {}); }}><Icon name="clock" size={20} /><span>{t('openAtWhat')}</span><Icon name="next" size={16} weight={2.6} /></button>
+    </div>
+  );
+});

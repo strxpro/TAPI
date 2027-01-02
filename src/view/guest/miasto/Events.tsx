@@ -129,7 +129,7 @@ function Poster({ event, now }: { event: EventCard; now: number }) {
   const place = event.venue?.name ?? event.place.name;
   const away = event.distanceM === null ? null : f.distance(event.distanceM);
   const price = event.cancelled ? null : eventPrice(f, event, o('free'))?.replaceAll(' ', '\u00a0');
-  const tag = event.cancelled ? t('cancelled') : event.isNew ? o('fresh') : null;
+  const tag = event.cancelled ? t('cancelled') : event.going ? o('youGo') : event.isNew ? o('fresh') : null;
   return (
     <article ref={card} className="ev-card" data-morph={`event-${event.id}`} data-off={event.cancelled || undefined} {...barwa(dyeOf(event.id))}>
       <button type="button" className="ev-in" data-press="" aria-label={[title, `${day}, ${time}`, place, price, tag].filter(Boolean).join(', ')} onClick={(press) => { feel('rosnie'); openEvent(event)(pressOf(press, card.current ?? press.currentTarget, `event-${event.id}`)); }}>

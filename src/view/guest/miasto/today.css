@@ -1,0 +1,18 @@
+/* ── „Dziś dla Ciebie”: one card at a time, the next one looks in ── */
+.tc { position: relative; margin-top: 2px; }
+.tc-card { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 34px; background: var(--full); color: var(--onfull); transform-origin: 50% 100%; }
+.tc[data-moving] > .tc-card { will-change: transform; }
+.tc-in { flex: 1; min-height: 0; display: flex; flex-direction: column; color: inherit; text-align: left; }
+.tc-pic { flex: 1; min-height: 0; display: grid; place-items: center; transition: transform 180ms var(--ease); }
+.tc-in:active > .tc-pic { transform: scale(.96); }
+.tc-who { display: flex; align-items: center; gap: 11px; }
+.tc-who > span:last-child { min-width: 0; display: flex; flex-direction: column; }
+.tc-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tc-who small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.tc-who b { font-size: 1.0625rem; font-weight: 820; letter-spacing: -.02em; line-height: 1.2; }
+.tc-who small { font-size: var(--t-body); font-weight: 640; line-height: 1.25; }
+.tc-end { gap: 10px; background: var(--surf); color: var(--ink); }
+.tc-end > p { flex: none; font-size: 1.0625rem; font-weight: 650; }
+.tc-end > .od-line { flex: none; background: color-mix(in srgb, var(--ink) 8%, var(--surf)); color: inherit; }
+.tc-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin-top: 12px; }
+.tc-foot > b { font-size: 1.0625rem; font-weight: 780; font-variant-numeric: tabular-nums; }

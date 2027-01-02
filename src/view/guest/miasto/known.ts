@@ -35,7 +35,7 @@ export const openEvent = (event: EventCard) => (press: Press): void => {
 };
 
 /** Hues of events in the order they are first seen: no two neighbours alike, and an event keeps its own from the floor to its page. */
-const HUES = [62, 14, 190, 330, 156] as const;
+const HUES = [330, 14, 262, 62, 232] as const;
 const dyed = new Map<string, number>();
 export function dyeOf(id: string): number {
   const own = dyed.get(id) ?? HUES[dyed.size % HUES.length]!;

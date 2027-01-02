@@ -4,6 +4,8 @@ import type { Shorts } from './days';
 
 declare module '../../shell/routes' {
   interface RouteParams {
+    /** „Plan na dziś”: the rest of today for a sum of money, grown out of its button in „Odkrywaj”. */
+    'guest.today': Record<never, never>;
     /** A plan that nobody has saved yet. Everything needed to draw it again lies in the parameters. */
     'guest.draft': { request: PlanRequest; stops: PlanPlaceRef[]; name: string; shorts?: Shorts };
   }
@@ -21,6 +23,7 @@ declare module '../../shell/sheets' {
 
 export default defineFeature({
   routes: {
+    'guest.today': () => import('./Today'),
     'guest.planner': () => import('./Planner'),
     'guest.draft': () => import('./Draft'),
     'guest.plan': () => import('./Plan'),

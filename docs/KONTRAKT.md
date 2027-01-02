@@ -762,7 +762,7 @@ Supabase Realtime może kiedyś przysyłać samo „coś się zmieniło” (bez 
 
 **„Idę”.** `saves.set` z `going: true` zapisuje wydarzenie i mówi o tym znajomym. `EventCard.goingCount` widzi każdy, `friendsGoing` (najwyżej trzy osoby) tylko ich znajomi, nigdy ktoś zablokowany. `saved: false` cofa jedno i drugie, odwołane albo skończone odpowiada `expired`.
 
-**Dziś dla Ciebie.** `today.cards` układa dzień tą samą regułą w pokazie (`demo/rules/today.ts`) i w bazie (`0085`): znajomi, wolny stolik dla dwojga, wydarzenie z najbliższych dni (dzisiejsze stoją na górze ekranu), nowe miejsce, dobry adres, a gdy czegoś brakuje, coś z moich zainteresowań. Każdy lokal najwyżej raz, alkoholu nie podsuwamy. Losuje data i identyfikator (`lotOf` i `private.lot` dają tę samą liczbę), więc jutro jest inaczej, a nikt nie kupi miejsca. Czego dziś nie ma, to nie ma karty: w małym mieście jest ich mniej.
+**Dziś dla Ciebie.** `today.cards` układa dzień tą samą regułą w pokazie (`demo/rules/today.ts`) i w bazie (`0085`): znajomi, wolny stolik dla dwojga, wydarzenie z najbliższych dni (dzisiejsze stoją na górze ekranu), nowe miejsce, dobry adres, a gdy czegoś brakuje, coś z moich zainteresowań. Każdy lokal najwyżej raz, alkoholu nie podsuwamy. Losuje data i identyfikator (`lotOf` i `private.lot` dają tę samą liczbę), więc jutro jest inaczej, a nikt nie kupi miejsca. Czego dziś nie ma, to nie ma karty. Spokojna miejscowość dostaje w zamian dobre adresy, każdy innego rodzaju, aż uzbierają się trzy karty.
 
 **Przypomnienie o wydarzeniu** jest włączone przy zapisaniu, `saves.set` z `remind: false` je wyłącza. Odpowiedź mówi, kiedy przyjdzie (`remindAt`), albo `null`, gdy już za późno. Przesunięte wydarzenie przypomina się jeszcze raz, odwołane nie przypomina się wcale.
 

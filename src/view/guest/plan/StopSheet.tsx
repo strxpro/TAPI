@@ -4,6 +4,7 @@ import { open } from '../../feel/bridge';
 import { Button, Chip, Empty, feel, Item, List, say, SheetHead, Stepper } from '../../kit';
 import { router, sheets } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
+import { overFoot } from '../miasto/foot';
 import { useBenchOf } from './bench';
 import { hueOf, Thing } from './Board';
 import { copy } from './copy';
@@ -41,7 +42,7 @@ export default function StopSheet({ params: { board, at }, close }: SheetProps<'
     const { refs, stays } = bench;
     bench.remove(index);
     close();
-    say(t('removed', { name }), { undo: () => bench.put(refs, stays) });
+    say(t('removed', { name }), { undo: () => bench.put(refs, stays), ...overFoot() });
   };
   const page = place.type === 'venue' ? () => router.push('guest.venue', { venueId: place.id }) : place.type === 'event' ? () => router.push('guest.event', { eventId: place.id }) : null;
   const checks = place.check ?? [];

@@ -1,0 +1,12 @@
+/* ── a knob for a sum ── */
+/* The ring is turned, its middle lets the page scroll. */
+.od-knob { position: relative; flex: none; touch-action: pan-y; border-radius: 50%; background: var(--surf); color: var(--ink); cursor: grab; }
+.od-knob > svg { position: absolute; inset: 0; touch-action: none; overflow: visible; fill: none; stroke-linecap: round; }
+.od-knob-way { stroke: var(--hair); }
+.od-knob-line { stroke: var(--shade); }
+.od-knob-grip { fill: var(--ink); }
+.od-knob-mark { stroke: var(--paper); stroke-width: 1.8; }
+.od-knob > span { position: absolute; inset: 24px; border-radius: 50%; touch-action: pan-y; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.od-knob b { font-size: 1.625rem; font-weight: 800; letter-spacing: -.035em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.od-knob b[data-long] { font-size: 1.25rem; }
+.od-knob small { max-width: 90px; font-size: var(--t-note); font-weight: 650; line-height: 1.2; color: var(--sub); }

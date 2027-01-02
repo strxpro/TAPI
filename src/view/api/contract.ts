@@ -1169,7 +1169,7 @@ export type TodayCard =
   | { why: 'new'; venue: VenueCard }
   /** Only when a card of the day is missing: what I like (`interest`), or what guests rate best. */
   | { why: 'liked'; venue: VenueCard; interest: InterestId | null }
-  /** A good address: open now if anything is. */
+  /** A good address: open now if anything is. A quiet town gets more of them, each of another kind, until there are three cards. */
   | { why: 'address'; venue: VenueCard };
 
 /** Where the button under a story leads. `menu`: the menu of the venue itself. */

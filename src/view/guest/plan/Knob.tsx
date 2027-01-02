@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { feel } from '../../kit';
 import { clamp, onDraw, Spring, SPRINGS, wake } from '../../motion';
+import './knob.css';
 
 const SIZE = 168;
 const R = 66;

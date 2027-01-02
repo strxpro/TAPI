@@ -12,6 +12,8 @@ import { eventCard, eventEnd, eventTown, goingTo, isFresh, isPublic, isReachable
 
 /** Cards of a day, and for whom a table is looked up, from when it counts as the evening. */
 const MOST = 5;
+/** A quiet town has at least so many, as long as it has good addresses of different kinds. */
+const LEAST = 3;
 const PARTY = 2;
 const EVENING = '18:00';
 /** How far ahead an event still is news of today, days. */
@@ -70,6 +72,12 @@ export function todayCards(ctx: Ctx, town: TownRef | null, zone: string | undefi
   if (cards.length < MOST) {
     const liked = draw(left().filter((venue) => likedBy(venue) !== undefined), (venue) => Number(likedBy(venue) !== null)).at(0);
     if (liked) cards.push({ why: 'liked', interest: likedBy(liked) ?? null, venue: take(liked) });
+  }
+  while (cards.length < LEAST) {
+    const kinds = new Set([...used].map((id) => ctx.db.get('venues', id)?.kind));
+    const other = draw(left().filter((venue) => isReachable(venue) && !kinds.has(venue.kind)), (venue) => Number(openState(venue, ctx.now).open)).at(0);
+    if (!other) break;
+    cards.push({ why: 'address', venue: take(other) });
   }
   return { date, cards: cards.sort((a, b) => lotOf(`${date}:${a.why}`) - lotOf(`${date}:${b.why}`)) };
 

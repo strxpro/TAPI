@@ -36,11 +36,12 @@ test('„Dziś dla Ciebie”: najwyżej pięć kart, każda z innego powodu i z 
   assert.ok(new Set(seen.filter((_, n) => n % 2)).size > 8, 'every day brings something else');
 });
 
-test('małe miasto: kart jest mniej i żadna nie jest zmyślona', async () => {
+test('małe miasto: trzy dobre adresy różnego rodzaju i nic zmyślonego', async () => {
   const b = await bench();
   for (const town of ['pl-skoczow', 'pl-cieszyn', 'pl-pszczyna', 'it-santa-teresa-gallura']) {
     const { cards } = await b.api.call('today.cards', { town });
-    assert.ok(cards.length >= 1, town);
+    assert.equal(cards.length, 3, town);
+    assert.equal(new Set(cards.map(({ venue }) => venue.kind)).size, 3, town);
     for (const card of cards) assert.equal((card.venue ?? card.event)?.town?.id, town);
   }
 });

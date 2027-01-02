@@ -25,7 +25,6 @@ test('zwykłe przesunięcie w górę na mapie przewija ekran, a nie otwiera mapy
   await h.wait(900);
   await expect(h.page.locator('.map-all')).toHaveCount(0);
   expect(await scrolled(h)).toBeGreaterThan(200);
-  await expect(h.page.getByRole('heading', { name: 'Na co masz ochotę?' })).toBeInViewport();
 });
 
 test('mapa jest tłem: jeden mały gotowy obraz, bez płótna i bez filtra, jedzie za karuzelą', home, async (h) => {
@@ -52,11 +51,16 @@ test('dotknięcie mapy otwiera „W pobliżu” z tym samym lokalem na środku',
 
 test('guzik mapy robi to samo, a po powrocie stoi ten sam lokal', home, async (h) => {
   await ready(h);
+  // Today's events come first; the button of the map belongs to the places.
+  for (let i = 0; i < 6 && !(await chosen(h)).startsWith('venue-'); i++) {
+    await h.drag('.od-stage', [-200, 0], { ms: 200 });
+    await h.wait(900);
+  }
   const id = await chosen(h);
   await h.page.getByRole('button', { name: 'Pokaż na mapie' }).first().tap();
   await nearby(h, id);
   await h.wait(900);
   await h.page.locator('.nav-tab').first().tap();
-  await expect(h.page.locator('.od-unfold')).toBeInViewport();
+  await expect(h.page.locator('.od-stage')).toBeInViewport();
   expect(await chosen(h)).toBe(id);
 });

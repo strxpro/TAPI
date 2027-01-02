@@ -6,7 +6,7 @@ import { INTERESTS, MOODS, PLANNER } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
 import { Chip, Days, feel, Icon, Pasek, Tarcza, Wycinek, type Cut } from '../../kit';
 import { sampleOf, THINGS } from '../../kit/samples';
-import { Knob } from '../miasto/Knob';
+import { Knob } from './Knob';
 import { countOpen } from '../miasto/moment';
 import { serverNow } from '../ekipa/parts';
 import { Tile } from '../szukaj/Tile';

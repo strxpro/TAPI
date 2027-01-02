@@ -144,11 +144,17 @@ Najpierw stoi samo „t” i podskakuje w miejscu, gdy aplikacja się wczytuje. 
 - Światło (`glow`) wychodzi poza pole okna i pada na sąsiadów. Co ma zostać czyste, dostaje `position: relative` i stoi wyżej.
 - Sprawdzaj zawsze trzy lokale: z wycinkiem, z samym zdjęciem, bez niczego.
 
-## Zabawki na „Odkrywaj”
-- Na otwarcie stoi lokal otwarty, prawdziwy i z własnym zdjęciem (`City.tsx`); przykład ani zamknięty nigdy nie prowadzi miasta, jeśli jest coś lepszego. Pod zdjęciem widać całe kółka relacji z nazwami.
+## Odkrywaj
+Kolejność od góry: karuzela, relacje, „Odbierz swoje nagrody”, „Mam ochotę na…”, „Dziś dla Ciebie”, „Plan na dziś”, „Co jest otwarte o…”. Jedno piętro to jedna rzecz i jeden główny guzik. Całość mieści się w mniej niż czterech ekranach telefonu i nie ma na niej żadnego płótna mapy.
+
+- **Karuzela** (`Top.tsx`, kolejność w `slides.ts`): najpierw najwyżej pięć dzisiejszych wydarzeń (gdy dziś nic nie ma, najbliższe), potem lokale, otwarte i z własnym zdjęciem przed innymi. Wydarzenie ma „Idę”, „Zapisz” i „Kalendarz”, lokal ma „Mapa”. Lokal żyjący z alkoholu nie jest zachętą, więc go tu nie ma.
+- **„Idę”** (`going.tsx`): zapisuje wydarzenie i pokazuje znajomym, że idziesz. Twarze i liczby są tylko prawdziwe; gdy nikt nie idzie, nie ma o tym ani słowa.
+- **Bęben** („Mam ochotę na…”, `Drum.tsx`): środkowe słowo jest wielkie, sąsiednie blade. Obraca go palec postawiony na środkowym słowie, wszędzie obok strona przewija się zwyczajnie. „Wylosuj” zatrzymuje się na otwartym lokalu. Słowo stoi na bębnie tylko wtedy, gdy w tej miejscowości jest dla niego lokal.
+- **„Dziś dla Ciebie”** (`Today.tsx`): najwyżej pięć kart, każda z jednym powodem i jednym guzikiem, potem „To wszystko na dziś”. Karty układa `today.cards`, ta sama reguła w pokazie i w bazie, codziennie od nowa. Gdy czegoś nie ma, kart jest mniej i licznik mówi prawdę.
+- **„Plan na dziś”** (`PlanDoor.tsx` → `plan/Today.tsx`): jeden guzik z jednym zdaniem, który rośnie w cały ekran.
+- **Koło doby** (`Dial.tsx`, ekran `guest.hours`): widać tylko tyle godzin naprzód, ile o lokalach wiemy (12). Lokal trzyma swoje miejsce na wzgórzu, dopóki jest otwarty (`crowd.ts`).
+- Piętro ma od początku swój kolor i wysokość, a środek buduje się dopiero, gdy ktoś się zbliża (`When` w `Floors.tsx`). Warstwy (`will-change`) są tylko pod `[data-moving]`, na czas ruchu.
 - Zabawka, nie pudełko: rzeczy stoją na kolorze piętra, bez ramek. Palec prowadzi 1:1, ruch da się złapać w połowie, to samo działa jednym stuknięciem i z klawiatury.
-- **Stół** („Na co masz ochotę?”, `Table.tsx`, fizyka w `stol.ts`): liczy tylko wtedy, gdy go widać i coś się rusza. W bok bierze rzecz, w górę i w dół przewija stronę. Nasza pinezka losuje lokal.
-- **Koło doby** („Teraz w mieście”, `Dial.tsx`): widać tylko tyle godzin naprzód, ile o lokalach wiemy (12). Lokal trzyma swoje miejsce na wzgórzu, dopóki jest otwarty (`crowd.ts`).
 - **Lista**: pas w kolorze lokalu, trzy wielkości na zmianę (`BEAT` w `Band.tsx`). Pociągnięcie w lewo zapisuje, w prawo zostaje „wstecz” ekranu. „Karty” (`Deck.tsx`) pokazują po jednym, a kolor następnego wypływa z jego okna. U góry stoją dwa słowa: „Otwarte teraz” i „Wszystkie”; odległość jest w minutach i metrach, a cena słowem.
 - **Krawędź piętra**: `edge` w `Pietro`. Dwa sąsiednie piętra nigdy nie są cięte tak samo.
 
@@ -163,7 +169,7 @@ Najpierw stoi samo „t” i podskakuje w miejscu, gdy aplikacja się wczytuje. 
 
 - Planer pyta o jedno naraz: pytanie i pięć słów, a pokrętło po dotknięciu. Na niskim telefonie (poniżej 700 px) zaczyna się od samego pytania.
 - Większa kwota nigdy nie daje tańszego planu na dzień, a gdy coś z jedzeniem jest otwarte, plan tam zagląda. Tak samo liczy baza.
-- Cały plan, od piętra w Odkrywaj po drogę w trakcie, ma nocą ten sam granat (`Screen ground="dusk"`).
+- Cały plan, od guzika w Odkrywaj po drogę w trakcie, ma nocą ten sam granat (`Screen ground="dusk"`).
 - Co potrafią palce, mówi zdanie nad przystankami i pokazuje pierwszy z nich; znika, gdy ręka raz to zrobi.
 
 ## Firma i miasto

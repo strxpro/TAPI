@@ -1,21 +1,21 @@
 /**
- * „Odkrywaj”: one long way down through a town. The town at the top, then the places in their frames with the map under them, then
- * floor after floor: what one feels like, what goes on now, stories, a plan, events, a table and cards of the businesses.
- * The first screen is built at once, the floors one by one after it.
+ * „Odkrywaj”: the town at the top, then what goes on today and the places in their frames, then a few floors with one thing each
+ * (Floors.tsx). The first screen is built at once, every floor when somebody comes near it.
  */
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useProblem, useTown } from '../../api';
-import type { Town, VenueCard } from '../../api/contract';
+import type { Town } from '../../api/contract';
 import { Offline, Pietra, Pietro, Problem, Screen, Wait } from '../../kit';
 import { useFormat, useT } from '../../i18n/core';
 import { calm } from '../../motion';
 import { router, useScroll } from '../../shell/app';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
-import { paint, type Barwa } from '../../theme';
+import type { Barwa } from '../../theme';
 import { NewYear } from '../pocztowka/rok/NewYear';
 import { askedAt, useCity, useRoom } from './data';
 import { copy } from './copy';
+import { leadOf, type Slide } from './slides';
 import { Top } from './Top';
 import { TownPill } from './Town';
 import './miasto.css';
@@ -42,7 +42,7 @@ export default function City(props: ScreenProps<'guest.city'>) {
   return <OfTown key={town.id} town={town} {...props} />;
 }
 
-/** The place in the middle, for coming back from it. */
+/** What stands in the middle, for coming back to it. */
 const middle = new Map<string, string>();
 
 function OfTown({ town, entryKey, active }: ScreenProps<'guest.city'> & { town: Town }) {
@@ -55,40 +55,33 @@ function OfTown({ town, entryKey, active }: ScreenProps<'guest.city'> & { town: 
   useScroll(entryKey, box);
   const problem = useProblem(venues.error);
   const [hue, setHue] = useState<Barwa | null>(FIRST);
-  const [venue, setVenue] = useState<VenueCard | null>(null);
-  useLight(entryKey, hue !== FIRST ? hue : (venue ?? (venues.status === 'error' || (venues.status === 'ready' && !city.venues.length) ? SKY : null)));
+  const [slide, setSlide] = useState<Slide | null>(null);
+  useLight(entryKey, hue !== FIRST ? hue : (slide?.hue ?? (venues.status === 'error' || (venues.status === 'ready' && !city.venues.length) ? SKY : null)));
 
   const toTop = useCallback(() => box.current?.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }), []);
   useEffect(() => router.onReselect((tab) => tab === 'guest.city' && toTop()), [toTop]);
-  const onVenue = useCallback((one: VenueCard) => {
+  const onSlide = useCallback((one: Slide) => {
     middle.set(town.id, one.id);
-    setVenue(one);
+    setSlide(one);
   }, [town.id]);
 
   const old = venues.status === 'ready' && venues.old ? askedAt(venues.at) : null;
   const day = new Intl.DateTimeFormat(f.locale, { weekday: 'short', timeZone: town.timezone }).format(city.now).replace('.', '');
   const note = old ? t('asOf', { time: f.time(old) }) : [`${day}, ${f.time(new Date(city.now).toISOString())}`, district].filter(Boolean).join(' · ');
   const full = city.venues.length > 0;
-  // The first screen praises, so a place that lives from alcohol is not in it. The list, the map and the search have it.
-  const lead = useMemo(() => {
-    const praised = city.venues.filter(({ alcohol }) => !alcohol);
-    const shown = praised.length ? praised : city.venues;
-    // And an open place shown in a photograph of itself goes before those with a picture that only gives the mood.
-    const own = shown.filter(({ cover, open, sample }) => cover && open.open && !sample && cover.source?.kind !== 'mood');
-    return { ...city, venues: [...own, ...shown.filter((one) => !own.includes(one))] };
-  }, [city]);
+  const slides = useMemo(() => leadOf(city), [city]);
   return (
     <div className="od">
       <Screen scroll scrollRef={box} className="od-screen">
-        <Pietra onHue={setHue} veil={venue ?? true}>
+        <Pietra onHue={setHue} veil={slide?.hue ?? true}>
           <Pietro hue={FIRST} full={false}>
-            {venues.status === 'loading' || !room ? <Bones /> : venues.status === 'error' ? (
+            {venues.status === 'loading' || !room || !city.eventsKnown ? <Bones /> : venues.status === 'error' ? (
               venues.error.code === 'offline' ? <Offline onAgain={venues.refetch} /> : <Problem onAgain={venues.refetch}>{problem?.body}</Problem>
             ) : full ? (
-              <Top city={lead} room={room} start={middle.get(town.id) ?? null} onVenue={onVenue} />
+              <Top city={city} slides={slides} room={room} start={middle.get(town.id) ?? null} onSlide={onSlide} />
             ) : <Suspense fallback={<Wait rows={3} />}><Quiet city={city} /></Suspense>}
           </Pietro>
-          {full && room ? <After><Floors city={city} room={room} venue={venue} box={box} onTop={toTop} /></After> : null}
+          {full && room ? <After><Floors city={city} room={room} /></After> : null}
         </Pietra>
       </Screen>
       <i ref={probe} className="od-probe" aria-hidden="true" />

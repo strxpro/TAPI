@@ -230,7 +230,7 @@ async function days(world, later) {
     const why = async (who, args = KRAKOW) => (await ask(who, 'today.cards', args)).cards.map((card) => card.why).sort();
     await no('Basia', 'today.cards', { town: 'krakow' }, 'invalid: town unknown');
     await no(null, 'today.cards', { near: { lat: 99, lng: 0 } }, 'invalid: near format');
-    assert.deepEqual(await why(null), ['address', 'new'], 'the nearest event already stands at the top');
+    assert.deepEqual(await why(null), ['address', 'address', 'new'], 'the nearest event already stands at the top, and a quiet day gets a second good address');
     assert.deepEqual(await why(null, { town: 'pl-skoczow' }), []);
     await ask('Gosia', 'profile.update', { interests: ['coffee', 'live_music', 'sweets'] });
     assert.deepEqual(await why('Gosia'), ['address', 'liked', 'new'], 'whichever place is left, she likes it');

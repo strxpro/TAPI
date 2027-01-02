@@ -22,6 +22,8 @@ export const GROUPS: readonly Group[] = [
   group('stay', ['stay'], 262, 'kapelusz'),
   group('rest', ['other'], 203, 'rower'),
 ];
+/** What one feels like, as words on the drum. A bed, a hairdresser and the rest wait in the list. */
+export const WISHES: readonly Group[] = (['sweet', 'coffee', 'food', 'night', 'art', 'shops'] as const).map((id) => GROUPS.find((one) => one.id === id)!);
 export const groupsIn = (venues: readonly VenueCard[]): readonly Group[] => GROUPS.filter(({ kinds }) => venues.some(({ kind }) => kinds.includes(kind)));
 /** The group that is chosen in the filters, when they name exactly one. */
 export const groupOf = (kinds: readonly VenueKind[]): Group | null => GROUPS.find((one) => one.kinds.length === kinds.length && one.kinds.every((kind) => kinds.includes(kind))) ?? null;

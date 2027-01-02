@@ -1,14 +1,15 @@
 /** A place and an event as a row or a card, filled from the data. The city, the search and the list of events use the same ones. */
-import type { EventCard as EventData, StoryRing, VenueCard } from '../../api/contract';
+import type { EventCard as EventData, VenueCard } from '../../api/contract';
 import { useMutation } from '../../api';
-import { EventCard, EventRow, feel, KIND_ICON, say, VenueRow, type IconName, type Press } from '../../kit';
+import { feel, KIND_ICON, say, VenueRow, type IconName, type Press } from '../../kit';
 import { useFormat, useLocale, useT, type Format } from '../../i18n/core';
 import { glossary, type Glossary } from '../../i18n/glossary';
 import { kindText } from '../../i18n/kind';
 import { router } from '../../shell/app';
 import { copy } from './copy';
+import { overFoot } from './foot';
 import { Halo } from './Halo';
-import { openEvent, rememberVenues } from './known';
+import { rememberVenues } from './known';
 import { words } from './words';
 
 export const openVenue = (venue: VenueCard) => (press: Press): void => {
@@ -34,8 +35,8 @@ export function useSave(type: 'venue' | 'event', item: { id: string; saved: bool
     feel(done.value.saved ? 'zatrzask' : 'cofnij');
     // The server rings the day before an event that is saved. Too late for that = nothing is promised.
     hush();
-    if (done.value.saved) hush = say(t(done.value.remindAt ? 'savedEvent' : 'savedSay'), { icon: 'bookmark', action: t('savedSee'), undo: () => router.push('guest.saved') });
-    else hush = say(t('unsaved'), { undo: () => void set(true) });
+    if (done.value.saved) hush = say(t(done.value.remindAt ? 'savedEvent' : 'savedSay'), { icon: 'bookmark', action: t('savedSee'), undo: () => router.push('guest.saved'), ...overFoot() });
+    else hush = say(t('unsaved'), { undo: () => void set(true), ...overFoot() });
   };
   return { busy: save.busy, toggle: () => void (save.busy || set(!item.saved)) };
 }
@@ -101,58 +102,4 @@ export function eventWhen(f: Format, event: Pick<EventData, 'startsAt' | 'endsAt
 export function dateTile(f: Format, startsAt: string): { month: string; day: string; weekday: string } {
   const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(f.locale, { ...options, timeZone: 'Europe/Warsaw' }).format(new Date(startsAt)).replace('.', '');
   return { month: part({ month: 'short' }), day: part({ day: 'numeric' }), weekday: part({ weekday: 'short' }) };
-}
-
-export function EventLine({ event, now, turn, onOpen }: { event: EventData; now: number; turn?: number; onOpen?(press: Press): void }) {
-  const t = useT(copy);
-  const o = useT(words);
-  const f = useFormat();
-  const w = glossary[useLocale()];
-  const save = useSave('event', event);
-  const title = f.pick(event.title);
-  const { day, time } = eventWhen(f, event, now, { now: t('nowOn'), till: (at) => t('till', { time: at }) });
-  const price = event.cancelled ? null : eventPrice(f, event, t('free').toLowerCase());
-  const place = event.venue?.name ?? event.place.name;
-  const away = event.distanceM === null ? null : f.distance(event.distanceM);
-  return (
-    <EventRow
-      title={title} date={dateTile(f, event.startsAt)} tag={event.cancelled ? t('cancelled') : event.isNew ? `${o('fresh')} · ${eventKind(w, event)}` : eventKind(w, event)} time={`${day}, ${time}`}
-      place={away ? `${place} · ${away}` : place} price={price} quiet={event.cancelled} morph={`event-${event.id}`} turn={turn}
-      label={[title, `${day} ${time}`, place, price, event.cancelled ? t('cancelled') : null].filter(Boolean).join(', ')} onPress={onOpen ?? openEvent(event)}
-      saved={event.saved} onSave={save.toggle} saveLabel={t(event.saved ? 'unsaveNamed' : 'saveNamed', { name: title })}
-    />
-  );
-}
-
-/** An event of today on the line "Dziś w mieście". */
-export function EventTile({ event, now, turn }: { event: EventData; now: number; turn?: number }) {
-  const t = useT(copy);
-  const f = useFormat();
-  const title = f.pick(event.title);
-  const on = isOn(event, now);
-  const { day, time } = eventWhen(f, event, now, { now: t('nowOn'), till: (at) => t('till', { time: at }) });
-  const place = event.venue?.name ?? event.place.name;
-  const price = eventPrice(f, event, t('free').toLowerCase());
-  return (
-    <EventCard
-      id={event.venue?.id ?? event.id} title={title} photo={event.cover ?? event.venue?.cover ?? null} icon={EVENT_ICON[event.kind]} tag={day} live={on} time={time}
-      place={price ? `${place} · ${price}` : place} label={`${title}, ${day} ${time}, ${place}`} morph={`event-${event.id}`} turn={turn} onPress={openEvent(event)}
-    />
-  );
-}
-
-/** A story of a place on the same line. */
-export function StoryTile({ ring, seen, turn }: { ring: StoryRing; seen: boolean; turn?: number }) {
-  const t = useT(copy);
-  const f = useFormat();
-  const newest = [...ring.stories].reverse();
-  const story = newest.find((one) => one.photo) ?? newest[0];
-  const text = story ? f.pick(story.text) : '';
-  return (
-    <EventCard
-      id={ring.venue.id} title={ring.venue.name} photo={story?.photo ?? ring.venue.cover} icon={KIND_ICON[ring.venue.kind]} tag={t('story')} live={!seen}
-      {...(story && { time: f.time(story.publishedAt) })} place={text} label={t('storyOf', { name: ring.venue.name })} morph={`story-${ring.venue.id}`} turn={turn}
-      onPress={(press) => router.push('guest.stories', { venueId: ring.venue.id }, press)}
-    />
-  );
 }

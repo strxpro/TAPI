@@ -7,8 +7,14 @@ const fan = (h) => h.page.locator('.k-fan button');
 const kinds = (h, since = 0) => h.calls('feel.play').slice(since).map(({ params }) => params.pattern.filter(({ type }) => type).map(({ type }) => type).join('+'));
 /** The list of all places, and one of them in the middle of the screen. */
 const place = async (h) => {
-  const all = button(h, /^Wszystkie miejsca/);
-  await expect(all).toBeAttached();
+  const all = h.page.locator('#today').getByRole('button', { name: 'Wszystkie' });
+  // Floors are built when somebody comes near them.
+  const city = h.page.locator('.od-screen .k-view').first();
+  await expect(h.page.locator('#prizes')).toBeAttached();
+  for (let i = 0; i < 12 && !(await all.count()); i++) {
+    await city.evaluate((el) => el.scrollBy(0, 500));
+    await h.wait(250);
+  }
   await all.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await h.wait(300);
   await h.tap(all);

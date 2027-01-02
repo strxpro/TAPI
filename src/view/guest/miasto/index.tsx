@@ -1,4 +1,4 @@
-import type { Iso } from '../../api/contract';
+import type { Id, Iso } from '../../api/contract';
 import { defineFeature } from '../../shell/routes';
 
 declare module '../../shell/routes' {
@@ -10,6 +10,10 @@ declare module '../../shell/routes' {
       /** Only what is open at this hour. */
       at?: Iso;
     };
+    /** „Co jest otwarte o…”: the wheel of the day. */
+    'guest.hours': Record<never, never>;
+    /** The box of business cards. This one lies on top. */
+    'guest.cards': { venueId?: Id };
   }
 }
 declare module '../../shell/sheets' {
@@ -25,6 +29,8 @@ export default defineFeature({
     'guest.events': () => import('./Events'),
     'guest.places': () => import('./Places'),
     'guest.event': () => import('./Event'),
+    'guest.hours': () => import('./OpenAt'),
+    'guest.cards': () => import('./Cards'),
   },
   sheets: { town: () => import('./Town') },
 });

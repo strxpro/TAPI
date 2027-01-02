@@ -17,6 +17,11 @@ check('miejscowość: Bolonia wpisana bez ogonków, lokale, euro i włoski jedny
   await expect(town(h)).toHaveText('Kraków');
   await pick(h, 'BOLON', 'Bolonia');
   await expect(h.page.locator('.k-screen').last()).toContainText('A Bruciapelo');
+  await expect(h.page.locator('#prizes')).toBeAttached();
+  for (let i = 0; i < 12 && !(await h.page.locator('#plan').count()); i++) {
+    await h.page.locator('.od-screen .k-view').first().evaluate((el) => el.scrollBy(0, 500));
+    await h.wait(250);
+  }
   await expect(h.page.locator('#plan')).toContainText('€');
   await expect(h.page.locator('#plan')).not.toContainText('zł');
   await go(h, 'guest.menu', { venueId: 'v-lume' });

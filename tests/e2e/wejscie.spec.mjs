@@ -14,11 +14,8 @@ const saved = (h) => event(h).getByRole('button', { name: /^Usuń z zapisanych/ 
 
 /** The way of a guest: an event, „Zapisz”, and only then the account. Gives back the name of the event. */
 async function toSignIn(h) {
-  await expect(button(h, /^Gałgan/)).toBeVisible();
-  await h.drag({ x: 195, y: 600 }, [0, -300], { ms: 200 });
-  await h.wait(700);
-  // The tile is cut out of the whole field, so its middle belongs to the clock. A finger goes for what it can read.
-  await h.tap(button(h, /Dziś 18:00/).getByText('Dziś 18:00'));
+  // Today's event opens „Odkrywaj”.
+  await h.tap(button(h, /^Wejdź: Spacer nad Wisłą/));
   await h.wait(900);
   const title = await event(h).getByRole('heading').first().textContent();
   await expect(save(h)).toHaveAttribute('aria-pressed', 'false');

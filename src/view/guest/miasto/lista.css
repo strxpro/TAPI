@@ -40,8 +40,11 @@
 /* ── places one at a time ── */
 .mt { position: relative; margin: 6px calc(-1 * var(--edge)) 0; overflow: clip; user-select: none; -webkit-user-select: none; cursor: grab; }
 .mt-slide { position: absolute; inset: 0; color: var(--l, var(--onfull)) var(--d, var(--ink)); pointer-events: none; }
-.mt-field { position: absolute; inset: 0; background: var(--l, var(--full)) var(--d, var(--glow)); }
-.mt-thing { position: absolute; top: 22px; transform-origin: 50% 90%; pointer-events: auto; will-change: transform; }
+.mt-field { position: absolute; inset: 0; overflow: hidden; }
+.mt-field[data-whole], .mt-field > i { background: var(--l, var(--full)) var(--d, var(--glow)); }
+.mt-field > i { position: absolute; left: 0; top: 0; border-radius: 50%; }
+.mt[data-moving] :is(.mt-thing, .mt-field > i) { will-change: transform; }
+.mt-thing { position: absolute; top: 22px; transform-origin: 50% 90%; pointer-events: auto; }
 .ms-in.mt-in { position: absolute; inset: 0; padding: 0; transition: transform 180ms var(--ease); }
 .mt-in:active { transform: scale(.97); }
 .mt-slide[data-shut] .okno { opacity: .7; }

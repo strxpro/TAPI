@@ -207,7 +207,7 @@ export const Dial = memo(function Dial({ city, room, hue }: { city: City; room: 
   const said = t(count.more ? 'openLeast' : 'openCount', { count: count.sure, time });
   return (
     <Pietro hue={hue} title={step ? t('nowAt', { time }) : t('now')} full={false} id="now" edge="arc">
-      <div className="td" style={{ height: H }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      <div className="td" data-at-start={step ? undefined : ''} style={{ height: H }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <div className="td-window" style={{ height: H - 62 }}><div className="td-sky" style={{ width: 2 * R, height: 2 * R, left: W / 2 - R, top }}><div ref={wheel} className="td-wheel">{drawing}</div></div></div>
         <Beside event={event} edges={edges} at={at} now={now} size={roomy ? 82 : 66} top={top + (roomy ? 74 : 58)} />
         <div className="td-crowd">
@@ -222,7 +222,7 @@ export const Dial = memo(function Dial({ city, room, hue }: { city: City; room: 
         {crowd.slice(0, FRONT.length).map((venue, i) => <span key={i} className="td-name" aria-hidden="true" style={{ left: FRONT[i]! * W - W * 0.119, width: W * 0.238, top: hill(FRONT[i]!) + 15 }}>{venue ? <b key={venue.id}>{venue.name}</b> : null}</span>)}
         {open.length ? null : <p className="td-none">{t('noneAt')}</p>}
         {open.length ? <button type="button" className="td-count" data-press="" onClick={() => { feel('wybor'); router.push('guest.places', { at: isoOf(at) }); }}><span>{said}</span><Icon name="next" size={18} weight={2.8} /></button> : null}
-        <button ref={knob} type="button" className="td-knob od-hour" role="slider" aria-label={t('dial')} aria-valuemin={0} aria-valuemax={MOST} aria-valuenow={step} aria-valuetext={time} data-moved={step ? '' : undefined} style={{ width: face, height: face * PIN, left: W / 2 - face / 2 }} onKeyDown={keys} onClick={tapped}>
+        <button ref={knob} type="button" className="td-knob od-hour" data-noswipe="" role="slider" aria-label={t('dial')} aria-valuemin={0} aria-valuemax={MOST} aria-valuenow={step} aria-valuetext={time} data-moved={step ? '' : undefined} style={{ width: face, height: face * PIN, left: W / 2 - face / 2 }} onKeyDown={keys} onClick={tapped}>
           <PinShape size={face} /><b style={{ fontSize: face * 0.262 * Math.min(1.15, zoom) }}>{time}</b><small>{step ? t('toNowShort') : t('nowShort')}</small>
         </button>
         {/* The wheel turns under a finger; these say so, and do it by the hour. */}
