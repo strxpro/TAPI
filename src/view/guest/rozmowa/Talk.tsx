@@ -319,7 +319,7 @@ function Start({ talk, empty, onAdd, onSend }: { talk: TalkData; empty: boolean;
   const f = useFormat();
   const share = useShare();
   return (
-    <div className="t-start" data-empty={empty || undefined}>
+    <div className="t-start" data-kind={talk.kind} data-empty={empty || undefined}>
       <ZnakRozmowy talk={talk} size={empty ? 104 : 72} />
       <strong>{empty ? talk.name : t('start')}</strong>
       {empty ? <p>{t(talk.kind === 'pair' ? 'startPair' : talk.kind === 'crew' ? 'startCrew' : 'startEvening')}</p> : null}
