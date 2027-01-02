@@ -5,7 +5,7 @@ import { feel, Icon, Person, Photo, pressOf, Wycinek, type IconName, type Press 
 import { cutOf } from '../../kit/okno/picture';
 import { useFormat, useT } from '../../i18n/core';
 import { hasMini } from '../../map';
-import { router, sheets } from '../../shell/app';
+import { openPanel, router, sheets } from '../../shell/app';
 import { barwa } from '../../theme';
 import { ZnakRozmowy } from '../rozmowa/parts';
 import { useSettings } from '../ustawienia/spis';
@@ -23,12 +23,12 @@ export const says = (text: string, q: string): boolean => {
   return asked.length > 0 && asked.every((part) => all.some((word) => word.startsWith(part)));
 };
 
-type Door = 'rewards' | 'coupons' | 'tables' | 'plans' | 'map' | 'album' | 'saved' | 'scan' | 'crew';
+type Door = 'points' | 'rewards' | 'coupons' | 'plans' | 'map' | 'album' | 'saved' | 'scan' | 'crew';
 /** The parts of the app itself. People look for „kupony” or „mapa” here as well, and each is one touch away. */
 const DOORS: readonly { id: Door; icon: IconName; hue: number; stays?: boolean; open(press: Press): void }[] = [
-  { id: 'rewards', icon: 'star', hue: 91, open: (press) => router.push('guest.points', {}, press) },
+  { id: 'points', icon: 'star', hue: 91, open: (press) => router.push('guest.points', {}, press) },
+  { id: 'rewards', icon: 'crown', hue: 91, stays: true, open: () => openPanel('rewards') },
   { id: 'coupons', icon: 'ticket', hue: 330, open: (press) => router.push('guest.coupons', {}, press) },
-  { id: 'tables', icon: 'calendar', hue: 350, open: (press) => router.push('guest.bookings', {}, press) },
   { id: 'plans', icon: 'route', hue: 244, open: (press) => router.push('guest.plans', {}, press) },
   { id: 'map', icon: 'map', hue: 203, stays: true, open: () => router.select('guest.map') },
   { id: 'album', icon: 'flag', hue: 38, open: (press) => router.push('guest.visits', {}, press) },

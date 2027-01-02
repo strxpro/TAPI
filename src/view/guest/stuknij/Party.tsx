@@ -11,7 +11,7 @@ import { useFormat, useLocale, useT } from '../../i18n/core';
 import { Button, feel, Icon, Nazwa, Okno, PodpisLokalu, Rzecz, Stamp } from '../../kit';
 import { CityMap, GUEST_DARK, GUEST_LIGHT, type CityMapHandle } from '../../map';
 import { calm, onDraw, Spring, SPRINGS } from '../../motion';
-import { router, sheets } from '../../shell/app';
+import { openPanel, router, sheets } from '../../shell/app';
 import { levelShare } from '../../shell/Corner';
 import { barwa, KIND_HUE, look, type Barwa } from '../../theme';
 import { PinDots } from '../nagrody/PinDots';
@@ -180,7 +180,7 @@ function Affords() {
   const page = useQuery('coupons.list', { claimable: true, limit: 12 }).data;
   const count = page?.items.length ?? 0;
   return (
-    <button type="button" className="sk-gift k-rise" {...barwa(POINTS_HUE)} onPointerDown={() => feel('ugiecie')} onClick={() => router.push('guest.points', {})}>
+    <button type="button" className="sk-gift k-rise" {...barwa(POINTS_HUE)} onPointerDown={() => feel('ugiecie')} onClick={() => openPanel('rewards')}>
       <span className="sk-gift-top"><small>{t('allPoints')}</small><Icon name="ticket" size={34} weight={1.6} /></span>
       <b>{count ? `${t('affords', { count })}${page?.cursor ? '+' : ''}` : t('allPoints')}</b>
     </button>

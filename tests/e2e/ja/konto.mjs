@@ -5,7 +5,7 @@ export const button = (h, name) => h.page.getByRole('button', { name }).last();
 export const toggle = (h, name) => h.page.getByRole('switch', { name }).last();
 /** The panel „Profil”: one page with tiles and rows, and the rooms they grow into. */
 export const panel = (h) => h.page.locator('.pan');
-const ROOMS = { Poziom: 'level', Nagrody: 'rewards', Zapisane: 'saved', 'Kupony i stoliki': 'coupons', Album: 'album', Nowości: 'news', Ustawienia: 'settings' };
+const ROOMS = { Punkty: 'level', Nagrody: 'rewards', Zapisane: 'saved', 'Kupony i stoliki': 'coupons', Album: 'album', Nowości: 'news', Ustawienia: 'settings' };
 export const rooms = Object.values(ROOMS);
 export const board = (h) => panel(h).locator('.ty');
 export const room = (h) => panel(h).locator('.ty-room');
@@ -27,11 +27,12 @@ export async function go(h, name) {
 }
 /** The one way in for somebody without an account. */
 export const signIn = (h) => panel(h).locator('.k-button').filter({ hasText: /^Załóż konto$/ });
-/** One of the four parts of „Zapisane”. */
+/** Unfolds a row of „Więcej” in „Zapisane”. */
 export async function drawer(h, name) {
-  const one = room(h).getByRole('radio', { name: new RegExp(`^${name}(,|$)`) });
+  const one = room(h).locator('.me-fold > button').filter({ hasText: name });
+  await one.evaluate((row) => row.scrollIntoView({ block: 'center' }));
   await h.tap(one);
-  await expect(one).toHaveAttribute('aria-checked', 'true');
+  await expect(one).toHaveAttribute('aria-expanded', 'true');
 }
 export const screen = (h, name) => expect(h.page.locator(`[data-screen="${name}"]`)).toBeVisible();
 export const back = async (h, to) => {

@@ -157,7 +157,7 @@ test('G-NAGRODY-04 ten sam kod po zamknięciu aplikacji i z listy', phone, async
   await expect(code()).toHaveAttribute('aria-label', `Kod kuponu: ${[...claim.code].join(' ')}`);
   await h.restart();
   await show(h, 'guest.coupons');
-  await h.tap(top(h).locator(`[data-morph="claim-${claim.id}"]`));
+  await h.tap(top(h).locator(`[data-morph="claim-${claim.id}"]`).getByRole('button', { name: 'Pokaż w lokalu' }));
   await expect(code()).toHaveAttribute('aria-label', `Kod kuponu: ${[...claim.code].join(' ')}`);
 });
 
@@ -219,14 +219,17 @@ test('G-NAGRODY-08 drugi kupon naraz: prowadzi do otwartego', phone, async (h) =
 });
 
 test('G-NAGRODY-09 G-01 listy: historia po zalogowaniu, bez konta jedno wyjście', phone, async (h) => {
-  await show(h, 'guest.coupons');
-  await expect(top(h).getByRole('button', { name: 'Zaloguj się' })).toBeVisible();
-  await show(h, 'guest.bookings');
-  await expect(top(h).getByRole('button', { name: 'Zaloguj się' })).toBeVisible();
+  for (const name of ['guest.coupons', 'guest.bookings']) {
+    await show(h, name);
+    await expect(top(h).getByRole('heading', { name: 'Kupony i stoliki', exact: true })).toBeVisible();
+    await expect(top(h).getByRole('button', { name: 'Załóż konto' })).toBeVisible();
+  }
   await signIn(h);
   await show(h, 'guest.coupons');
-  await expect(top(h).getByText(/wygasł/i)).toBeVisible();
-  await expect(top(h).getByText(/wykorzystany/i)).toBeVisible();
+  // One list: the tables and the coupons that are over stand together, the latest first.
+  const over = top(h).locator('.u-group').filter({ hasText: /^Minione/ });
+  await expect(over.getByText(/wygasł/i)).toBeVisible();
+  await expect(over.getByText(/wykorzystany/i)).toBeVisible();
 });
 
 test('W-19 ograniczony ruch: kupon i święto działają', { ...phone, reducedMotion: true, theme: 'dark' }, async (h) => {

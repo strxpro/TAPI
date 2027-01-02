@@ -130,7 +130,7 @@ export function OfferBlock({ offer, onTaken, onMore }: OfferBlockProps) {
           : problem && !isApiError(claim.error, 'conflict') ? <p className="l-note" role="alert"><b>{problem.title}.</b> {problem.body}</p>
             : why === 'tap' ? <Button look="soft" icon="scan" onPress={() => router.select('guest.tap')}>{lack ?? ''}</Button>
               : lack ? <p className="l-note"><b>{lack}</b>{onMore ? <TextButton onPress={onMore}>{t('details')}</TextButton> : null}</p>
-                : onMore ? <p className="l-note"><span>{t('tearHint')}</span><TextButton onPress={onMore}>{t('details')}</TextButton></p> : null}
+                : <p className="l-note"><span>{t('tearHint')}</span>{onMore ? <TextButton onPress={onMore}>{t('details')}</TextButton> : null}</p>}
     </div>
   );
 }

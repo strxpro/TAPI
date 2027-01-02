@@ -25,22 +25,38 @@ test('G-JA-01 bez konta: jedno zdanie, jedno wejście, a nagrody, noc, język i 
   await expect(h.page.locator('.wej, [role=dialog]').last()).toContainText(/e-mail/i);
 });
 
+const SKOCZOW = { id: 'pl-skoczow', name: { pl: 'Skoczów', en: '', it: '' }, country: 'PL', region: { pl: 'śląskie', en: 'Silesia', it: 'Slesia' }, lat: 49.8, lng: 18.79, timezone: 'Europe/Warsaw', people: 14000 };
+test('G-JA-01 miejscowość bez lokali: żadnych obietnic punktów, jedna kartka prowadzi do lokali, na które czekamy', { sample: false, storage: { 'api.town.demo': { town: SKOCZOW, source: 'typed', recent: [] } } }, async (h) => {
+  await become(h, 1);
+  const card = board(h).getByRole('button', { name: /^Skoczów: dopiero zaczynamy/ });
+  await expect(card).toContainText('Wskaż lokal, na który czekasz');
+  await expect(board(h)).not.toContainText(/100 punktów|na razie pusto/i);
+  await h.tap(card);
+  await screen(h, 'guest.city');
+  await expect(h.page.locator('#invite')).toBeInViewport({ timeout: 6000 });
+});
+
 // As on a phone: without the history that tests give to the first account.
 test('G-JA-01 nowe konto jest puste, a każda pustka ma jeden następny krok', { sample: false }, async (h) => {
   await become(h, 1);
   await expect(board(h).getByRole('button', { name: /^Album 12 do odkrycia/ })).toBeVisible();
-  // Nothing is ahead and there is no day to put on a postcard, so the one card says where to begin.
-  await expect(board(h).locator('.ty-slip')).toHaveCount(1);
+  // Nothing is ahead and there is no day to put on a postcard, so the first card says where to begin; the one after it asks.
+  await expect(board(h).locator('.ty-slip').first()).toHaveAccessibleName(/^Zacznij tutaj/);
+  await expect(board(h).locator('.ty-slip')).toHaveCount(2);
   await expect(board(h).getByRole('button', { name: /^Zacznij tutaj/ })).toBeVisible();
   await go(h, 'Nagrody');
-  await expect(panel(h).getByRole('heading', { name: 'Jeszcze trochę' })).toBeVisible();
+  await expect(panel(h).getByRole('heading', { name: 'Do zdobycia: Kraków' })).toBeVisible();
   await go(h, 'Zapisane');
-  for (const [name, next] of [['Miejsca', 'Znajdź miejsce'], ['Wydarzenia', 'Zobacz wydarzenia'], ['Plany', 'Zaplanuj dzień'], ['Obserwujesz', 'Znajdź miejsca']]) {
-    await drawer(h, name);
-    await expect(panel(h).getByRole('button', { name: next, exact: true })).toBeVisible();
-  }
+  await expect(panel(h).getByRole('button', { name: 'Znajdź miejsce', exact: true })).toBeVisible();
+  // A tab or a row with nothing behind it is not there.
+  await expect(room(h).getByRole('radio')).toHaveCount(0);
+  await expect(room(h).getByText('Obserwujesz')).toHaveCount(0);
+  await drawer(h, 'Kolekcje');
+  await expect(panel(h).getByRole('button', { name: 'Nowa kolekcja' })).toBeVisible();
   await go(h, 'Kupony i stoliki');
-  await expect(panel(h).getByRole('button', { name: 'Znajdź miejsca', exact: true })).toBeVisible();
+  await expect(room(h).getByRole('heading', { name: 'Minione' })).toHaveCount(0);
+  await h.tap(panel(h).getByRole('button', { name: 'Zobacz nagrody', exact: true }));
+  await expect(board(h)).toHaveAttribute('data-open', 'rewards');
   await go(h, 'Nowości');
   await expect(button(h, 'Co ma przychodzić')).toBeVisible();
   await home(h);
@@ -48,7 +64,7 @@ test('G-JA-01 nowe konto jest puste, a każda pustka ma jeden następny krok', {
   await screen(h, 'guest.tap');
 });
 
-test('G-JA-01 punkty: na co stać, album z tym, co znane, poziomy i droga do całej historii', async (h) => {
+test('G-JA-01 punkty: na co stać, album z tym, co znane, a pod liczbą poziom, sposoby i cała historia', async (h) => {
   await become(h, 0);
   await expect(board(h).getByRole('button', { name: /^Album 7 z 12 miejsc/ })).toBeVisible();
   await go(h, 'Album');
@@ -57,14 +73,38 @@ test('G-JA-01 punkty: na co stać, album z tym, co znane, poziomy i droga do ca�
   await expect(panel(h).getByRole('heading', { name: 'Stać Cię na' })).toBeVisible();
   const one = room(h).locator('.wiersz').first();
   const name = (await one.getAttribute('aria-label')).split(',')[0];
+  await expect(one).toContainText('Biorę');
   await h.tap(one);
   await expect(h.page.getByRole('dialog').last()).toContainText(name);
   await back(h);
-  await go(h, 'Poziom');
-  await expect(room(h).getByText('Jeszcze 10 punktów i Odkrywca')).toHaveCount(1);
-  await open(h, /^Cała historia/);
-  await screen(h, 'guest.points');
-  await back(h);
+  // The number leads to one page that answers all: the level, what it is for, how points come, where they came from.
+  await home(h);
+  await h.tap(board(h).getByRole('button', { name: /^790 punktów do wydania/ }));
+  await expect(room(h).getByRole('heading', { name: '790 punktów do wydania' })).toBeVisible();
+  await expect(room(h)).toContainText('Poziom Bywalec');
+  await expect(room(h)).toContainText('Do poziomu Odkrywca brakuje 10 pkt');
+  await open(h, 'Wszystkie poziomy');
+  await expect(room(h).locator('.me-ladder > [aria-current]')).toContainText('Bywalec');
+  await expect(room(h).getByRole('heading', { name: 'Jak zdobywasz punkty' })).toBeVisible();
+  const history = room(h).getByRole('list', { name: 'Historia' });
+  await expect(history.locator('.wiersz').first()).toBeVisible();
+  // One visit is one row, whatever it was counted from.
+  await expect(history.getByText(/^Pierwsza wizyta/).first()).toBeAttached();
+  await expect(history).not.toContainText('Pierwsza wizyta, wizyta');
+});
+
+test('G-JA-01 dolne menu stoi na „Profil” na ekranach z Profilu, a jego dotknięcie wraca na początek', async (h) => {
+  const lit = () => h.page.locator('nav [aria-current]').getAttribute('aria-label').then((name) => name ?? h.page.locator('nav [aria-current]').innerText());
+  await become(h, 0);
+  await expect.poll(lit).toMatch(/Profil/);
+  await go(h, 'Kupony i stoliki');
+  await h.tap(room(h).locator('.wiersz').first());
+  await screen(h, 'guest.booking');
+  await expect.poll(lit).toMatch(/Profil/);
+  await expect(h.page.locator('[data-screen="guest.booking"] .k-back')).toHaveAttribute('aria-label', 'Wróć');
+  await h.tap(h.page.locator('nav').getByRole('button', { name: /Profil/ }));
+  await expect(h.page.locator('[data-screen="guest.booking"]')).toHaveCount(0);
+  await expect(panel(h)).toBeVisible();
 });
 
 test('G-JA-02 W-03 imię zmienia się po zapisie i zostaje po zamknięciu', async (h) => {
@@ -143,7 +183,7 @@ test('W-05 brak sieci w zapisanych i powrót', async (h) => {
   await become(h, 0);
   await go(h, 'Zapisane');
   // What is not known is not „0”.
-  await expect(panel(h).getByRole('radio', { name: 'Obserwujesz', exact: true })).toBeVisible();
+  await expect(room(h).getByText(/^(Obserwujesz|Wszystko)/)).toHaveCount(0);
   await expect(panel(h).getByText(/sieci|internetu/i).first()).toBeVisible();
   await faults(h, {});
   // The app also asks again by itself, so the button may be gone before the finger lands.
@@ -151,7 +191,7 @@ test('W-05 brak sieci w zapisanych i powrót', async (h) => {
   await expect(panel(h).getByRole('button', { name: /^Knotek/ }).first()).toBeVisible();
 });
 
-test('G-JA-03 obserwowane: dzwonek przy każdym, przestać da się cofnąć, ekipę zaprasza się stąd', async (h) => {
+test('G-JA-03 obserwowane: dzwonek przy każdym, przestać da się cofnąć, znajomych zaprasza się stąd', async (h) => {
   await become(h, 0);
   await go(h, 'Zapisane');
   await drawer(h, 'Obserwujesz');
@@ -161,7 +201,7 @@ test('G-JA-03 obserwowane: dzwonek przy każdym, przestać da się cofnąć, eki
   await expect(bell).toHaveAttribute('aria-pressed', 'true');
   await open(h, 'Przestań obserwować: Żarko', 'Cofnij: Żarko');
   await expect(button(h, 'Przestań obserwować: Żarko')).toBeVisible();
-  await open(h, 'Zaproś ekipę do: Siorb');
+  await open(h, 'Zaproś znajomych do: Siorb');
   await expect(h.page.getByRole('dialog').last()).toContainText('Siorb');
 });
 
@@ -187,7 +227,6 @@ test('G-JA-04 wylogowanie bez sieci czyści telefon', async (h) => {
 test('G-JA-05 do firmy i do panelu wchodzi się z ustawień', async (h) => {
   await become(h, 0);
   await go(h, 'Ustawienia');
-  await expect(panel(h).getByRole('heading', { name: 'Twoja firma' })).toBeVisible();
   await open(h, /^Zmień świat/);
   await expect(button(h, /^Panel TAPI/)).toBeVisible();
   await open(h, /^Twoja firma/);
@@ -197,7 +236,6 @@ test('G-JA-05 do firmy i do panelu wchodzi się z ustawień', async (h) => {
 test('G-JA-05 gość nie widzi firmy ani panelu', { sample: false }, async (h) => {
   await become(h, 1);
   await go(h, 'Ustawienia');
-  await expect(panel(h).getByRole('heading', { name: 'Twoja firma' })).toHaveCount(0);
   await open(h, /^Zmień świat/);
   await expect(button(h, /^Miasto/)).toBeVisible();
   await expect(button(h, /^Panel TAPI/)).toHaveCount(0);
@@ -306,7 +344,8 @@ test('G-JA-01 teraz: najbliższa rzecz pierwsza, palec i kropki prowadzą do nas
   await h.wait(600);
   await h.tap(board(h).getByRole('button', { name: 'Pokaż następne: Kartka z dnia' }));
   await expect.poll(left).toBeGreaterThan(200);
-  await expect(board(h).getByRole('button', { name: 'Pokaż następne: Twój stolik' })).toBeVisible();
+  await expect(board(h).getByRole('button', { name: 'Pokaż następne: Kartka z dnia' })).toHaveCount(0);
+  await expect(board(h).getByRole('button', { name: /^Pokaż następne/ })).toBeVisible();
   await h.wait(500);
   const at = await row.boundingBox();
   await h.drag({ x: 120, y: at.y + 50 }, [220, 0], { ms: 160 });

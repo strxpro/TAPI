@@ -26,27 +26,6 @@
 .b-cancel { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; font-size: .9375rem; }
 .b-cancel > b { font-size: 1.0625rem; font-weight: 800; }
 
-/* ── the list ── */
-.b-next { position: relative; display: block; width: 100%; padding: 20px 20px 18px; border-radius: 34px; background: var(--full); color: var(--onfull); text-align: left; transition: transform 320ms var(--ease-spring); }
-.b-next:active, .b-live:active { transform: scale(.98); transition-duration: var(--press); }
-.b-next-day { display: block; font-size: calc(20px + var(--more)); font-weight: 860; letter-spacing: -.015em; line-height: 1.1; }
-/* What sticks out of the frame does it at the top; below, the thing goes behind the edge. */
-.b-next-frame { position: relative; display: block; height: 178px; margin: 14px 0 14px; clip-path: inset(-40px -4% 0 round 0 0 34px 34px); }
-.b-next-foot { display: block; }
-
-/* ── a coupon that can be shown ── */
-.b-live { position: relative; display: grid; gap: 12px; width: 100%; padding: 16px 18px 18px; border-radius: 30px; background: var(--full); color: var(--onfull); text-align: left; overflow: hidden; transition: transform 320ms var(--ease-spring); }
-.b-live-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.b-live-clock { flex: none; font-size: calc(20px + var(--more)); font-weight: 900; font-variant-numeric: tabular-nums; }
-.b-live-what { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.b-live-what > b { min-width: 0; font-family: var(--font-head); font-size: calc(27px + var(--more)); font-weight: 900; letter-spacing: -.025em; line-height: 1.04; }
-.b-live-what > :last-child { flex: none; }
-.b-live-code { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 16px 16px; border-radius: 18px; background: var(--surf); color: var(--ink); overflow: hidden; }
-.b-live-code > small { font-size: .9375rem; font-weight: 640; color: var(--sub); }
-.b-live-code > b { font-size: calc(27px + var(--more)); font-weight: 900; letter-spacing: .08em; line-height: 1; }
-.b-live-code > i, .c-left { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--field); }
-.b-live-code > i > i, .c-left > i { display: block; height: 100%; background: var(--ink); transform-origin: 0 50%; transition: transform 1s linear; }
-
 /* ── the code, for the staff ── */
 .c-screen .k-main { gap: 14px; }
 .c-ticket { position: relative; overflow: hidden; display: grid; justify-items: center; gap: 2px; padding: 14px 14px 22px; border-radius: 34px; background: var(--surf); color: var(--ink); }
@@ -67,5 +46,8 @@
 .c-what { display: flex; justify-content: space-between; gap: 14px; font-size: 1.0625rem; font-weight: 640; }
 .c-what > b { font-weight: 860; }
 
+/* How much of its time a coupon has left. */
+.c-left { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--field); }
+.c-left > i { display: block; height: 100%; background: var(--ink); transform-origin: 0 50%; transition: transform 1s linear; }
+
 @media (max-height: 700px) { .c-qr { width: min(100%, 32dvh); } .c-code { font-size: calc(38px + var(--more)); } }
-@media (prefers-reduced-motion: reduce) { .b-next, .b-live { transition-duration: 1ms; } }

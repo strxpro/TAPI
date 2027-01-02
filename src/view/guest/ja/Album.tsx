@@ -52,6 +52,7 @@ export default function Album() {
   return (
     <Group title={f.pick(town.name)}>
       <p className="me-lead">{!seen.length ? t('albumNone', { count: pins.length }) : rest.length ? t('albumKnown', { seen: seen.length, count: pins.length }) : t('albumDone')}</p>
+      <p className="me-lead">{t('albumWhy')}</p>
       <div className="me-album">{shown.map((pin) => <Slot key={pin.id} pin={pin} />)}</div>
       {!whole && pins.length > PAGE ? <TextButton onPress={() => setWhole(true)}>{t('albumMore')}</TextButton> : null}
       {quarters?.all ? <Row icon="map" hue={195} sub={t('quartersOf', { seen: quarters.seen, count: quarters.all })} onPress={() => router.select('guest.map')}>{t('quarters')}</Row> : null}

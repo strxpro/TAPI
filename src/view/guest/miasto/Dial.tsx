@@ -9,7 +9,7 @@ import { feel, Icon, Okno, Pietro, PIN, PinShape, pressOf, say } from '../../kit
 import { swallowClick } from '../../kit/swallow';
 import { calm, clamp, onDraw, rubber, Speed, Spring, SPRINGS, wake } from '../../motion';
 import { useFormat, useT } from '../../i18n/core';
-import { router } from '../../shell/app';
+import { openPanel, router } from '../../shell/app';
 import { barwa } from '../../theme';
 import { hourOf, seat, SKY, stepOf } from './crowd';
 import type { City, Room } from './data';
@@ -229,7 +229,7 @@ export const Dial = memo(function Dial({ city, room, hue }: { city: City; room: 
         <svg className="td-hill" width={W} height={190} viewBox={`0 0 ${W} 190`} style={{ top: H - 152 }} aria-hidden="true"><path d={ground(W)} {...barwa(HILL)} /></svg>
         {crowd.slice(0, FRONT.length).map((venue, i) => <span key={i} className="td-name" aria-hidden="true" style={{ left: FRONT[i]! * W - W * 0.119, width: W * 0.238, top: hill(FRONT[i]!) + 15 }}>{venue ? <b key={venue.id}>{venue.name}</b> : null}</span>)}
         {open.length ? null : <p className="td-none">{t('noneAt')}</p>}
-        {offers.data?.items.length ? <button type="button" className="td-rewards" data-press="" onClick={() => { feel('wybor'); router.push('guest.coupons'); }}><Icon name="ticket" size={19} weight={2.3} />{rewards.length ? t('rewards', { count: rewards.length }) : t('noRewards')}<Icon name="next" size={15} weight={2.8} /></button> : null}
+        {offers.data?.items.length ? <button type="button" className="td-rewards" data-press="" onClick={() => { feel('wybor'); openPanel('rewards'); }}><Icon name="ticket" size={19} weight={2.3} />{rewards.length ? t('rewards', { count: rewards.length }) : t('noRewards')}<Icon name="next" size={15} weight={2.8} /></button> : null}
         <button ref={knob} type="button" className="td-knob od-hour" role="slider" aria-label={t('dial')} aria-valuemin={0} aria-valuemax={MOST} aria-valuenow={step} aria-valuetext={time} data-moved={step ? '' : undefined} style={{ width: face, height: face * PIN, left: W / 2 - face / 2 }} onKeyDown={keys} onClick={tapped}>
           <PinShape size={face} /><b style={{ fontSize: face * 0.262 * Math.min(1.15, zoom) }}>{time}</b><small>{step ? t('toNowShort') : t('nowShort')}</small>
         </button>

@@ -1,47 +1,75 @@
-/** „Zapisane”: places with their collections, events, plans, and followed venues with their news. A card of the panel and a screen of its own. */
+/**
+ * „Zapisane”: one list of places, events and plans, each with its picture and with a full bookmark that takes it off.
+ * Collections and followed venues lie under „Więcej”. A room of the panel and a screen of its own.
+ */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { data, useMutation, useQuery } from '../../api';
-import type { EventCard, FollowedVenue, Me, PlanCard, VenueCard } from '../../api/contract';
+import type { EventCard, FollowedVenue, PlanCard, VenueCard } from '../../api/contract';
 import { useFormat, useLocale, useT, type Format, type T } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Button, Empty, feel, Icon, IconButton, Pasek, pressOf, Rzecz, TextButton, Wiersz, Wycinek, ZnakLokalu } from '../../kit';
-import { cutOf } from '../../kit/okno/picture';
+import { Empty, feel, Icon, IconButton, Pasek, pressOf, TextButton, Wiersz, ZnakLokalu } from '../../kit';
 import { router, sheets } from '../../shell/app';
 import type { CardProps } from '../../shell/cards';
 import { barwa } from '../../theme';
 import { openEvent, rememberEvents, rememberVenues } from '../miasto/known';
-import { Row, sayWhy } from '../ustawienia/parts';
+import { VenueLine } from '../miasto/rows';
+import { Group, Row, sayWhy } from '../ustawienia/parts';
 import { copy } from './copy';
 import { Lists } from './Lists';
-import { Going, Outside, Trouble, Who } from './parts';
+import { Fold, Going, Outside, Trouble, Who } from './parts';
 
-type Part = 'places' | 'events' | 'plans' | 'follows';
-const PARTS = [['places', 'kPlaces'], ['events', 'kEvents'], ['plans', 'kPlans'], ['follows', 'kFollows']] as const satisfies readonly (readonly [Part, string])[];
+type Part = 'all' | 'places' | 'events' | 'plans';
+const KINDS = [['places', 'kPlaces'], ['events', 'kEvents'], ['plans', 'kPlans']] as const satisfies readonly (readonly [Part, string])[];
 
 /** Remembered while the app is open. */
-let last: Part = 'places';
+let last: Part = 'all';
 
 export default function KeptCard({ session, part }: CardProps & { part?: Part }) {
   const t = useT(copy);
   const { me } = session;
   if (!me?.termsAccepted || me.blocked) return part === 'plans' ? <Outside session={session} title={t('plansTitle')} text={t('noPlansText')} reason="plan" /> : <Outside session={session} title={t('savedTitle')} text={t('savedStranger')} reason="save" />;
-  return <>{me.deletion ? <Going deletion={me.deletion} /> : null}<Kept me={me} part={part} /></>;
+  return <>{me.deletion ? <Going deletion={me.deletion} /> : null}<Kept personId={me.id} part={part} /></>;
 }
 
-function Kept({ me, part }: { me: Me; part: Part | undefined }) {
+function Kept({ personId, part }: { personId: string; part: Part | undefined }) {
   const t = useT(copy);
-  const [now, setNow] = useState(() => (last = part ?? last));
-  const counts = useQuery('profile.counts').data;
+  const words = glossary[useLocale()];
+  const [chosen, setChosen] = useState(() => (last = part ?? last));
+  const saves = useQuery('saves.list');
+  const plans = useQuery('plans.mine');
   const follows = useQuery('follows.list').data;
-  /** Not known yet is not zero. */
-  const count = { places: counts?.savedVenues, events: counts?.savedEvents, plans: counts?.plans, follows: follows?.items.length };
+  const known = useQuery('profile.counts').data;
+  const { venues, events } = saves.data ?? {};
+  useEffect(() => { if (venues) rememberVenues(venues); }, [venues]);
+  useEffect(() => { if (events) rememberEvents(events); }, [events]);
+  const places = useShelf<VenueCard>('venue', venues ?? []);
+  const dates = useShelf<EventCard>('event', events ?? []);
+  if (saves.status !== 'ready') return <Trouble list={saves} />;
+  if (plans.status === 'loading') return <Trouble list={plans} />;
+  const trips = plans.data?.items ?? [];
+  const count = { places: venues?.length ?? 0, events: events?.length ?? 0, plans: Math.max(known?.plans ?? 0, trips.length) };
+  const rows: Record<Exclude<Part, 'all'>, ReactNode[]> = {
+    places: places.all.map(({ card, off }, i) => off ? <Gone key={card.id} name={card.name} onPress={() => void places.set(card, true, i)} /> : <VenueLine key={card.id} venue={card} onSave={() => void places.set(card, false, i)} />),
+    events: dates.all.map(({ card, off }, i) => <EventRow key={card.id} event={card} off={off} onSet={(saved) => void dates.set(card, saved, i)} />),
+    plans: [...trips.map((plan) => <PlanRow key={plan.id} plan={plan} />), plans.data?.cursor ? <Row key="all" icon="route" hue={244} onPress={(press) => router.push('guest.plans', {}, press)}>{t('allPlans')}</Row> : null].filter(Boolean),
+  };
+  const kinds = KINDS.filter(([id]) => rows[id].length);
+  // A choice between one thing and the same thing is not a choice.
+  const now = kinds.length > 1 && kinds.some(([id]) => id === chosen) ? chosen : 'all';
+  const options = [['all', 'kAll'] as const, ...kinds].map(([id, name]) => {
+    const many = id === 'all' ? count.places + count.events + count.plans : count[id];
+    return { id, name: t(name), hue: 293, note: String(many), label: `${t(name)}, ${many}` };
+  });
   return (
     <div className="me-card">
-      <Pasek<Part> label={t('saved')} value={now} height={54} onChange={(next) => setNow((last = next))}
-        options={PARTS.map(([id, name]) => ({ id, name: t(name), hue: 293, ...(count[id] !== undefined && { note: String(count[id]), label: `${t(name)}, ${count[id]}` }) }))} />
-      <div key={now} className="me-kept k-quick">
-        {now === 'places' ? <Places me={me} collections={counts?.collections ?? 0} /> : now === 'events' ? <Events /> : now === 'plans' ? <Plans /> : <Follows />}
-      </div>
+      {kinds.length > 1 ? <Pasek<Part> label={t('saved')} value={now} height={54} onChange={(next) => setChosen((last = next))} options={options} /> : null}
+      {kinds.length ? <div key={now} className="me-kept k-quick">{kinds.map(([id]) => (now === 'all' || now === id ? rows[id] : null))}</div>
+        : <Empty icon="bookmark" title={words.empty.saved.title} next={{ name: words.buttons.findPlaces, onPress: () => router.select('guest.city') }}>{words.empty.saved.body}</Empty>}
+      <Group title={t('more')}>
+        <Row icon="route" hue={244} onPress={(press) => router.push('guest.planner', {}, press)}>{t('planDay')}</Row>
+        <Fold title={t('kLists')} icon="box" hue={293}><Lists personId={personId} /></Fold>
+        {follows?.items.length ? <Fold title={t('kFollows')} icon="bell" hue={172} value={String(follows.items.length)}><Follows /></Fold> : null}
+      </Group>
     </div>
   );
 }
@@ -66,9 +94,6 @@ function useShelf<C extends { id: string }>(type: 'venue' | 'event', list: reado
   return { all, set };
 }
 
-const Off = ({ label, onPress }: { label: string; onPress(): void }) => (
-  <button type="button" className="me-off" aria-label={label} onClick={() => { feel('dotyk'); onPress(); }}><Icon name="close" size={16} weight={2.6} /></button>
-);
 function Gone({ name, onPress }: { name: string; onPress(): void }) {
   const t = useT(copy);
   return (
@@ -78,73 +103,32 @@ function Gone({ name, onPress }: { name: string; onPress(): void }) {
   );
 }
 
-/* ─────────────────────────────────────────────────────── places and events ── */
-
-/** The collections were open: coming back from a venue leads to them again. */
-let sorted = false;
-
-function Places({ me, collections }: { me: Me; collections: number }) {
-  const f = useFormat();
+function EventRow({ event, off, onSet }: { event: EventCard; off: boolean; onSet(saved: boolean): void }) {
   const t = useT(copy);
-  const words = glossary[useLocale()];
-  const list = useQuery('saves.list');
-  const venues = list.data?.venues;
-  useEffect(() => { if (venues) rememberVenues(venues); }, [venues]);
-  const { all, set } = useShelf<VenueCard>('venue', venues ?? []);
-  const [lists, setLists] = useState(sorted);
-  const show = (next: boolean) => setLists((sorted = next));
-  if (lists) return <Lists me={me} onClose={() => show(false)} />;
-  if (list.status !== 'ready') return <Trouble list={list} />;
-  const shelf = <Row icon="box" hue={293} {...(collections && { value: String(collections) })} onPress={() => show(true)}>{t('kLists')}</Row>;
-  if (!all.length) return <>{collections ? shelf : null}<Empty icon="bookmark" title={words.empty.saved.title} next={{ name: words.buttons.findPlaces, onPress: () => router.select('guest.city') }}>{words.empty.saved.body}</Empty></>;
+  const f = useFormat();
+  const title = f.pick(event.title);
+  if (off) return <Gone name={title} onPress={() => onSet(true)} />;
+  const zone = event.timezone ? { timeZone: event.timezone } : {};
+  const when = `${f.day(event.startsAt, { now: data.serverNow(), ...zone })}, ${f.time(event.startsAt, zone)}`;
   return (
-    <>
-      {shelf}
-      <div className="me-grid">
-        {all.map(({ card, off }, i) => {
-          if (off) return <Gone key={card.id} name={card.name} onPress={() => void set(card, true, i)} />;
-          const cut = card.visits > 0 ? cutOf(card.cover) : null;
-          return (
-            <div key={card.id} className="me-keep">
-              <button type="button" data-press="" {...barwa(card)} data-morph={`venue-${card.id}`} onClick={(event) => { feel('dotyk'); router.push('guest.venue', { venueId: card.id }, pressOf(event, event.currentTarget, `venue-${card.id}`)); }}>
-                <span className="me-keep-thing">{cut ? <Wycinek cut={cut} kind={card.kind} size={100} edge /> : <Rzecz picture={card.cover} kind={card.kind} hue={card} size={100} field />}</span>
-                <span className="me-keep-name"><ZnakLokalu venue={card} size={28} /><b>{card.name}</b></span>
-                {card.rating || card.district ? <small className="me-keep-where">{card.rating ? <span><Icon name="star" size={13} weight={2.6} />{card.rating.average.toLocaleString(f.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span> : null}{card.district ? <span>{card.district}</span> : null}</small> : null}
-                <small data-open={card.open.open || undefined}>{f.open(card.open)}</small>
-              </button>
-              <Off label={t('takeOff', { name: card.name })} onPress={() => void set(card, false, i)} />
-            </div>
-          );
-        })}
-      </div>
-    </>
+    <div className="me-line">
+      <Wiersz picture={event.cover} kind={event.venue?.kind ?? 'culture'} hue={event.venue ?? 'culture'} morph={`event-${event.id}`} dim={event.cancelled} onPress={openEvent(event)}
+        sub={<><span className="me-when">{event.cancelled ? `${when}, ${t('called')}` : when}</span>{event.venue ? <Who venue={event.venue} /> : event.place.name}</>}>
+        {title}
+      </Wiersz>
+      <IconButton icon="bookmark" look="bare" size={44} on label={t('takeOff', { name: title })} onPress={() => onSet(false)} />
+    </div>
   );
 }
 
-function Events() {
+function PlanRow({ plan }: { plan: PlanCard }) {
   const t = useT(copy);
   const f = useFormat();
-  const list = useQuery('saves.list');
-  const events = list.data?.events;
-  useEffect(() => { if (events) rememberEvents(events); }, [events]);
-  const { all, set } = useShelf<EventCard>('event', events ?? []);
-  if (list.status !== 'ready') return <Trouble list={list} />;
-  if (!all.length) return <Empty icon="calendar" title={t('noEvents')} next={{ name: t('findEvents'), onPress: () => router.push('guest.events') }}>{t('noEventsText')}</Empty>;
-  return all.map(({ card, off }, i) => {
-    const title = f.pick(card.title);
-    if (off) return <Gone key={card.id} name={title} onPress={() => void set(card, true, i)} />;
-    const zone = card.timezone ? { timeZone: card.timezone } : {};
-    const when = `${f.day(card.startsAt, { now: data.serverNow(), ...zone })}, ${f.time(card.startsAt, zone)}`;
-    return (
-      <div key={card.id} className="me-line">
-        <Wiersz picture={card.cover} kind={card.venue?.kind ?? 'culture'} hue={card.venue ?? 'culture'} morph={`event-${card.id}`} dim={card.cancelled} onPress={openEvent(card)}
-          sub={<><span className="me-when">{card.cancelled ? `${when}, ${t('called')}` : when}</span>{card.venue ? <Who venue={card.venue} /> : card.place.name}</>}>
-          {title}
-        </Wiersz>
-        <Off label={t('takeOff', { name: title })} onPress={() => void set(card, false, i)} />
-      </div>
-    );
-  });
+  return (
+    <Wiersz picture={plan.cover} kind="culture" morph={`plan-${plan.id}`} arrow sub={`${f.day(plan.date, { now: data.serverNow() })}, ${t('stops', { count: plan.stops })}`} onPress={(press) => router.push('guest.plan', { planId: plan.id }, press)}>
+      {plan.name}
+    </Wiersz>
+  );
 }
 
 /* ────────────────────────────────────────────────────────── followed venues ── */
@@ -172,7 +156,6 @@ function Follows() {
   const here = list.data.items;
   const all = here.map((one) => ({ one, off: false }));
   for (const { at, one } of [...gone].sort((a, b) => a.at - b.at)) if (!here.some(({ venue }) => venue.id === one.venue.id)) all.splice(Math.min(at, all.length), 0, { one, off: true });
-  if (!all.length) return <Empty icon="bell" title={t('noFollows')} next={{ name: t('findPlaces'), onPress: () => router.select('guest.city') }}>{t('noFollowsText')}</Empty>;
   const set = async (one: FollowedVenue, following: boolean, at: number) => {
     const done = await change.run({ venueId: one.venue.id, following, ...(following && { notify: one.notify }) });
     if (!done.ok) return sayWhy(done.error);
@@ -194,35 +177,9 @@ function Follows() {
           <span><b>{venue.name}</b><small>{news?.isNew ? <i>{t('fresh')}</i> : null}{newsOf(t, f, one)}</small></span>
         </button>
         <IconButton icon="bell" look="bare" on={one.notify} label={t('ring', { name: venue.name })} onPress={() => void ring(one)} />
-        <Off label={t('unfollow', { name: venue.name })} onPress={() => void set(one, false, i)} />
         <TextButton label={t('inviteTo', { name: venue.name })} onPress={() => sheets.open('venue-invite', { venueId: venue.id })}>{t('inviteCrew')}</TextButton>
+        <TextButton label={t('unfollow', { name: venue.name })} onPress={() => void set(one, false, i)}>{t('unfollowIt')}</TextButton>
       </div>
     );
   });
-}
-
-/* ────────────────────────────────────────────────────────────────── plans ── */
-
-function Plans() {
-  const t = useT(copy);
-  const list = useQuery('plans.mine');
-  if (list.status !== 'ready') return <Trouble list={list} />;
-  const { items } = list.data;
-  if (!items.length) return <Empty icon="route" title={t('noPlans')} next={{ name: t('planDay'), onPress: () => router.push('guest.planner') }}>{t('noPlansText')}</Empty>;
-  return (
-    <>
-      {items.slice(0, 6).map((plan) => <PlanRow key={plan.id} plan={plan} />)}
-      {items.length > 6 ? <Row icon="route" onPress={(press) => router.push('guest.plans', {}, press)}>{t('allPlans')}</Row> : null}
-      <Button size="small" look="soft" icon="plus" onPress={() => router.push('guest.planner')}>{t('planDay')}</Button>
-    </>
-  );
-}
-function PlanRow({ plan }: { plan: PlanCard }): ReactNode {
-  const t = useT(copy);
-  const f = useFormat();
-  return (
-    <Wiersz picture={plan.cover} kind="culture" morph={`plan-${plan.id}`} arrow sub={`${f.day(plan.date, { now: data.serverNow() })}, ${t('stops', { count: plan.stops })}`} onPress={(press) => router.push('guest.plan', { planId: plan.id }, press)}>
-      {plan.name}
-    </Wiersz>
-  );
 }

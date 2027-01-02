@@ -1,7 +1,7 @@
 /** Collections: places put together your way. Kept in the account; the ones from the time when they lived on the phone move by themselves. */
 import { useEffect, useState } from 'react';
 import { data, listsOnPhone, moveCollections, useMutation, useQuery } from '../../api';
-import type { Collection, Id, Me, VenueCard } from '../../api/contract';
+import type { Collection, Id, VenueCard } from '../../api/contract';
 import { TEXT } from '../../config/business';
 import { storage } from '../../feel/bridge';
 import { useFormat, useT } from '../../i18n/core';
@@ -17,7 +17,7 @@ const PIN = { clipPath: `path('${pinPath(64)}')` };
 /** Which one is open. It outlives a visit to a venue from inside of it. */
 let opened: Id | null = null;
 
-export function Lists({ me, onClose }: { me: Me; onClose(): void }) {
+export function Lists({ personId }: { personId: string }) {
   const t = useT(copy);
   const list = useQuery('collections.list');
   const save = useMutation('collections.save');
@@ -27,12 +27,12 @@ export function Lists({ me, onClose }: { me: Me; onClose(): void }) {
   const show = (id: Id | null) => setOpen((opened = id));
   const { refetch } = list;
   const move = () => {
-    if (!listsOnPhone(storage, me.id).length) return;
+    if (!listsOnPhone(storage, personId).length) return;
     setStuck(false);
-    moveCollections(me.id, storage, (method, args) => data.call(method, args)).then(() => refetch(), () => setStuck(true));
+    moveCollections(personId, storage, (method, args) => data.call(method, args)).then(() => refetch(), () => setStuck(true));
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- once for a person
-  useEffect(move, [me.id]);
+  useEffect(move, [personId]);
 
   if (list.status !== 'ready') return <Trouble list={list} />;
   if (open) return <List id={open} name={list.data.find(({ id }) => id === open)?.name ?? ''} onClose={() => show(null)} />;
@@ -53,7 +53,6 @@ export function Lists({ me, onClose }: { me: Me; onClose(): void }) {
   );
   return (
     <>
-      <header className="me-listhead"><IconButton icon="back" label={t('allPlaces')} onPress={onClose} /><div><h2>{t('kLists')}</h2></div></header>
       {stuck ? <p className="u-note" role="status">{t('listsMove')} <TextButton onPress={move}>{t('again')}</TextButton></p> : null}
       {form}
       {!list.data.length && !form ? <Empty icon="box" title={t('noLists')} next={{ name: t('newList'), onPress: () => setName('') }}>{t('noListsText')}</Empty> : (

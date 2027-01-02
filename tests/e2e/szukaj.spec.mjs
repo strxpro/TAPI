@@ -213,7 +213,7 @@ test('G-SZUKAJ-02 lupa znajduje też znajomego, rozmowę, nagrodę i ustawienie'
 
 test('G-SZUKAJ-02 działy aplikacji, danie z ceną i jedna literówka', city, async (h) => {
   await open(h);
-  for (const [word, door] of [['kupony', 'Kupony'], ['nagroda', 'Nagrody'], ['punkty', 'Nagrody'], ['stolik', 'Stoliki'], ['mapa', 'Mapa']]) {
+  for (const [word, door] of [['kupony', 'Kupony i stoliki'], ['nagroda', 'Nagrody'], ['punkty', 'Punkty i poziom'], ['stolik', 'Kupony i stoliki'], ['mapa', 'Mapa']]) {
     await field(h).fill(word);
     await expect(pictures(h).or(sheet(h).locator('.q-in')).filter({ hasText: door }).filter({ hasText: 'Dział aplikacji' }).first()).toBeVisible();
   }

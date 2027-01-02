@@ -1,6 +1,6 @@
-/** What the points and the stamps share: the coloured ground with the big thing, the white paper under it, a line that leads on. */
+/** The coloured ground with the big thing and the white paper under it. */
 import type { ReactNode, Ref } from 'react';
-import { feel, Icon, PinShape, pressOf, Screen, type IconName, type Press } from '../../kit';
+import { Screen } from '../../kit';
 import { barwa, type Barwa } from '../../theme';
 import './nagrody.css';
 
@@ -24,15 +24,5 @@ export function Part({ title, aside, children }: { title: string; aside?: ReactN
       <div className="pt-head"><h2>{title}</h2>{aside ? <span>{aside}</span> : null}</div>
       {children}
     </section>
-  );
-}
-
-export function Way({ icon, hue, sub, onPress, children }: { icon: IconName; hue: Barwa; sub?: string; onPress(press: Press): void; children: string }) {
-  return (
-    <button type="button" className="pt-way" {...barwa(hue)} onPointerDown={() => feel('dotyk')} onClick={(event) => onPress(pressOf(event, event.currentTarget))}>
-      <span className="pt-way-pin"><PinShape size={46} /><Icon name={icon} size={21} weight={2.1} /></span>
-      <span><b>{children}</b>{sub ? <small>{sub}</small> : null}</span>
-      <Icon name="next" size={19} weight={2.3} />
-    </button>
   );
 }

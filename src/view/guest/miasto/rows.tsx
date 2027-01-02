@@ -46,9 +46,11 @@ export interface VenueLineProps {
   /** The dish that was looked for: "Sernik, 18 zł". */
   dish?: string | null;
   onOpen?(press: Press): void;
+  /** What its bookmark does, where taking it off must leave a trace in the list. */
+  onSave?(): void;
 }
 
-export function VenueLine({ venue, turn, dish, onOpen }: VenueLineProps) {
+export function VenueLine({ venue, turn, dish, onOpen, onSave }: VenueLineProps) {
   const t = useT(copy);
   const o = useT(words);
   const f = useFormat();
@@ -68,7 +70,7 @@ export function VenueLine({ venue, turn, dish, onOpen }: VenueLineProps) {
       note={tags.length ? tags.map((tag) => <span key={tag} className="k-tag">{tag}</span>) : null}
       label={[venue.name, ...tags, kindText(venue, locale), open, away, venue.sponsored ? w.legal.ad : null].filter(Boolean).join(', ')}
       morph={`venue-${venue.id}`} turn={turn} onPress={onOpen ?? openVenue(venue)}
-      saved={venue.saved} onSave={save.toggle} saveLabel={t(venue.saved ? 'unsaveNamed' : 'saveNamed', { name: venue.name })}
+      saved={venue.saved} onSave={onSave ?? save.toggle} saveLabel={t(venue.saved ? 'unsaveNamed' : 'saveNamed', { name: venue.name })}
     />
   );
 }

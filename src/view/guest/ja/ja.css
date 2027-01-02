@@ -2,12 +2,18 @@
 .me-card > *, .me-kept > * { flex: none; min-width: 0; }
 /* The paint of a strip reaches past its fields and would let the whole card be dragged sideways. */
 .me-card .k-pasek:not([data-rolls]), .u-sheet .k-pasek:not([data-rolls]) { overflow-x: clip; }
-.me-card > .u-group:first-child { padding-top: 2px; }
+.me-card > .u-group:first-child:not([data-block]) { padding-top: 2px; }
 .me-have { font-size: 1rem; font-weight: 740; color: var(--sub); }
 .me-who { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .me-who > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .me-who em { font-style: normal; font-weight: 760; color: var(--ink); }
 .me-who em::before { content: ', '; }
+/* A place: its photograph in a pin, its sign on the shoulder. */
+.me-place { position: relative; flex: none; display: block; }
+.me-place > span:first-child { position: relative; display: grid; place-items: center; padding-bottom: 5px; background: var(--glow); }
+.me-place > span:first-child > .k-photo { position: absolute; inset: 0; min-height: 0; border-radius: 0; background: none; }
+.me-place > .znak { position: absolute; right: -4px; bottom: 2px; }
+.me-place[data-dim] { opacity: .62; }
 .me-lead { padding: 0 2px 6px; font-size: 1rem; font-weight: 600; line-height: 1.4; color: var(--sub); text-wrap: pretty; }
 
 /* ── the account is leaving, or is not there yet ── */
@@ -35,11 +41,28 @@
 
 /* ── how far, and where points come from ── */
 .me-far { display: flex; flex-direction: column; gap: 4px; padding: 6px 2px 0; }
-.me-far h2 { font: 900 2.5rem/1 var(--font-head); letter-spacing: -.045em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.me-far p { font-size: 1.125rem; font-weight: 720; line-height: 1.3; text-wrap: balance; }
-.me-far > span { display: flex; justify-content: space-between; gap: 12px; font-size: 1rem; }
-.me-far > span b { min-width: 0; font-weight: 720; color: var(--sub); overflow-wrap: anywhere; }
-.me-bar { position: relative; display: block; height: 20px; margin: 10px 0 3px; border-radius: 10px; overflow: hidden; background: var(--field); }
+.me-far-sum { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.me-far h2 { font-family: var(--font-head); font-variant-numeric: tabular-nums; }
+.me-far h2 .k-word { --size: 4.25rem; font-weight: 900; letter-spacing: -.055em; line-height: .84; }
+.me-far h2 > small { display: block; margin-top: 8px; font-size: 1.25rem; font-weight: 880; letter-spacing: -.02em; line-height: 1.05; }
+.me-far-sum > .k-button { flex: none; width: auto; }
+.me-far > p:not(.me-lead) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; font-size: 1rem; line-height: 1.35; }
+.me-far > p b { font-weight: 820; }
+.me-far > p span { font-weight: 660; font-variant-numeric: tabular-nums; }
+.me-far > .me-lead { padding: 4px 0 0; }
+.me-far > .k-textbutton { align-self: flex-start; }
+.me-ladder { display: flex; flex-direction: column; margin: 6px 0 0; padding: 0; list-style: none; }
+.me-ladder > li { display: flex; align-items: center; gap: 12px; min-height: 52px; }
+.me-ladder > li > span { position: relative; flex: none; color: var(--field); }
+.me-ladder > li > span > b { position: absolute; inset: 0 0 10%; display: grid; place-items: center; font: 900 1.125rem/1 var(--font-head); color: var(--ink); }
+.me-ladder > li > b { flex: 1; min-width: 0; font-size: 1.0625rem; font-weight: 760; overflow-wrap: anywhere; }
+.me-ladder > li > small { font-size: 1rem; font-weight: 640; color: var(--sub); }
+.me-ladder > li[data-at] > span { color: var(--full); }
+.me-ladder > li[data-at] > span > b { color: var(--onfull); }
+.me-ladder > li[data-at=now] { margin-inline: -8px; padding-inline: 8px 12px; border-radius: 18px; background: var(--glow); }
+.me-ladder > li[data-at=now] > b { font-weight: 880; }
+.me-ladder > li[data-at=now] > small { color: inherit; }
+.me-bar { position: relative; display: block; height: 20px; margin: 14px 0 3px; border-radius: 10px; overflow: hidden; background: var(--field); }
 .me-bar > i { position: absolute; inset: 0; border-radius: inherit; background: var(--full); transform: translateX(calc((var(--share) - 1) * 100%)); animation: me-fill 900ms 240ms var(--ease-spring) backwards; }
 @keyframes me-fill { from { transform: translateX(-100%); } }
 .me-ways { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
@@ -49,22 +72,34 @@
 .me-ways small { display: block; margin-top: 2px; font-size: .9375rem; font-weight: 600; line-height: 1.32; color: var(--sub); text-wrap: balance; }
 .me-coin { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--glow); color: var(--ink); }
 
+.me-history { margin: 0; padding: 0; list-style: none; }
+.me-history > li[data-less] .wiersz-end { color: var(--sub); }
+
+/* ── a reward: what can be had now has its word on it ── */
+.me-prize { position: relative; }
+.me-take { display: inline-grid; place-items: center; min-height: 38px; padding: 0 15px; border-radius: 19px; background: var(--i, var(--ink)); color: var(--f, var(--paper)); font-size: 1rem; font-weight: 800; letter-spacing: -.01em; }
+.me-prize-bar { display: block; height: 8px; margin: -3px 2px 11px 73px; border-radius: 4px; background: var(--field); overflow: hidden; }
+.me-prize-bar > i { display: block; height: 100%; border-radius: inherit; background: var(--full); transform-origin: 0 50%; }
+/* Taken: its colour runs under the row and coins fly out of the code. */
+.me-prize[data-won]::before { content: ''; position: absolute; inset: 0 -10px; border-radius: 19px; background: var(--full); animation: me-won 1.5s var(--ease) both; }
+.me-prize[data-won] > .wiersz { position: relative; }
+@keyframes me-won { 0% { opacity: 0; clip-path: inset(0 0 0 100% round 19px); } 22% { opacity: 1; clip-path: inset(0 round 19px); } 62% { opacity: .8; } 100% { opacity: 0; clip-path: inset(0 round 19px); } }
+.me-coins { position: absolute; z-index: 2; right: 44px; top: 50%; pointer-events: none; }
+.me-coins > i { position: absolute; width: 13px; height: 13px; margin: -6px; border-radius: 50%; background: var(--full); box-shadow: 0 0 0 2px var(--ink); opacity: 0; animation: me-coin 900ms calc(120ms + var(--late)) var(--ease) both; }
+@keyframes me-coin { 0% { opacity: 1; transform: scale(.3); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
+
+/* ── what waits, the soonest first ── */
+.me-ahead { display: flex; flex-direction: column; gap: 6px; }
+.me-fold[data-open] .u-row-next { transform: rotate(180deg); }
+.me-fold .u-row-next { transition: transform 320ms var(--ease-spring); }
+.me-fold > div { padding: 2px 0 12px; }
+
 /* ── saved ── */
 .me-kept { display: flex; flex-direction: column; gap: 4px; }
 .me-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; padding-top: 4px; }
-.me-keep { position: relative; min-width: 0; }
-.me-keep > button:first-child { display: flex; flex-direction: column; align-items: center; width: 100%; text-align: center; transition: transform 320ms var(--ease-spring); }
-.me-keep > button:first-child:active { transform: scale(.96); transition-duration: var(--press); }
-.me-keep-thing { display: grid; place-items: center; width: 100%; height: 116px; }
-.me-keep-where { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 8px; }
-.me-keep-where > span { display: inline-flex; align-items: center; gap: 3px; }
-.me-keep-name { display: flex; align-items: center; justify-content: center; gap: 7px; max-width: 100%; margin-top: 4px; }
-.me-keep-name > b { min-width: 0; text-align: start; font-size: 1rem; font-weight: 800; line-height: 1.12; overflow-wrap: anywhere; }
-.me-keep small { margin-top: 3px; font-size: var(--t-small); font-weight: 620; line-height: 1.25; color: var(--sub); }
 .me-off { position: relative; flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--field); color: var(--ink); }
 .me-off::after { content: ''; position: absolute; inset: -8px; }
 .me-off:active { transform: scale(.88); }
-.me-keep > .me-off { position: absolute; right: 2px; top: 0; }
 .me-line { display: flex; align-items: center; gap: 8px; }
 .me-line > .wiersz { flex: 1; min-width: 0; }
 .me-when { display: block; font-weight: 720; color: var(--ink); }
@@ -122,6 +157,8 @@
   .me-slot-pin { transform: scale(.94); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .me-slot, .me-keep > button, .me-list, .me-new { transition-duration: 1ms !important; }
+  .me-slot, .me-list, .me-new { transition-duration: 1ms !important; }
   .me-bar > i { animation: none; }
+  .me-coins { display: none; }
+  .me-prize[data-won]::before { animation-duration: 1ms; }
 }

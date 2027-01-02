@@ -42,7 +42,7 @@ export const copy = defineCopy({
     remindBody: 'Rezerwacja na {people}. {address}',
     upcoming: 'Potem',
     past: 'Wcześniej',
-    showMore: 'Pokaż więcej',
+
     noBookings: 'Bez rezerwacji',
 
     showStaff: 'Pokaż obsłudze',
@@ -56,7 +56,6 @@ export const copy = defineCopy({
     freeBack: 'Weź nowy, gdy staniesz przy barze.',
     backToVenue: 'Wróć do lokalu',
     coupons: 'Kupony',
-    noCoupons: 'Bez kuponów', seeRewards: 'Zobacz nagrody',
   },
   en: {
     bookAt: 'Book: {day}, {time}',
@@ -99,7 +98,7 @@ export const copy = defineCopy({
     remindBody: 'A table for {people}. {address}',
     upcoming: 'Next',
     past: 'Earlier',
-    showMore: 'Show more',
+
     noBookings: 'No bookings',
 
     showStaff: 'Show the staff',
@@ -113,7 +112,6 @@ export const copy = defineCopy({
     freeBack: 'Take a new one when you are at the bar.',
     backToVenue: 'Back to the venue',
     coupons: 'Coupons',
-    noCoupons: 'No coupons', seeRewards: 'See the rewards',
   },
   it: {
     bookAt: 'Prenota: {day}, {time}',
@@ -156,7 +154,7 @@ export const copy = defineCopy({
     remindBody: 'Tavolo per {people}. {address}',
     upcoming: 'Poi',
     past: 'Prima',
-    showMore: 'Mostra altro',
+
     noBookings: 'Niente prenotazioni',
 
     showStaff: 'Mostralo allo staff',
@@ -170,6 +168,5 @@ export const copy = defineCopy({
     freeBack: 'Prendine uno nuovo quando sei al banco.',
     backToVenue: 'Torna al locale',
     coupons: 'Coupon',
-    noCoupons: 'Niente coupon', seeRewards: 'Vedi i premi',
   },
 });

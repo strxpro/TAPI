@@ -1,13 +1,14 @@
 /**
- * „Profil”: who I am and how far to the next level, the one thing that matters now (`Teraz.tsx`), four things I have
- * and three quiet rows. A tile, a row or the line of points grows into its room (`Pokoj.tsx`). The page simply scrolls.
+ * „Profil”: who I am and what I have to spend, the one thing that matters now (`Teraz.tsx`), four things I have and a
+ * few quiet rows. A tile, a row or the points grow into their room (`Pokoj.tsx`). The page scrolls under my name, which
+ * stands in one line with the magnifier, so nothing ever lies under it.
  */
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { useMedia, useQuery, useTown } from '../../api';
 import type { Session } from '../../api/contract';
 import { LEVELS } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
-import { Button, Count, feel, Icon, Nazwa, Photo, PinShape, pinPath, Rzecz, SwitchRow, useElastic, Wait, ZnakLokalu, type IconName, type Press } from '../../kit';
+import { Button, Count, feel, Icon, Nazwa, PinShape, pinPath, Rzecz, SwitchRow, useElastic, Wait, ZnakLokalu, type IconName, type Press } from '../../kit';
 import { gate, pointOf, router, sheets, worlds } from '../../shell/app';
 import { chooseCard, useCard, type Card, type CardProps } from '../../shell/cards';
 import { levelShare } from '../../shell/Corner';
@@ -20,7 +21,7 @@ import { chooseLook } from '../ustawienia/look';
 import { Pinned, Row } from '../ustawienia/parts';
 import { copy } from './copy';
 import { enterWorld } from './enter';
-import { Going, Outside } from './parts';
+import { Going, Miejsce, Outside } from './parts';
 import { Room } from './Pokoj';
 import { Teraz } from './Teraz';
 import { useCoupons, useTables } from './mine';
@@ -66,6 +67,7 @@ export default function Board({ session, active, close }: CardProps) {
   return (
     <>
       <div ref={board} className="ty" inert={open} data-open={open ? room.id : undefined}>
+        {session.me ? <Who me={session.me} /> : <header className="ty-who"><Nazwa max={46} lines={1} height={60}>{t('hey')}</Nazwa></header>}
         <div className="ty-page">{session.me ? <Mine session={session} me={session.me} active={active && !room} /> : <Stranger session={session} />}</div>
       </div>
       {room ? (
@@ -90,8 +92,7 @@ function Mine({ session, me, active }: { session: Session; me: Me; active: boole
   return (
     <>
       <div className="ty-sky">
-        <Head me={me} own={own} active={active} />
-        {own ? <Teraz /> : null}
+        {own ? <><Points me={me} active={active} /><Teraz /></> : null}
       </div>
       <div className="ty-paper">
         {me.deletion ? <Going deletion={me.deletion} /> : null}
@@ -105,6 +106,7 @@ function Mine({ session, me, active }: { session: Session; me: Me; active: boole
         ) : <Outside session={session} />}
         <div className="ty-rows">
           <Way id="news" icon="bell" {...(session.unread && { value: t('newsCount', { count: session.unread }) })}>{t('rNews')}</Way>
+          <Night />
           <Way id="settings" icon="gear" sub={t('settingsHold')}>{t('rSettings')}</Way>
           <Firm session={session} />
         </div>
@@ -113,29 +115,27 @@ function Mine({ session, me, active }: { session: Session; me: Me; active: boole
   );
 }
 
-const FACE = 76;
-/** My face, my name, and one line of points: how many, how far, to what. */
-function Head({ me, own, active }: { me: Me; own: boolean; active: boolean }) {
+const FACE = 60;
+/** My face and my name, always in sight. */
+function Who({ me }: { me: Me }) {
   const t = useT(copy);
   const { url, error } = useMedia(me.avatar ?? null);
   const name = me.name || t('hey');
   const letter = (me.name || me.email || '').trim().charAt(0).toUpperCase();
   const face = (
     <span className="ty-face" style={{ width: FACE, height: (FACE * 23) / 22, clipPath: `path('${pinPath(FACE)}')` }}>
-      {url && !error ? <img src={url} alt="" draggable={false} /> : letter ? <b>{letter}</b> : <Icon name="user" size={38} weight={1.8} />}
+      {url && !error ? <img src={url} alt="" draggable={false} /> : letter ? <b>{letter}</b> : <Icon name="user" size={30} weight={1.8} />}
     </span>
   );
   return (
-    <>
-      <header className="ty-who">
-        {own ? <button type="button" data-press="" aria-label={t('editMe')} onClick={() => { feel('dotyk'); sheets.open('my-data'); }}>{face}</button> : face}
-        <Nazwa max={46} lines={1} height={52}>{name}</Nazwa>
-      </header>
-      {own ? <Points me={me} active={active} /> : null}
-    </>
+    <header className="ty-who">
+      {me.termsAccepted && !me.blocked ? <button type="button" data-press="" aria-label={t('editMe')} onClick={() => { feel('dotyk'); sheets.open('my-data'); }}>{face}</button> : face}
+      <Nazwa max={42} lines={1} height={52}>{name}</Nazwa>
+    </header>
   );
 }
 
+/** What I can spend, big. Under it the other sum, which only grows: what I have gathered for the level. */
 function Points({ me, active }: { me: Me; active: boolean }) {
   const t = useT(copy);
   const f = useFormat();
@@ -144,14 +144,15 @@ function Points({ me, active }: { me: Me; active: boolean }) {
   const shown = useShown(points?.balance ?? 0, active);
   useLooked(points && me.id, shown);
   if (!points) return list.status === 'error' ? <p className="ty-nopoints" role="status">{t(list.error.code === 'offline' ? 'pointsOffline' : 'pointsFailed')}</p> : <div className="ty-points"><Wait blocks={[0.8]} /></div>;
-  const next = LEVELS.find((one) => one.level === points.level.level + 1);
-  const { toNext } = points.level;
-  const way = next && toNext !== null ? t('toLevel', { count: toNext, points: f.number(toNext), level: f.pick(next.name) }) : t('topLevel');
+  const { level, toNext, earned } = points.level;
+  const now = LEVELS.find((one) => one.level === level);
+  const name = now ? t('levelIs', { level: f.pick(now.name) }) : '';
+  const sum = toNext === null ? t('earned', { points: f.number(earned) }) : t('earnedOf', { points: f.number(earned), all: f.number(earned + toNext) });
   return (
-    <button type="button" className="ty-points" data-press="" aria-label={`${t('have', { count: points.balance, points: f.number(points.balance) })}. ${way}`} onClick={() => enter('level')}>
-      <span><Count value={shown} />{`\u00a0${t('pointsWord', { count: points.balance })}`}<Icon name="next" size={22} weight={2.6} /></span>
+    <button type="button" className="ty-points" data-press="" aria-label={`${f.number(points.balance)} ${t('toSpend', { count: points.balance })}. ${name}. ${sum}`} onClick={() => enter('level')}>
+      <span><Count value={shown} /><em>{t('toSpend', { count: points.balance })}</em><Icon name="next" size={22} weight={2.6} /></span>
       <i className="ty-bar" data-room="level" {...barwa(HUE.level)} style={{ '--share': Math.max(0.04, levelShare(points.level)) } as CSSProperties}><i /></i>
-      <small>{way}</small>
+      <small><b>{name}</b><i>{sum}</i></small>
     </button>
   );
 }
@@ -163,16 +164,18 @@ interface TileProps {
   /** `undefined`: not known yet, or no network. Zero is said in words. */
   count: number | undefined;
   word: string;
+  /** What is inside once something is. Each tile says its own, or three empty ones read like three failures. */
+  none: string;
   /** The real thing from inside. */
   children?: ReactNode;
   icon: IconName;
 }
-function Tile({ id, count, word, icon, children }: TileProps) {
+function Tile({ id, count, word, none, icon, children }: TileProps) {
   const t = useT(copy);
   const f = useFormat();
   const skin = useRef<HTMLButtonElement>(null);
   const soft = useElastic(skin);
-  const says = count === undefined ? null : count ? <><strong>{f.number(count)}</strong> {word}</> : t('nothingYet');
+  const says = count === undefined ? null : count ? <><strong>{f.number(count)}</strong> {word}</> : none;
   return (
     <button ref={skin} type="button" className="ty-tile" data-room={id} {...barwa(HUE[id])} {...soft} onClick={() => enter(id)}>
       <b data-title="">{t(NAME[id])}</b>
@@ -182,7 +185,7 @@ function Tile({ id, count, word, icon, children }: TileProps) {
   );
 }
 const THING = 70;
-const PLACE = 62;
+const PLACE = 60;
 
 /** What I can have now, and when that is nothing: what there is to have. */
 function Rewards() {
@@ -197,7 +200,7 @@ function Rewards() {
   const cut = inside?.filter((one) => (one.photo ?? one.venue.cover)?.cut);
   const some = cut?.find(({ venue }) => venue.id !== had) ?? cut?.[0] ?? inside?.[0];
   return (
-    <Tile id="rewards" icon="crown" count={ready && list?.length} word={t(ready?.length ? 'toTake' : 'toEarn')}>
+    <Tile id="rewards" icon="crown" count={ready && list?.length} word={t(ready?.length ? 'toTake' : 'toEarn')} none={t('noneRewards')}>
       {some ? <Rzecz picture={some.photo ?? some.venue.cover} kind={some.venue.kind} hue={some.venue} size={THING} turn={6} /> : undefined}
     </Tile>
   );
@@ -215,7 +218,7 @@ function Coupons() {
   const kept = useKept();
   const venues = kept?.filter(({ id }, i) => kept.findIndex((one) => one.id === id) === i).slice(0, 2);
   return (
-    <Tile id="coupons" icon="ticket" count={kept?.length} word={t('waits', { count: kept?.length ?? 0 })}>
+    <Tile id="coupons" icon="ticket" count={kept?.length} word={t('waits', { count: kept?.length ?? 0 })} none={t('noneTables')}>
       {venues?.length ? <span className="ty-signs">{venues.map((venue) => <ZnakLokalu key={venue.id} venue={venue} size={54} rim />)}</span> : undefined}
     </Tile>
   );
@@ -227,10 +230,10 @@ function Saved() {
   const venues = useQuery('saves.list').data?.venues;
   // The place of the next table is already on two pictures above.
   const taken = useTables(true).ahead?.[0]?.venue.id;
-  const first = venues?.find(({ id }) => id !== taken) ?? venues?.[0];
+  const first = venues?.find(({ id, cover }) => id !== taken && cover) ?? venues?.[0];
   return (
-    <Tile id="saved" icon="bookmark" count={counts && counts.savedVenues + counts.savedEvents + counts.plans} word={t('forLater')}>
-      {first ? <Rzecz picture={first.cover} kind={first.kind} hue={first} size={THING} turn={5} /> : undefined}
+    <Tile id="saved" icon="bookmark" count={counts && counts.savedVenues + counts.savedEvents + counts.plans} word={t('forLater')} none={t('noneSaved')}>
+      {first ? <Miejsce venue={first} size={PLACE} /> : undefined}
     </Tile>
   );
 }
@@ -244,8 +247,8 @@ function Album() {
   const seen = all?.filter(({ visited }) => visited);
   const last = seen?.at(-1);
   return (
-    <Tile id="album" icon="flag" count={all && (seen?.length || all.length)} word={seen?.length ? t('ofPlaces', { count: all?.length ?? 0 }) : t('toFind')}>
-      {last ? <span className="ty-place" {...barwa(last)} style={{ width: PLACE, height: (PLACE * 23) / 22, clipPath: `path('${pinPath(PLACE)}')` }}>{last.cover ? <Photo photo={last.cover} /> : <ZnakLokalu venue={last} size={42} />}</span> : <PinShape size={PLACE} className="ty-wait" />}
+    <Tile id="album" icon="flag" count={all && (seen?.length || all.length)} word={seen?.length ? t('ofPlaces', { count: all?.length ?? 0 }) : t('toFind')} none={t('noneAlbum')}>
+      {last ? <Miejsce venue={last} size={PLACE} /> : <PinShape size={PLACE} className="ty-wait" />}
     </Tile>
   );
 }
@@ -256,6 +259,14 @@ function Album() {
 const Way = ({ id, icon, children, ...rest }: { id: RoomId; icon: IconName; children: string; sub?: string; value?: string }) => (
   <Row start={<span data-room={id} data-shape="pin"><Pinned icon={icon} hue={HUE[id]} /></span>} {...rest} onPress={() => enter(id)}>{children}</Row>
 );
+
+/** The night opens as a circle under the finger. */
+function Night() {
+  const t = useT(copy);
+  const night = useSyncExternalStore(onTheme, look) === 'dark';
+  const touched = useRef({ x: 0, y: 0 });
+  return <div className="ty-night" onClickCapture={(event) => { touched.current = pointOf(event); }}><Pinned icon="moon" hue={91} /><SwitchRow value={night} onChange={(on) => chooseLook(on ? 'dark' : 'light', touched.current)}>{t('night')}</SwitchRow></div>;
+}
 
 /** My venue, or the way to have one here. */
 function Firm({ session }: { session: Session }) {
@@ -270,27 +281,23 @@ function Firm({ session }: { session: Session }) {
 function Stranger({ session }: { session: Session }) {
   const t = useT(copy);
   const { town } = useTown();
-  const night = useSyncExternalStore(onTheme, look) === 'dark';
   const offers = useQuery('coupons.list', { town: town.id }).data?.items;
   const shown = offers && [...offers].sort((a, b) => Number(Boolean((b.photo ?? b.venue.cover)?.cut)) - Number(Boolean((a.photo ?? a.venue.cover)?.cut))).slice(0, 3);
-  /** The night opens as a circle under the finger. */
-  const touched = useRef({ x: 0, y: 0 });
   return (
     <>
       <div className="ty-sky ty-hello">
-        <Nazwa max={64} lines={1} height={64}>{t('hey')}</Nazwa>
         <p>{t('helloText')}</p>
         <Button arrow onPress={() => void gate.ask('account')}>{t('open')}</Button>
         <small>{t('already')}</small>
       </div>
       <div className="ty-paper">
         <div className="ty-tiles" data-one="">
-          <Tile id="rewards" icon="crown" count={offers?.length} word={t('toEarn')}>
+          <Tile id="rewards" icon="crown" count={offers?.length} word={t('toEarn')} none={t('noneRewards')}>
             {shown?.length ? shown.map((one, i) => <Rzecz key={one.id} picture={one.photo ?? one.venue.cover} kind={one.venue.kind} hue={one.venue} size={THING} turn={[-7, 5, -3][i]!} />) : undefined}
           </Tile>
         </div>
         <div className="ty-rows">
-          <div className="ty-night" onClickCapture={(event) => { touched.current = pointOf(event); }}><Pinned icon="moon" hue={91} /><SwitchRow value={night} onChange={(on) => chooseLook(on ? 'dark' : 'light', touched.current)}>{t('night')}</SwitchRow></div>
+          <Night />
           <Way id="settings" icon="globe" sub={Object.values(LANGUAGE_NAMES).join(', ')}>{t('speakAndSet')}</Way>
           <Firm session={session} />
         </div>

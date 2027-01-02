@@ -103,9 +103,12 @@ Najpierw stoi samo „t” i podskakuje w miejscu, gdy aplikacja się wczytuje. 
 
 ## Profil
 
-- Na malinie: twarz, imię, jedno zdanie o punktach i jeden pasek. Pod nimi jedna karta „teraz” (`ja/Teraz.tsx`): najbliższa rzecz pierwsza, do następnej prowadzi palec albo kropki. Nie ma o czym mówić, nie ma karty.
+- U góry, obok lupy i zawsze na miejscu: twarz i imię. Pod nimi duża liczba do wydania, pasek i „Poziom Bywalec. Zebrane razem 990 z 1000”; dotknięcie otwiera pokój „Punkty”: poziom i po co on jest, sposoby, cała historia (jedna wizyta = jeden wiersz, `ja/ledger.ts`). Nagrody to osobny pokój. Pod nimi jedna karta „teraz” (`ja/Teraz.tsx`): najbliższa rzecz pierwsza, do następnej prowadzi palec albo kropki. Nie ma o czym mówić, nie ma karty. Miejscowość bez lokali w TAPI nie obiecuje punktów: karta prowadzi do listy, na którą się czeka.
+- Miejsce pokazujemy jego zdjęciem w pinezce z jego znakiem (`Miejsce` w `ja/parts.tsx`), rzeczy i ręce stoją tylko przy nagrodach.
 - Na jasnej kartce cztery równe pola (`Tile` w `ja/Plansza.tsx`): nazwa, liczba ze słowem i jedna prawdziwa rzecz ze środka, inna niż na karcie wyżej. Pod nimi spokojne wiersze. Nowa rzecz dostaje wiersz albo miejsce w pokoju, nigdy nowy kształt.
-- Pole, wiersz i pasek rosną w pokój w swoim kolorze (`ja/Pokoj.tsx`) i wracają na swoje miejsce: guzikiem, gestem w dół albo „wstecz” telefonu.
+- Pole, wiersz i pasek rosną w pokój w swoim kolorze (`ja/Pokoj.tsx`) i wracają na swoje miejsce: guzikiem, gestem w dół albo „wstecz” telefonu. Nocą górny pas pokoju jest przygaszony, tak jak w Znajomych.
+- Droga wstecz to strzałka po lewej; × mają tylko arkusze. Na ekranach otwartych z Profilu dolne menu stoi na „Profil”.
+- Pusta rzecz nie dostaje zakładki ani wiersza. To, czego używa się rzadko (kolekcje, obserwowane, sprawy firmy w Nowościach), rozkłada się w miejscu (`Fold`).
 
 ## Okno
 

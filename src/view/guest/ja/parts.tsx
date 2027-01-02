@@ -1,17 +1,27 @@
-/** What the four cards of the panel share. */
-import { useMutation, type ApiError } from '../../api';
-import type { Me, Session } from '../../api/contract';
+/** What the rooms of „Profil” share. */
+import { useRef, useState, type ReactNode } from 'react';
+import { useMutation, useSession, type ApiError } from '../../api';
+import type { Me, Photo as PhotoData, Session } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { Button, feel, Offline, PodpisLokalu, Problem, say, Wait, ZnakLokalu } from '../../kit';
-import { gate, router } from '../../shell/app';
+import { Button, feel, Icon, Nazwa, Offline, Photo, pinPath, PodpisLokalu, Problem, say, Screen, Wait, ZnakLokalu, type IconName } from '../../kit';
+import { gate, router, useScroll } from '../../shell/app';
+import type { CardProps } from '../../shell/cards';
 import type { GateReason } from '../../shell/sheets';
-import { barwa } from '../../theme';
-import { DANGER, Group, Row, sayWhy } from '../ustawienia/parts';
+import { barwa, type Barwa } from '../../theme';
+import { DANGER, Group, Pinned, Row, sayWhy } from '../ustawienia/parts';
 import { copy } from './copy';
 import './ja.css';
 
 type Place = Parameters<typeof PodpisLokalu>[0]['venue'];
+
+/** A place looks like itself: its photograph in a pin with its sign, or the sign alone. Things stand only for what can be had. */
+export const Miejsce = ({ venue, size, dim }: { venue: Place & { id: string; cover?: PhotoData | null }; size: number; dim?: boolean }) => (
+  <span className="me-place" data-dim={dim || undefined} {...barwa(venue)}>
+    <span style={{ width: size, height: (size * 23) / 22, clipPath: `path('${pinPath(size)}')` }}>{venue.cover ? <Photo photo={venue.cover} /> : <ZnakLokalu venue={venue} size={Math.round(size * 0.66)} />}</span>
+    {venue.cover ? <ZnakLokalu venue={venue} size={Math.round(size * 0.42)} rim /> : null}
+  </span>
+);
 
 /** The sign and the name of a place in the second line of a row. */
 export const Who = ({ venue, note }: { venue: Place; note?: string | null }) => (
@@ -68,5 +78,33 @@ export function Outside({ session, title, text, reason = 'account' }: { session:
       {blocked ? <Group><Row icon="user" onPress={(press) => router.push('guest.account', {}, press)}>{t('yourAccount')}</Row></Group> : null}
       {me ? null : <small>{t('already')}</small>}
     </section>
+  );
+}
+
+/** A row that unfolds what it holds right under it, so nothing has to be gone back from. */
+export function Fold({ title, icon, hue, value, children }: { title: string; icon: IconName; hue: Barwa; value?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="me-fold" data-open={open || undefined}>
+      <button type="button" className="u-row" data-press="" aria-expanded={open} onClick={() => { feel('klocek'); setOpen(!open); }}>
+        <Pinned icon={icon} hue={hue} />
+        <span className="u-row-main"><b>{title}</b></span>
+        {value ? <span className="u-row-value">{value}</span> : null}
+        <Icon name="down" size={20} weight={2.4} className="u-row-next" />
+      </button>
+      {open ? <div className="k-quick">{children}</div> : null}
+    </div>
+  );
+}
+
+/** A room of „Profil” as a screen of its own, for links, messages and the search. */
+export function RoomScreen({ entryKey, active, title, children }: { entryKey: string; active: boolean; title: string; children(props: CardProps): ReactNode }) {
+  const session = useSession();
+  const box = useRef<HTMLDivElement>(null);
+  useScroll(entryKey, box);
+  return (
+    <Screen scroll scrollRef={box} onClose={() => void router.back()} left={<Nazwa as="h1" max={40} lines={1} height={48}>{title}</Nazwa>}>
+      {session ? children({ session, active, close: () => void router.back() }) : <Wait rows={4} />}
+    </Screen>
   );
 }

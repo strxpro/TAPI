@@ -2,6 +2,7 @@
 import { createRoot } from 'react-dom/client';
 import { data, engineInfo, onSessionNeeded, startApi, useOnline, useSession } from '../../../src/view/api';
 import dojazd from '../../../src/view/guest/dojazd';
+import ja from '../../../src/view/guest/ja';
 import stuknij from '../../../src/view/guest/stuknij';
 import mapa from '../../../src/view/guest/mapa';
 import nagrody from '../../../src/view/guest/nagrody';
@@ -16,7 +17,7 @@ function App() {
 }
 async function load() {
   const api = await startApi({ demo: () => import('../../../src/view/api/demo').then(({ createDemo }) => createDemo()) });
-  startShell({ api, features: [stuknij, mapa, dojazd, nagrody, powiadomienia, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
+  startShell({ api, features: [stuknij, mapa, dojazd, ja, nagrody, powiadomienia, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
   Object.assign(window, { data, demoPeople, router, sheets, worlds });
   return <App />;
 }
