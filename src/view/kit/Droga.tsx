@@ -44,7 +44,7 @@ export function Droga({ stops, onStop, height, label, small = false }: DrogaProp
   const n = stops.length;
   const w = small ? 84 : 120;
   const H = Math.max(n * w * 0.92, height ?? n * (w + 26));
-  const at = (i: number): [number, number] => [n === 1 ? wide / 2 : i % 2 ? wide - w * 0.62 : w * 0.62, (H / Math.max(1, n)) * (i + 0.5)];
+  const at = (i: number): [number, number] => [i % 2 ? wide - w * 0.62 : w * 0.62, (H / Math.max(1, n)) * (i + 0.5)];
   const road = stops.reduce((d, _, i) => {
     const [x, y] = at(i);
     if (!i) return `M${x} ${y}`;
@@ -57,7 +57,7 @@ export function Droga({ stops, onStop, height, label, small = false }: DrogaProp
       <svg className="droga-line" aria-hidden="true" viewBox={`0 0 ${wide} ${H}`} style={{ width: wide, height: H }}><path d={road} /></svg>
       {stops.map(({ id, time, name, ask, picture, kind, label: spoken, morph }, i) => {
         const [x, y] = at(i);
-        const side = n === 1 ? 'under' : i % 2 ? 'left' : 'right';
+        const side = i % 2 ? 'left' : 'right';
         const cut = cutOf(picture);
         return (
           <li key={id} style={{ left: x - w / 2, top: y - (w * PIN) / 2, width: w, height: w * PIN }}>

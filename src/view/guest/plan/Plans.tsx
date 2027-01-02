@@ -29,7 +29,7 @@ export default function Plans({ entryKey }: ScreenProps<'guest.plans'>) {
   const empty = words.empty.dayPlans;
   return (
     <div className="pl" {...barwa(PLAN_HUE)}>
-      <Screen ground="full" scroll scrollRef={box} onClose={() => router.back()} left=" " footer={items.length ? <Button icon="plus" onPress={planner}>{t('newPlan')}</Button> : undefined}>
+      <Screen ground="dusk" scroll scrollRef={box} onClose={() => router.back()} left=" " footer={items.length ? <Button icon="plus" onPress={planner}>{t('newPlan')}</Button> : undefined}>
         <Nazwa as="h1" max={56} lines={2}>{t('plansTitle')}</Nazwa>
         {plans.status === 'loading' ? <Wait rows={3} /> : plans.status === 'error' ? (
           isApiError(plans.error, 'not_signed_in') ? <Empty title={empty.title} next={{ name: words.buttons.signIn, onPress: () => void requireSession(() => plans.refetch(), 'plan') }}>{empty.body}</Empty> : <Trouble error={plans.error} height={400} onAgain={() => void plans.refetch()} />

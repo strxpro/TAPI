@@ -26,10 +26,10 @@ export default function Plan({ params, entryKey }: ScreenProps<'guest.plan'>) {
   const t = useT(copy);
   useLight(entryKey, PLAN_HUE);
   const plan = useQuery('plans.get', params);
-  if (plan.status === 'loading') return <div className="pl" {...barwa(PLAN_HUE)}><Screen ground="full" onClose={back} left=" "><Wait blocks={[0.8, 1.4, 1.4, 1.4]} /></Screen></div>;
+  if (plan.status === 'loading') return <div className="pl" {...barwa(PLAN_HUE)}><Screen ground="dusk" onClose={back} left=" "><Wait blocks={[0.8, 1.4, 1.4, 1.4]} /></Screen></div>;
   if (plan.status === 'error') {
     const gone = isApiError(plan.error, 'not_found') || isApiError(plan.error, 'invalid');
-    return <div className="pl" {...barwa(PLAN_HUE)}><Screen ground="full" onClose={back} left=" ">{gone ? <Empty title={t('goneTitle')} next={{ name: t('city'), onPress: () => router.select('guest.city') }}>{t('goneText')}</Empty> : <Trouble error={plan.error} onAgain={() => void plan.refetch()} />}</Screen></div>;
+    return <div className="pl" {...barwa(PLAN_HUE)}><Screen ground="dusk" onClose={back} left=" ">{gone ? <Empty title={t('goneTitle')} next={{ name: t('city'), onPress: () => router.select('guest.city') }}>{t('goneText')}</Empty> : <Trouble error={plan.error} onAgain={() => void plan.refetch()} />}</Screen></div>;
   }
   return <Open key={plan.data.id} plan={plan.data} entryKey={entryKey} />;
 }
@@ -115,7 +115,7 @@ function Open({ plan, entryKey }: { plan: PlanData; entryKey: string }) {
   const times = timesOf(bench, plan.mine ? wallet : undefined);
   return (
     <div className="pl" {...barwa(PLAN_HUE)}>
-      <Screen ground="full" scroll scrollRef={scroller} onClose={back} left={plan.mine ? <IconButton icon="edit" label={t('rename')} onPress={() => sheets.open('plan-name', { planId: plan.id })} /> : <Chip icon="route" onPress={() => router.push('guest.planner')}>{t('ownPlan')}</Chip>} footer={footer}>
+      <Screen ground="dusk" scroll scrollRef={scroller} onClose={back} left={plan.mine ? <IconButton icon="edit" label={t('rename')} onPress={() => sheets.open('plan-name', { planId: plan.id })} /> : <Chip icon="route" onPress={() => router.push('guest.planner')}>{t('ownPlan')}</Chip>} footer={footer}>
         <Nazwa as="h1" max={50} lines={3}>{plan.name}</Nazwa>
         <p className="pl-when">{[days > 1 ? spanOf(plan.date, days, (date) => f.date(date)) : `${cap(f.day(plan.date, { now: serverNow() }))}, ${clockOf(from)}–${clockOf(to)}`, t('people', { count: peopleOf(bench.request) }), ...(plan.mine ? [] : [t('author', { name: plan.author })])].join(' · ')}</p>
         <Purse bench={bench} wallet={plan.mine ? wallet : undefined} />

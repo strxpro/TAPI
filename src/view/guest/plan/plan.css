@@ -1,5 +1,5 @@
 /* A plan lies on its own colour from edge to edge; every place on it has its own. */
-.pl { display: contents; }
+.pl { display: contents; --on: var(--l, var(--black)) var(--d, var(--white)); --off: var(--l, var(--white)) var(--d, var(--black)); }
 .pl-sheet { display: flex; flex-direction: column; gap: 12px; }
 .pl-fine { font-size: var(--t-small); font-weight: 600; line-height: 1.4; text-align: center; text-wrap: balance; color: var(--sub); }
 .pl-note { padding: 0 4px; font-size: var(--t-small); font-weight: 650; line-height: 1.35; }
@@ -25,7 +25,7 @@
 .pl-tabs { scroll-margin-top: calc(72px + var(--safe-top, 0px)); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
 .pl-tabs > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: calc(62px + var(--more)); padding: 6px 2px; border-radius: var(--r-button); background: var(--field); transition: transform 320ms var(--ease-spring), background-color var(--fade) linear, color var(--fade) linear; }
 .pl-tabs > button:active { transform: scale(.93); transition-duration: 90ms; }
-.pl-tabs > [aria-selected=true] { background: var(--black); color: var(--white); transform: translateY(-3px); }
+.pl-tabs > [aria-selected=true] { background: var(--on); color: var(--off); transform: translateY(-3px); }
 .pl-tabs b { max-width: 100%; padding: 0 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: min(.875rem, 3.5vw); font-weight: 800; letter-spacing: -.035em; animation: pl-hop 360ms var(--ease-spring) backwards; }
 
 /* ── the five things ── */
@@ -33,8 +33,8 @@
 .pl-stage > * { animation: pl-come 420ms var(--ease-spring) backwards; }
 .pl-stage > :nth-child(2) { animation-delay: 50ms; }
 .pl-stage > :nth-child(3) { animation-delay: 90ms; }
-/* On a full colour the ground stays the same in the dark, so what lies on it does too. */
-.pl [data-tone=active] { --f: var(--black); --i: var(--white); }
+/* Chosen things stand out of the ground: black on the bright colour, white on the dark one of the night. */
+.pl [data-tone=active] { --f: var(--on); --i: var(--off); }
 .pl .od-knob { --surf: var(--white); --ink: var(--black); --sub: color-mix(in srgb, var(--black) 78%, var(--white)); --hair: color-mix(in srgb, var(--black) 11%, transparent); }
 .pl .od-knob b { font-size: 1.75rem; font-weight: 880; }
 .pl .od-knob b[data-long] { font-size: 1.3125rem; }
@@ -56,8 +56,8 @@
 .pl-each { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
 .pl-amount, .pl-long { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .pl-amount { padding: 6px; border-radius: 26px; background: var(--field); }
-:is(.pl-amount, .pl-long) > button { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 20px; background: var(--black); color: var(--white); transition: transform 320ms var(--ease-spring); }
-.pl-long > button { width: 64px; height: 64px; border-radius: 24px; }
+:is(.pl-amount, .pl-long) > button { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 20px; background: var(--on); color: var(--off); transition: transform 320ms var(--ease-spring); }
+.pl-long > button { width: min(64px, 15.5vw); height: min(64px, 15.5vw); border-radius: 22px; }
 :is(.pl-amount, .pl-long) > button:active { transform: scale(.88); transition-duration: 90ms; }
 :is(.pl-amount, .pl-long) > button[aria-disabled] { opacity: .35; }
 .pl-amount > span { flex: 1; min-width: 0; text-align: center; }
@@ -90,7 +90,7 @@
 .pl-bar > i:only-child { border-radius: 22px; }
 .pl-bar > i[data-left] { box-shadow: none; animation-delay: 0ms; background: repeating-linear-gradient(115deg, color-mix(in srgb, var(--white) 62%, transparent) 0 5px, transparent 5px 11px); }
 .pl-purse[data-busy] .pl-bar { opacity: .6; }
-.pl-purse[data-over] .pl-rest { display: inline-block; padding: 4px 12px; margin-left: -4px; border-radius: 12px; background: var(--black); color: var(--white); animation: pl-hop 360ms var(--ease-spring); }
+.pl-purse[data-over] .pl-rest { display: inline-block; padding: 4px 12px; margin-left: -4px; border-radius: 12px; background: var(--on); color: var(--off); animation: pl-hop 360ms var(--ease-spring); }
 .pl-purse[data-over] .pl-bar { transform: rotate(-1.2deg); }
 
 /* ── days ── */
@@ -98,7 +98,7 @@
 .pl-days::-webkit-scrollbar { display: none; }
 .pl-days > button { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 66px; min-height: 78px; padding: 6px 8px; border-radius: 22px; background: var(--full); color: var(--onfull); line-height: 1.1; transition: transform 320ms var(--ease-spring), background-color var(--fade) linear, color var(--fade) linear; }
 .pl-days > button:active { transform: scale(.93); transition-duration: 90ms; }
-.pl-days > [aria-selected=true] { background: var(--black); color: var(--white); transform: scale(1.05); }
+.pl-days > [aria-selected=true] { background: var(--on); color: var(--off); transform: scale(1.05); }
 .pl-days small { font-size: var(--t-note); font-weight: 720; white-space: nowrap; }
 .pl-days b { font-size: 1.5rem; font-weight: 900; letter-spacing: -.03em; }
 .pl-days > .pl-days-more { min-width: 56px; background: var(--field); color: inherit; }
@@ -106,6 +106,9 @@
 .pl-blank h2 { font-family: var(--font-head); font-size: var(--t-title); font-weight: 900; letter-spacing: -.035em; }
 
 /* ── the pile of stops ── */
+/* What fingers can do here stands above the pile until they have done it once; the first stop shows it. */
+.pl-how { margin-bottom: -4px; font-size: var(--t-small); font-weight: 720; line-height: 1.35; text-wrap: balance; }
+.plan-stop[data-shows] { z-index: 1; animation: pl-show 1100ms var(--ease-spring) 1400ms; }
 .plan { position: relative; flex: none; -webkit-touch-callout: none; }
 .plan-stop { position: relative; display: flex; touch-action: pan-y; }
 .plan-card { position: relative; flex: 1; min-width: 0; display: flex; align-items: stretch; padding: 14px 122px 14px 18px; border-radius: 30px; background: var(--full); color: var(--onfull); text-align: left; touch-action: pan-y; transition: transform 350ms var(--ease-spring); animation: pl-land 520ms var(--ease-spring) calc(120ms + var(--turn) * 110ms) backwards; }
@@ -128,6 +131,8 @@
 .plan-edge { touch-action: pan-y; }
 .plan-grip { position: absolute; left: 66%; top: 50%; width: 64px; height: 44px; margin: -22px 0 0 -32px; display: grid; place-items: center; cursor: ns-resize; touch-action: pan-y; -webkit-touch-callout: none; user-select: none; }
 .plan-grip > i { width: 46px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 62%, transparent); transition: transform 200ms var(--ease-spring); }
+.plan-grip > small { position: absolute; top: 50%; left: 62px; translate: 0 -50%; font-size: var(--t-small); font-weight: 720; white-space: nowrap; }
+.plan-edge[data-last] > .plan-grip { left: 46%; }
 .plan-grip[data-held] > i { transform: scale(1.4, 1.5); background: var(--ink); }
 .plan-sample { flex: none; margin-left: 3px; padding: 2px 8px; border-radius: 8px; background: var(--white); color: var(--black); font-style: normal; font-size: var(--t-note); font-weight: 720; }
 .plan[data-carry] .plan-edge, .plan[data-carry] .plan-free { opacity: 0; }
@@ -154,7 +159,7 @@
 .pl-now-way { display: flex; align-items: center; gap: 7px; font-size: var(--t-row); font-weight: 700; }
 .pl-now-road { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .pl-now-road > li { display: grid; place-items: center; min-width: 56px; height: 38px; padding: 0 9px; border-radius: 14px; background: var(--full); color: var(--onfull); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--white) 55%, transparent); font-size: var(--t-small); font-weight: 820; font-variant-numeric: tabular-nums; transition: opacity var(--fade) linear, transform 320ms var(--ease-spring); }
-.pl-now-road > [aria-current] { background: var(--black); color: var(--white); box-shadow: none; transform: scale(1.1); }
+.pl-now-road > [aria-current] { background: var(--on); color: var(--off); box-shadow: none; transform: scale(1.1); }
 .pl-now-road > [data-gone] { opacity: .45; text-decoration: line-through; }
 
 /* ── saved ── */
@@ -174,8 +179,9 @@
 @keyframes pl-hop { from { transform: translateY(5px) scale(.9); opacity: 0; } }
 @keyframes pl-come { from { opacity: 0; transform: translateY(18px) scale(.94); } }
 @keyframes pl-land { from { opacity: 0; transform: translateY(-64px) scale(.9) rotate(-2.5deg); } }
+@keyframes pl-show { 35%, 65% { translate: 0 16px; scale: 1.03; } }
 @keyframes pl-fill { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) {
-  .pl-say mark, .pl-tabs b, .pl-stage > *, .pl-amount b, .pl-bar > i, .plan-card, .pl-one-head, .pl-now, .pl-row, .pl-purse[data-over] .pl-rest { animation: none; }
+  .plan-stop[data-shows], .pl-say mark, .pl-tabs b, .pl-stage > *, .pl-amount b, .pl-bar > i, .plan-card, .pl-one-head, .pl-now, .pl-row, .pl-purse[data-over] .pl-rest { animation: none; }
   .pl-tabs > button, .pl-tier > span, .plan-card, .plan-thing, .plan-free, .pl-row, .pl-days > button, .pl-now-road > li { transition-duration: 1ms; }
 }

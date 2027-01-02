@@ -77,6 +77,8 @@ body { font-weight: 560; }
 .k-screen[data-ground=white] { --f: var(--surf); --paper: var(--surf); background: var(--surf); }
 .k-screen[data-ground=glow] { --field: var(--l, color-mix(in srgb, var(--full) 27%, transparent)) var(--d, color-mix(in srgb, var(--ink) 14%, transparent)); --f: var(--glow); --paper: var(--glow); --sub: color-mix(in srgb, var(--ink) 80%, var(--glow)); background: var(--glow); }
 .k-screen[data-ground=full] { --f: var(--full); --i: var(--onfull); --paper: var(--full); --ink: var(--onfull); --sub: color-mix(in srgb, var(--onfull) 84%, var(--full)); --field: color-mix(in srgb, var(--onfull) 13%, transparent); background: var(--full); color: var(--onfull); }
+/* By night a large field is the dark shade of its colour, the one the sections of the town have: the bright one stays for buttons and pictures. */
+[data-theme=dark] .k-screen[data-dusk] { --f: var(--glow); --i: var(--ink); --paper: var(--glow); --ink: inherit; --sub: inherit; --field: color-mix(in srgb, var(--ink) 14%, transparent); background: var(--glow); color: var(--ink); }
 .k-screen[data-ground=white] .k-main > .k-block:is([data-tone=card], [data-tone=block], [data-tone=no]) > .k-skin,
 .k-screen[data-ground=white] .k-main > .k-list { background: color-mix(in srgb, var(--ink) 7%, var(--surf)); --of: color-mix(in srgb, var(--ink) 7%, var(--surf)); }
 .k-view { --of: var(--f); --oi: var(--i); position: relative; flex: 1 1 0px; min-height: 0; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: calc(var(--safe-top, 0px) + 6px) var(--edge) calc(max(16px, var(--safe-bottom, 0px)) + var(--kb, 0px)); }

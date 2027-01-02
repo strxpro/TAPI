@@ -66,7 +66,7 @@ export default function Draft({ params: { request, stops, name, shorts }, entryK
   return (
     <div className="pl" {...barwa(PLAN_HUE)}>
       <Screen
-        ground="full" scroll scrollRef={scroller} onClose={() => router.back()} left={<Chip icon="edit" onPress={change}>{t('change')}</Chip>}
+        ground="dusk" scroll scrollRef={scroller} onClose={() => router.back()} left={<Chip icon="edit" onPress={change}>{t('change')}</Chip>}
         footer={bench.refs.length ? (
           <>
             <Refusal error={save.error ?? again.error} />

@@ -40,7 +40,7 @@ export function Going({ planId, bench, zone, entryKey, onEnd }: { planId: string
   };
   const shown = current ?? next;
   if (!shown || day === null) {
-    return <div className="pl" {...barwa(PLAN_HUE)}><Screen ground="full" onClose={onEnd} left=" "><Empty title={t('allDone')} next={{ name: t('backToPlan'), onPress: onEnd }} /></Screen></div>;
+    return <div className="pl" {...barwa(PLAN_HUE)}><Screen ground="dusk" onClose={onEnd} left=" "><Empty title={t('allDone')} next={{ name: t('backToPlan'), onPress: onEnd }} /></Screen></div>;
   }
   const { place } = shown.stop;
   const all = bench.slots.filter((slot) => slot.day === day);
@@ -58,7 +58,7 @@ export function Going({ planId, bench, zone, entryKey, onEnd }: { planId: string
   return (
     <div className="pl" {...hueOf(place)}>
       <Screen
-        ground="full" scroll scrollRef={page} onClose={onEnd} left={<Chip onPress={() => { feel('rozped'); mark(shown.key); }}>{t('skip')}</Chip>}
+        ground="dusk" scroll scrollRef={page} onClose={onEnd} left={<Chip onPress={() => { feel('rozped'); mark(shown.key); }}>{t('skip')}</Chip>}
         footer={(
           <div className="pl-two">
             <Button look="quiet" icon="route" onPress={() => sheets.open('way', { lat: place.lat, lng: place.lng, name: f.pick(place.name), distanceM: null })}>{t('go')}</Button>

@@ -64,6 +64,7 @@ export function Board({ bench, board, scroller, editable, times }: { bench: Benc
   const last = slots.at(-1);
   return (
     <>
+      {editable && !known && slots.length > 1 ? <p className="pl-how">{t('how')}</p> : null}
       <div ref={box} className="plan" onPointerDown={hands} onContextMenu={(event) => event.preventDefault()}>
         {slots.flatMap((slot, i) => {
           const { place, costGrosze } = slot.stop;
@@ -72,7 +73,7 @@ export function Board({ bench, board, scroller, editable, times }: { bench: Benc
           const long = slot.to - slot.from;
           const next = slots[i + 1];
           return [
-            <div key={slot.key} className="plan-stop" data-stop={slot.key} data-warning={warning} {...hueOf(place)} style={{ '--turn': Math.min(i, 6), minHeight: Math.round(LOW + Math.min(long, 240) * PX_PER_MIN) } as CSSProperties}>
+            <div key={slot.key} className="plan-stop" data-stop={slot.key} data-shows={(editable && !known && i === 0 && slots.length > 1) || undefined} data-warning={warning} {...hueOf(place)} style={{ '--turn': Math.min(i, 6), minHeight: Math.round(LOW + Math.min(long, 240) * PX_PER_MIN) } as CSSProperties}>
               <button
                 type="button" className="plan-card" data-press=""
                 aria-label={`${t('stop', { n: i + 1, name, from: clockOf(slot.from), to: clockOf(slot.to) })}${warning ? `, ${t(warning)}` : place.holiday ? `, ${t('dayOff')}` : ''}${place.sample ? `, ${t('sample')}` : ''}`}
@@ -97,7 +98,6 @@ export function Board({ bench, board, scroller, editable, times }: { bench: Benc
         })}
       </div>
       {editable ? <button type="button" className="plan-free" data-add="" data-press="" onClick={more}><b>{last ? clockOf(last.to) : ''}</b><span>{t('whatHere')}</span><Icon name="plus" size={22} weight={2.8} /></button> : null}
-      {editable && !known && slots.length > 1 ? <p className="pl-fine">{t('how')}</p> : null}
     </>
   );
 }
@@ -206,7 +206,7 @@ function Edge({ slot, next, name, editable, onStay, onUndo }: { slot: Slot; next
   const metres = next?.stop.fromPreviousM ?? null;
   const walk = next && metres !== null ? [next.walk > 0 ? f.duration(next.walk) : '', f.distance(metres)].filter(Boolean).join(', ') : '';
   return (
-    <div className="plan-edge">
+    <div className="plan-edge" data-last={!next || undefined}>
       <span>{walk ? <><Icon name={next?.stop.by === 'ride' ? 'car' : 'walk'} size={16} weight={2.3} />{t('about', { what: walk })}</> : next ? null : t('dayEnd', { time: clockOf(slot.to) })}</span>
       {editable ? (
         <div
@@ -219,7 +219,7 @@ function Edge({ slot, next, name, editable, onStay, onUndo }: { slot: Slot; next
             feel('przeskok');
             onStay(long + by);
           }}
-        ><i aria-hidden="true" /></div>
+        ><i aria-hidden="true" />{next ? null : <small aria-hidden="true">{t('longer')}</small>}</div>
       ) : null}
     </div>
   );

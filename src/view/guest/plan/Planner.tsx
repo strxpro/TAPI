@@ -27,6 +27,7 @@ import './plan.css';
 
 const STAGES = ['money', 'who', 'when', 'long', 'mood'] as const;
 type Stage = (typeof STAGES)[number];
+const LOW = 700;
 const ICON: Record<Stage, IconName> = { money: 'coin', who: 'people', when: 'calendar', long: 'clock', mood: 'sparks' };
 const VIEW: Record<Stage, (props: StageProps) => React.JSX.Element> = { money: MoneyStage, who: WhoStage, when: WhenStage, long: LongStage, mood: MoodStage };
 
@@ -47,7 +48,8 @@ export default function Planner({ entryKey }: ScreenProps<'guest.planner'>) {
     const said = wish || before?.text || '';
     return { text: said, asked: heard(understand(said, today), understand(before?.text ?? '', today), start.date < today ? { ...start, date: today } : start, today, currency) };
   });
-  const [stage, setStage] = useState<Stage>('money');
+  // A low phone begins with the question and the five words: the button would lie on whatever stood open.
+  const [stage, setStage] = useState<Stage | null>(innerHeight < LOW ? null : 'money');
   /** The town where nothing came back: another one is a new question. */
   const [empty, setEmpty] = useState<string | null>(null);
   const nothing = empty === town.id;
@@ -113,11 +115,11 @@ export default function Planner({ entryKey }: ScreenProps<'guest.planner'>) {
     setStage(id);
     requestAnimationFrame(() => tabs.current?.scrollIntoView({ block: floor.current && view.current && floor.current.getBoundingClientRect().bottom > view.current.getBoundingClientRect().bottom ? 'start' : 'nearest', behavior: calm() ? 'auto' : 'smooth' }));
   };
-  const View = VIEW[stage];
+  const View = stage && VIEW[stage];
   return (
     <div className="pl" {...barwa(PLAN_HUE)}>
       <Screen
-        ground="full" scroll scrollRef={view} onClose={() => router.back()}
+        ground="dusk" scroll scrollRef={view} onClose={() => router.back()}
         left={<Chip icon="bookmark" onPress={() => router.push('guest.plans')}>{t('plansTitle')}</Chip>}
         footer={nothing ? undefined : <><Refusal error={ask.error} /><span data-build=""><Button icon="spark" busy={ask.busy} onPress={(press) => void build(press)}>{t('make')}</Button></span></>}
       >
@@ -136,9 +138,11 @@ export default function Planner({ entryKey }: ScreenProps<'guest.planner'>) {
                 </button>
               ))}
             </div>
-            <div key={stage} ref={floor} className="pl-stage" data-stage={stage} role="tabpanel" aria-label={t(`tab_${stage}`)}>
-              <View asked={asked} set={set} currency={currency} today={today} minute={minute} hours={hours} mine={mine} />
-            </div>
+            {View ? (
+              <div key={stage} ref={floor} className="pl-stage" data-stage={stage} role="tabpanel" aria-label={t(`tab_${stage}`)}>
+                <View asked={asked} set={set} currency={currency} today={today} minute={minute} hours={hours} mine={mine} />
+              </div>
+            ) : null}
           </>
         )}
       </Screen>
