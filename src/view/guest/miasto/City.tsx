@@ -80,7 +80,7 @@ function OfTown({ town, entryKey, active }: ScreenProps<'guest.city'> & { town: 
   return (
     <div className="od">
       <Screen scroll scrollRef={box} className="od-screen">
-        <Pietra onHue={setHue}>
+        <Pietra onHue={setHue} veil={venue ?? true}>
           <Pietro hue={FIRST} full={false}>
             {venues.status === 'loading' || !room ? <Bones /> : venues.status === 'error' ? (
               venues.error.code === 'offline' ? <Offline onAgain={venues.refetch} /> : <Problem onAgain={venues.refetch}>{problem?.body}</Problem>
@@ -92,50 +92,11 @@ function OfTown({ town, entryKey, active }: ScreenProps<'guest.city'> & { town: 
         </Pietra>
       </Screen>
       <i ref={probe} className="od-probe" aria-hidden="true" />
-      <Veil box={box} venue={venue} />
       <TownPill note={note} />
       {full && active ? <Later><Ahead /></Later> : null}
       <NewYear ready={full && active && room !== null} low={room?.low ?? 0} />
     </div>
   );
-}
-
-/** A strip of the light of the floor one is on, under the town, the search and the face: it repeats the sheets of `Pietra`. */
-function Veil({ box, venue }: { box: RefObject<HTMLElement | null>; venue: VenueCard | null }) {
-  const veil = useRef<HTMLDivElement>(null);
-  const dye = useRef(venue);
-  dye.current = venue;
-  useEffect(() => {
-    const [view, own, sky] = [box.current, veil.current, box.current?.querySelector('.pietra-sky')];
-    if (!view || !own || !sky) return;
-    const copy = () => {
-      if (own.childElementCount !== sky.childElementCount) own.replaceChildren(...Array.from(sky.children, (sheet) => sheet.cloneNode(false)));
-      const first = own.firstElementChild;
-      if (first instanceof HTMLElement && dye.current) paint(first, dye.current);
-      Array.from(sky.children, (sheet, i) => {
-        const [from, to] = [sheet, own.children[i]];
-        if (from instanceof HTMLElement && to instanceof HTMLElement) {
-          to.style.transform = from.style.transform;
-          to.style.visibility = from.style.visibility;
-        }
-      });
-    };
-    const scrolled = () => own.toggleAttribute('data-on', view.scrollTop > 6);
-    const watch = new MutationObserver(copy);
-    watch.observe(sky, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
-    view.addEventListener('scroll', scrolled, { passive: true });
-    copy();
-    scrolled();
-    return () => {
-      watch.disconnect();
-      view.removeEventListener('scroll', scrolled);
-    };
-  }, [box]);
-  useEffect(() => {
-    const first = veil.current?.firstElementChild;
-    if (first instanceof HTMLElement && venue) paint(first, venue);
-  }, [venue]);
-  return <div ref={veil} className="od-veil" aria-hidden="true" />;
 }
 
 /** Nothing below the first screen is built before that has been painted. */

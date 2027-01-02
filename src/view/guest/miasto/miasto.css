@@ -122,10 +122,6 @@
 .od-unfold:active { transform: scale(.92); }
 
 /* What scrolls goes softly under the town, the search and the face. */
-.od-veil { position: absolute; z-index: 2; left: 0; right: 0; top: 0; height: calc(var(--safe-top, 0px) + 88px); pointer-events: none; opacity: 0; transition: opacity var(--fade) linear; -webkit-mask-image: linear-gradient(#000 calc(100% - 34px), transparent); mask-image: linear-gradient(#000 calc(100% - 34px), transparent); }
-.od-veil[data-on] { opacity: 1; }
-.od-veil > i { position: absolute; left: 0; right: 0; top: 0; height: calc(100% + 34px); border-radius: 34px 34px 0 0; background: var(--full); }
-[data-theme=dark] .od-veil > i { background: var(--glow); }
 
 .od-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

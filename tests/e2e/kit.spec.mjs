@@ -426,9 +426,13 @@ test('wizytówki: odwrót, rzut, strzałki i karta z tyłu stosu', scene('adresy
 });
 
 test('piętra: kolor następnego piętra wjeżdża kartką i nigdy nie miesza się z poprzednim', scene('pietra'), async (h) => {
-  const seen = () => h.page.locator('.pietra-sky > i').evaluateAll((all) => all.map((el) => ({
-    on: getComputedStyle(el).visibility !== 'hidden', whole: getComputedStyle(el).opacity === '1', y: new DOMMatrix(getComputedStyle(el).transform).m42,
-  })));
+  // Each sheet sticks by itself. It is seen when its edge is on the screen and the next one has not covered it yet.
+  const seen = () => h.page.locator('.pietra-sky i').evaluateAll((all) => {
+    const view = document.querySelector('.k-view');
+    const { top } = view.getBoundingClientRect();
+    const edges = all.map((el) => Math.round(el.getBoundingClientRect().top - top));
+    return all.map((el, i) => ({ on: edges[i] < view.clientHeight && !(edges[i + 1] <= -34), whole: getComputedStyle(el).opacity === '1', y: edges[i] }));
+  });
   const view = h.page.locator('.k-view');
   // The next sheet waits with its corners right under the edge of the screen.
   const high = await view.evaluate((el) => el.clientHeight);

@@ -5,11 +5,11 @@ import { watchSize } from './okno/watch';
 
 interface Light {
   node: HTMLElement;
-  sheet: HTMLElement;
+  /** As long as the floor; its sheet sticks to the top of the screen on the way. */
+  way: HTMLElement;
   hue: Barwa | null;
+  edge: Edge | undefined;
   top: number;
-  /** Where its edge stands on the screen, in pixels. */
-  seen: number;
 }
 /** How the sheet is cut at the top. By itself: a card with round corners. */
 export type Edge = 'wave' | 'ticket' | 'arc' | 'torn' | 'steps' | 'tilt';
@@ -22,40 +22,50 @@ export interface PietraProps {
   children: ReactNode;
   /** The hue the reader is on now: for the field of the menu (`useLight` of the shell). `null` over a floor without its own light. */
   onHue?(hue: Barwa | null): void;
-  /** The element that scrolls. By itself the nearest `Screen`. */
+  /**
+   * What stands over the scroll at the top (a town, the search) keeps a strip of the colour under itself, so letters do not run
+   * through letters. A hue: that of the first floor, when its own sheet lies under something.
+   */
+  veil?: Barwa | true;
   className?: string;
 }
 
-/** The round corners of a sheet, as in `.pietra-sky > i`: a sheet that has arrived stands this much higher, so they are not seen. */
+/** The round corners of a sheet, as in `.pietra-sky i`: a sheet that has arrived stands this much higher, so they are not seen. */
 const CORNER = 34;
 /** Whose colour the menu takes: that of the floor which holds the lower part of the screen, where the menu stands. */
 const HOLDS = 0.66;
 
 /**
  * Put it inside a `Screen scroll`; its children are `<Pietro hue={…}>`. The sheets only move, so two colours are never mixed:
- * lime over sky would be mint, orange over sky a grey, wherever the finger stops.
+ * lime over sky would be mint, orange over sky a grey, wherever the finger stops. Each sheet sticks by itself (`position: sticky`):
+ * the phone moves it together with the page, and no script runs while a finger scrolls.
  */
-export function Pietra({ children, onHue, className }: PietraProps) {
+export function Pietra({ children, onHue, veil, className }: PietraProps) {
   const root = useRef<HTMLDivElement>(null);
   const sky = useRef<HTMLDivElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
   const floors = useRef<Light[]>([]);
   const tell = useRef(onHue);
   tell.current = onHue;
+  const first = veil === undefined || veil === true ? null : veil;
+  const firstKey = first === null ? '' : JSON.stringify(barwa(first));
+  const own = useRef(first);
+  own.current = first;
   const again = useRef<() => void>(() => {});
   const [way] = useState<Way>(() => ({
     add(node, hue, edge) {
-      const sheet = document.createElement('i');
+      const way = document.createElement('b');
+      const sheet = way.appendChild(document.createElement('i'));
       if (edge) sheet.dataset.edge = edge;
-      if (hue !== null) for (const [name, value] of Object.entries(barwa(hue))) sheet.setAttribute(name, String(value));
-      else sheet.dataset.bare = '';
-      const one: Light = { node, sheet, hue, top: 1e6, seen: NaN };
+      dye(sheet, hue);
+      const one: Light = { node, way, hue, edge, top: 1e6 };
       floors.current.push(one);
       floors.current.sort((a, b) => (a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-      sky.current?.replaceChildren(...floors.current.map((floor) => floor.sheet));
+      sky.current?.replaceChildren(...floors.current.map((floor) => floor.way));
       again.current();
       return () => {
         floors.current = floors.current.filter((other) => other !== one);
-        sheet.remove();
+        way.remove();
         again.current();
       };
     },
@@ -63,33 +73,59 @@ export function Pietra({ children, onHue, className }: PietraProps) {
   useLayoutEffect(() => {
     const el = root.current;
     const view = el?.closest<HTMLElement>('.k-view');
-    if (!el || !view || !sky.current) return;
-    sky.current.replaceChildren(...floors.current.map((floor) => floor.sheet));
+    const under = sky.current;
+    if (!el || !view || !under) return;
+    under.replaceChildren(...floors.current.map((floor) => floor.way));
     let hue: Barwa | null | undefined;
     let high = view.clientHeight;
+    let tall = 0;
+    let shown = '';
+    const shade = (y: number) => {
+      const [over, below] = (strip.current?.children ?? []) as unknown as [HTMLElement?, HTMLElement?];
+      if (!over || !below) return;
+      const all = floors.current;
+      const at = Math.max(0, all.findLastIndex(({ top }, i) => i > 0 && top <= y));
+      const next = all[at + 1];
+      const cut = next && next.top - y < tall ? Math.round(next.top - y) : null;
+      const now = `${at} ${cut} ${y > 6}`;
+      if (now === shown) return;
+      shown = now;
+      strip.current!.toggleAttribute('data-on', y > 6);
+      dye(over, at || own.current === null ? (all[at]?.hue ?? null) : own.current);
+      over.style.clipPath = cut === null ? '' : `inset(0 0 ${Math.max(0, tall - cut - CORNER)}px)`;
+      below.hidden = cut === null;
+      if (cut === null || !next) return;
+      dye(below, next.hue);
+      if (next.edge) below.dataset.edge = next.edge;
+      else delete below.dataset.edge;
+      Object.assign(below.style, { transform: `translateY(${cut}px)`, height: `${tall - cut}px` });
+    };
     const shine = () => {
       const y = view.scrollTop;
-      const all = floors.current;
-      const at = all.map(({ top }, i) => (i ? Math.max(-CORNER, Math.round(top - y)) : -CORNER));
-      all.forEach((floor, i) => {
-        // Under the screen still, or under the next sheet already.
-        const out = at[i]! >= high + CORNER || (at[i + 1] ?? 0) <= -CORNER;
-        const seen = out ? 1e6 : at[i]!;
-        if (seen === floor.seen) return;
-        floor.seen = seen;
-        floor.sheet.style.visibility = out ? 'hidden' : 'visible';
-        if (!out) floor.sheet.style.transform = `translateY(${seen}px)`;
-      });
-      const now = all.findLast(({ top }) => y + high * HOLDS > top)?.hue ?? null;
+      shade(y);
+      const now = floors.current.findLast(({ top }) => y + high * HOLDS > top)?.hue ?? null;
       if (now !== hue) tell.current?.((hue = now));
     };
     const lay = () => {
       high = view.clientHeight;
+      const { top, bottom } = el.getBoundingClientRect();
       const zero = view.getBoundingClientRect().top - view.scrollTop;
-      for (const floor of floors.current) {
-        floor.top = floor.node.getBoundingClientRect().top - zero;
-        floor.seen = NaN;
-      }
+      tall = (strip.current?.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0;
+      const all = floors.current;
+      for (const floor of all) floor.top = floor.node.getBoundingClientRect().top - zero;
+      const { paddingTop, paddingBottom } = getComputedStyle(view);
+      // A browser measures what sticks from the inside of the padding.
+      under.style.setProperty('--pad', paddingTop);
+      const end = Math.max(high, bottom - zero + parseFloat(paddingBottom));
+      // Only as much as the page has: a sheet sticking out below would make it longer.
+      under.style.height = `${end}px`;
+      all.forEach((floor, i) => {
+        const from = i ? floor.top : Math.min(0, top - zero) - CORNER;
+        const next = all[i + 1]?.top;
+        // It stays until the next one has covered the whole screen, its corners too.
+        Object.assign(floor.way.style, { top: `${from}px`, height: `${(next ?? end) + high + 2 * CORNER - from}px` });
+      });
+      shown = '';
       shine();
     };
     again.current = lay;
@@ -102,12 +138,19 @@ export function Pietra({ children, onHue, className }: PietraProps) {
       again.current = () => {};
     };
   }, []);
+  const veiled = veil !== undefined;
+  useEffect(() => again.current(), [firstKey, veiled]);
   return (
     <WayContext value={way}>
       <div ref={sky} className="pietra-sky" aria-hidden="true" />
+      {veiled ? <div ref={strip} className="pietra-veil" aria-hidden="true"><i /><i hidden /></div> : null}
       <div ref={root} className={`pietra ${className ?? ''}`}>{children}</div>
     </WayContext>
   );
+}
+function dye(sheet: HTMLElement, hue: Barwa | null): void {
+  if (hue !== null) for (const [name, value] of Object.entries(barwa(hue))) sheet.setAttribute(name, String(value));
+  sheet.toggleAttribute('data-bare', hue === null);
 }
 
 export interface PietroProps {
