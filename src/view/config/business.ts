@@ -1356,17 +1356,17 @@ export const NOTIFICATIONS: Record<
   },
   biz_weekly_report: {
     topic: 'biz.weeklyReport', push: true, to: 'biz_results',
-    title: { pl: 'Tydzień: stuknięcia {taps}, kupony {coupons}', en: 'This week: taps {taps}, coupons {coupons}', it: 'Settimana: tocchi {taps}, coupon {coupons}' },
+    title: { pl: 'Tydzień: wizyty {taps}, kupony {coupons}', en: 'This week: visits {taps}, coupons {coupons}', it: 'Settimana: visite {taps}, coupon {coupons}' },
     body: { pl: '{venue}. Nowi goście: {newGuests}', en: '{venue}. New guests: {newGuests}', it: '{venue}. Nuovi ospiti: {newGuests}' },
   },
   biz_month_report: {
     topic: 'biz.weeklyReport', push: true, to: 'biz_results',
     title: { pl: 'Raport miesiąca jest gotowy', en: 'Your monthly report is ready', it: 'Il report del mese è pronto' },
-    body: { pl: '{venue}. Stuknięcia: {taps}, kupony: {coupons}, nowi goście: {newGuests}', en: '{venue}. Taps: {taps}, coupons: {coupons}, new guests: {newGuests}', it: '{venue}. Tocchi: {taps}, coupon: {coupons}, nuovi ospiti: {newGuests}' },
+    body: { pl: '{venue}. Wizyty: {taps}, kupony: {coupons}, nowi goście: {newGuests}', en: '{venue}. Visits: {taps}, coupons: {coupons}, new guests: {newGuests}', it: '{venue}. Visite: {taps}, coupon: {coupons}, nuovi ospiti: {newGuests}' },
   },
   biz_taps: {
     topic: 'biz.taps', push: true, to: 'biz_today',
-    title: { pl: 'Nowe stuknięcia: {taps}', en: 'New taps: {taps}', it: 'Nuovi tocchi: {taps}' },
+    title: { pl: 'Nowe wizyty: {taps}', en: 'New visits: {taps}', it: 'Nuove visite: {taps}' },
     body: { pl: '{venue}. Pierwszy raz: {newGuests}. Wzięte kupony: {coupons}.', en: '{venue}. First time here: {newGuests}. Coupons taken: {coupons}.', it: '{venue}. Prima volta: {newGuests}. Coupon presi: {coupons}.' },
   },
   admin_queue_new: {
