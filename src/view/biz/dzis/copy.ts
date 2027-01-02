@@ -6,7 +6,7 @@ export const copy = defineCopy({
     title: 'Dzisiaj u ciebie',
     tab: 'Dziś', redeemShort: 'Wydaj nagrodę', addStory: 'Dodaj relację', eyes: 'Zobacz lokal oczami gościa', code: 'Twój kod i stojaki', codeWord: 'Kod QR', hours: 'Godzina po godzinie', best: 'Najlepszy: {day}', points: 'Punkty dla gości', hide: 'Schowaj',
     trialLeft: { one: 'Został {count} dzień próby {plan}', few: 'Zostały {count} dni próby {plan}', many: 'Zostało {count} dni próby {plan}' }, trialText: 'Potem wracasz na BASE. Nic nie pobieramy sami.', tryPro: '30 dni PRO za 0 zł', tryProText: 'Rezerwacje, relacje i dziesięć kuponów naraz. Bez karty, samo się nie przedłuży.', tryProGo: 'Zobacz pakiety',
-    letters: { one: '{count} wiadomość czeka na odpowiedź', few: '{count} wiadomości czekają na odpowiedź', many: '{count} wiadomości czeka na odpowiedź' }, lettersText: 'Goście piszą prosto do ciebie.',
+    letters: { one: '{count} wiadomość czeka na odpowiedź', few: '{count} wiadomości czekają na odpowiedź', many: '{count} wiadomości czeka na odpowiedź' }, lettersText: 'Goście piszą prosto do Ciebie.',
     tour: 'Poznaj swój panel', tourText: 'Pięć dymków i wiesz, gdzie co jest.', tourGo: 'Pokaż', tourNext: 'Dalej', tourSkip: 'Pomiń', tourDone: 'Jasne, zaczynam', tourAgain: 'Pokaż oprowadzenie jeszcze raz', helpTitle: 'Jak to działa',
     // the big card
     redeem: 'Odbierz nagrodę gościa', redeemText: 'Skan kuponu albo kod. Dwa dotknięcia, bez papierologii.',

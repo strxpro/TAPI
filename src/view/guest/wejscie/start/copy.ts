@@ -9,7 +9,7 @@ export const play = defineCopy({
     tapSay: 'Zbieraj punkty\nprzy kasie', tapDo: 'Zbliż telefon do znaczka TAPI przy kasie', points: 'punktów za pierwszą wizytę',
     voteSay: 'Wybierzcie razem,\ngdzie dziś', voteDo: 'Twój głos', left: 'Głos na kawę', right: 'Głos na tort', votes: '{n} z {of}',
     hi: 'Siemka', hiFirst: 'Lokale, punkty i znajomi w Twoim mieście.', hiBack: 'Miło, że jesteś.', hiPin: 'Pinezka TAPI',
-    start: 'Zaczynajmy', have: 'Mam już konto', biz: 'Prowadzę lokal', city: 'Od razu do miasta',
+    start: 'Zaczynajmy', have: 'Mam już konto', biz: 'Mam lokal', city: 'Od razu do miasta',
   },
   en: {
     tapScan: 'Scan the code at the counter',
@@ -18,7 +18,7 @@ export const play = defineCopy({
     tapSay: 'Collect points\nat the till', tapDo: 'Hold your phone to the TAPI sign at the counter', points: 'points for a first visit',
     voteSay: 'Pick the place\nwith friends', voteDo: 'Your vote', left: 'Vote for coffee', right: 'Vote for cake', votes: '{n} of {of}',
     hi: 'Hiya', hiFirst: 'Venues, points and friends in your town.', hiBack: 'Good to see you.', hiPin: 'The TAPI pin',
-    start: 'Let’s go', have: 'I have an account', biz: 'I run a venue', city: 'Straight to the city',
+    start: 'Let’s go', have: 'I have an account', biz: 'I have a venue', city: 'Straight to the city',
   },
   it: {
     tapScan: 'Inquadra il codice alla cassa',
@@ -27,7 +27,7 @@ export const play = defineCopy({
     tapSay: 'Raccogli punti\nalla cassa', tapDo: 'Avvicina il telefono al segno TAPI alla cassa', points: 'punti per la prima visita',
     voteSay: 'Scegliete insieme\ndove andare', voteDo: 'Il tuo voto', left: 'Voto per il caffè', right: 'Voto per la torta', votes: '{n} su {of}',
     hi: 'Ciao', hiFirst: 'Locali, punti e amici nella tua città.', hiBack: 'Che bello rivederti.', hiPin: 'Il segnaposto di TAPI',
-    start: 'Si parte', have: 'Ho già un account', biz: 'Gestisco un locale', city: 'Subito in città',
+    start: 'Si parte', have: 'Ho già un account', biz: 'Ho un locale', city: 'Subito in città',
   },
 });
 

@@ -30,7 +30,9 @@ type Hole = 'here' | 'maps';
 const KEY = 'tapi.way.mode';
 const MINUTE = 60_000;
 /** On a short phone the town is low, and the pin in it small. */
-const PIN_SIZE = window.innerHeight < 700 ? 42 : 62;
+/** A low phone, the same as in dojazd.css. Without knowing where the guest is, a strip of the town would only push the minutes under the buttons there. */
+const LOW = 700;
+const PIN_SIZE = window.innerHeight < LOW ? 42 : 62;
 /** A thing flies into the hole so long, ms. */
 const FALL = 240;
 /** Until the app is closed: one question is enough. */
@@ -147,7 +149,7 @@ export default function Jak({ params, active, close }: SheetProps<'way'>) {
           </div>
         ) : null}
       </header>
-      {here ? (
+      {here && !(counted && innerHeight < LOW) ? (
         <div className="dj-window">
           <Land found={found} from={from} to={params} hue={TRAVEL_HUE[travel]} place={hue} straight={!legs} start={me ? <i className="dj-me" /> : <i className="dj-mid" />} pin={PIN_SIZE} goal={<Goal size={PIN_SIZE}><Face pin={pin} person={person ?? null} size={PIN_SIZE * 0.77} /></Goal>} />
         </div>

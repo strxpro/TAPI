@@ -143,6 +143,7 @@ button.wiersz:active { transform: scale(.97); }
 .stol-chair::after { content: ''; position: absolute; inset: -3px; }
 .stol-chair > svg { position: absolute; inset: 0; width: 44px; height: 46px; overflow: visible; fill: var(--field); }
 .stol-chair > svg + svg { fill: var(--stol, var(--full)); }
+.stol-zone[data-flat] > .stol-chair { pointer-events: none; }
 .stol-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
 .stol-by { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: var(--r-small); background: var(--field); transition: transform 180ms var(--ease); }
 .stol-by:active { transform: scale(.92); }

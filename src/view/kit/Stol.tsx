@@ -21,7 +21,7 @@ export interface StolProps {
   tables: readonly { id: string; picture?: Picture; kind?: VenueKind }[];
   at?: number;
   onAt?(at: number): void;
-  /** Height of the room, px. The table fits itself into it. */
+  /** Height of the room, px. The table fits itself into it; under `FLAT` the chairs are too small for a finger and only show who sits. Default: as much as the phone can spare. */
   height?: number;
   /** What is being asked for, for a screen reader: "Stolik w Mlasku". */
   label: string;
@@ -33,6 +33,12 @@ const PATH = pinPath(CHAIR);
 /** From the middle of the plate to the middle of a chair, and how high the drawing was made. */
 const RADIUS = 122;
 const HIGH = 300;
+/** A low phone has to show the days and the hours too. */
+const LOW_PHONE = 740;
+const [TALL, SMALL, FLAT] = [262, 150, 180];
+/** A small table: its chairs stay big enough to be seen as people, so they stand further from the plate. */
+const FLAT_HIGH = 330;
+const [PLATE, FLAT_CHAIR, GAP] = [92, 1.35, 4];
 /** From one table to the next, px of a finger. */
 const STEP = 262;
 
@@ -43,9 +49,10 @@ const order = (seats: number): number[] => {
 };
 
 /** A table seen from above. A chair that is filled is somebody; a touch sits a person down or lets them go. */
-export function Stol({ people, onPeople, max = 8, tables, at = 0, onAt, height = 262, label, children }: StolProps) {
+export function Stol({ people, onPeople, max = 8, tables, at = 0, onAt, height = innerHeight < LOW_PHONE ? SMALL : TALL, label, children }: StolProps) {
   const t = useT(copy);
   const seats = clamp(max, 2, 12);
+  const flat = height < FLAT;
   const zone = useRef<HTMLDivElement>(null);
   const plates = useRef<(HTMLDivElement | null)[]>([]);
   const chairs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -64,13 +71,13 @@ export function Stol({ people, onPeople, max = 8, tables, at = 0, onAt, height =
   const width = useRef(350);
   const seen = useRef('');
   const draw = useCallback(() => {
-    const k = Math.min(1.12, height / HIGH);
+    const k = flat ? height / FLAT_HIGH : Math.min(1.12, height / HIGH);
     const key = `${pos.p.toFixed(4)},${pops.current.map((pop) => pop.p.toFixed(3)).join()},${width.current},${k},${seats}`;
     if (key === seen.current) return;
     seen.current = key;
     const cx = width.current / 2;
     const cy = height / 2;
-    const r = RADIUS * k;
+    const r = flat ? (PLATE + (CHAIR * PIN * FLAT_CHAIR) / 2) * k + GAP : RADIUS * k;
     plates.current.forEach((plate, i) => {
       if (!plate) return;
       const off = i - pos.p;
@@ -84,12 +91,12 @@ export function Stol({ people, onPeople, max = 8, tables, at = 0, onAt, height =
       if (!chair || !pop) return;
       const angle = ((i + 0.5) / seats) * Math.PI * 2;
       const far = r * (1 + away * 0.12);
-      chair.style.transform = `translate(${(cx + Math.cos(angle) * far - CHAIR / 2).toFixed(2)}px, ${(cy + Math.sin(angle) * far - (CHAIR * PIN) / 2).toFixed(2)}px) rotate(${((angle * 180) / Math.PI + 90).toFixed(1)}deg) scale(${(Math.max(k, 0.9) * small * (1 - away * 0.4)).toFixed(3)})`;
+      chair.style.transform = `translate(${(cx + Math.cos(angle) * far - CHAIR / 2).toFixed(2)}px, ${(cy + Math.sin(angle) * far - (CHAIR * PIN) / 2).toFixed(2)}px) rotate(${((angle * 180) / Math.PI + 90).toFixed(1)}deg) scale(${((flat ? k * FLAT_CHAIR : Math.max(k, 0.9)) * small * (1 - away * 0.4)).toFixed(3)})`;
       chair.style.opacity = String(1 - away * 0.85);
       const person = chair.lastElementChild as SVGElement;
       person.style.transform = `translateY(${((1 - Math.min(1, pop.p)) * -34).toFixed(1)}px) scale(${Math.max(0, pop.p).toFixed(3)})`;
     });
-  }, [height, seats, pos]);
+  }, [height, flat, seats, pos]);
   useLayoutEffect(() => {
     const off = onDraw(draw);
     const offSize = zone.current
@@ -166,7 +173,7 @@ export function Stol({ people, onPeople, max = 8, tables, at = 0, onAt, height =
   };
   return (
     <div className="stol" role="group" aria-label={label}>
-      <div ref={zone} className="stol-zone" style={{ height, ...(last > 0 && drag.style) }} onPointerDown={last > 0 ? drag.onPointerDown : undefined} onKeyDown={keys}>
+      <div ref={zone} className="stol-zone" data-flat={flat || undefined} style={{ height, ...(last > 0 && drag.style) }} onPointerDown={last > 0 ? drag.onPointerDown : undefined} onKeyDown={keys}>
         {tables.map(({ id, picture, kind }, i) => (
           <div key={id} ref={(el) => void (plates.current[i] = el)} className="stol-plate">
             <i />
@@ -174,7 +181,7 @@ export function Stol({ people, onPeople, max = 8, tables, at = 0, onAt, height =
           </div>
         ))}
         {Array.from({ length: seats }, (_, i) => (
-          <button key={i} ref={(el) => void (chairs.current[i] = el)} type="button" className="stol-chair" data-press="" aria-pressed={sits.has(i)} aria-label={`${t('chair', { n: i + 1 })}, ${sits.has(i) ? t('chairTaken') : t('chairFree')}`} onClick={() => toggle(i)}>
+          <button key={i} ref={(el) => void (chairs.current[i] = el)} type="button" className="stol-chair" data-press="" {...(flat && { tabIndex: -1, 'aria-hidden': true })} aria-pressed={sits.has(i)} aria-label={`${t('chair', { n: i + 1 })}, ${sits.has(i) ? t('chairTaken') : t('chairFree')}`} onClick={() => toggle(i)}>
             <svg viewBox={`0 0 ${CHAIR} ${CHAIR * PIN}`} aria-hidden="true"><path d={PATH} /></svg>
             <svg viewBox={`0 0 ${CHAIR} ${CHAIR * PIN}`} aria-hidden="true"><path d={PATH} /></svg>
           </button>
