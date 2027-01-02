@@ -32,14 +32,21 @@ export class Speed {
   }
 }
 
-/** The click that ends a drag is not a tap. */
+/** The click that ends a drag is not a tap. A finger put down again is: its click counts, however soon it comes. */
 function swallowClick(): void {
   const stop = (event: MouseEvent) => {
     event.stopPropagation();
     event.preventDefault();
+    off();
   };
-  window.addEventListener('click', stop, { capture: true, once: true });
-  setTimeout(() => window.removeEventListener('click', stop, { capture: true }), 60);
+  const off = () => {
+    clearTimeout(timer);
+    window.removeEventListener('click', stop, { capture: true });
+    window.removeEventListener('pointerdown', off, { capture: true });
+  };
+  const timer = setTimeout(off, 60);
+  window.addEventListener('click', stop, { capture: true });
+  window.addEventListener('pointerdown', off, { capture: true });
 }
 
 /**
