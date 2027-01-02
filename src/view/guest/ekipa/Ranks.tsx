@@ -20,15 +20,15 @@ const placeIn = (rows: readonly Row[], many: number) => 1 + rows.filter((row) =>
 /** On the yellow page of the ranking the first one is not yellow. */
 const BEST_HUE = [355, 232, 37] as const;
 
-/** Where I stand this month, in one line: it grows into the whole ranking. */
+/** Where I stand this month, in one line: it grows into the whole ranking. On the first of a month nobody has points yet, and the way to the ranking stays. */
 export function RankRow() {
   const t = useT(words);
   const rows = useQuery('friends.ranking', { period: 'month' }).data?.rows ?? [];
-  if (rows.length < 2 || !rows[0]?.points) return null;
+  if (rows.length < 2) return null;
   const mine = rows.find(({ me }) => me);
   return (
     <button type="button" className="zn-rankrow" data-press="" data-morph="ranking" {...barwa(KIND.ranking)} onClick={(event) => { feel('rosnie'); router.push('guest.ranking', {}, pressOf(event, event.currentTarget, 'ranking')); }}>
-      <Icon name="crown" size={26} weight={2.2} /><b>{mine?.points ? t('youAreIn', { place: placeIn(rows, mine.points) }) : t('seeRanking')}</b><Icon name="next" size={20} weight={2.8} />
+      <Icon name="crown" size={26} weight={2.2} /><b>{mine?.points ? t('youAreIn', { place: placeIn(rows, mine.points) }) : t(rows[0]?.points ? 'seeRanking' : 'allFromZero')}</b><Icon name="next" size={20} weight={2.8} />
     </button>
   );
 }

@@ -423,6 +423,15 @@ test('G-EKIPA-04 ranking z prawdziwych punktów, można się ukryć', phone, asy
   await expect.poll(async () => (await call(h, 'session.get')).value.me.privacy.inFriendsRanking).toBe(false);
 });
 
+test('G-EKIPA-04 pierwszego dnia miesiąca nikt nie ma punktów, a droga do rankingu zostaje', { ...phone, now: '2027-01-01T20:30:00Z' }, async (h) => {
+  await signIn(h);
+  await crew(h, 'Ludzie');
+  const row = top(h).locator('.zn-rankrow');
+  await expect(row).toHaveText('W tym miesiącu wszyscy startują od zera');
+  await reach(h, row);
+  await expect.poll(() => screenName(h)).toBe('guest.ranking');
+});
+
 test('G-EKIPA W-01 brak sieci: zdanie, ponowienie i wyjście', phone, async (h) => {
   await signIn(h);
   await faults(h, { 'friends.ranking': { code: 'offline' } });
