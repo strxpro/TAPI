@@ -17,7 +17,7 @@ import { barwa } from '../../theme';
 import { useLooked, useShown } from '../nagrody/seen';
 import { Group } from '../ustawienia/parts';
 import { copy } from './copy';
-import { together, type Visit } from './ledger';
+import { together, type Visit, type Why } from './ledger';
 import { useJoined } from './mine';
 import { Outside, RoomScreen } from './parts';
 
@@ -100,7 +100,9 @@ function Entry({ entry }: { entry: Visit }) {
   const { ledger } = glossary[useLocale()];
   const f = useFormat();
   const { venue } = entry;
-  const why = entry.note || entry.reasons.map((reason, i) => (i ? ledger[reason].toLowerCase() : ledger[reason])).join(', ');
+  const t = useT(copy);
+  const word = (why: Why) => (why === 'first' ? t('historyFirst') : ledger[why]);
+  const why = entry.note || entry.reasons.map((reason, i) => (i ? word(reason).toLowerCase() : word(reason))).join(', ');
   return (
     <Wiersz start={venue ? <ZnakLokalu venue={venue} size={44} /> : <span className="me-coin" {...barwa(78)}><Icon name="coin" size={24} /></span>} end={f.points(entry.points, { sign: true })}
       sub={`${venue ? `${why}, ` : ''}${f.day(entry.at, { now: data.serverNow() })}`} {...(venue && { morph: `ledger-${entry.id}`, onPress: (press) => router.push('guest.venue', { venueId: venue.id }, press) })}>

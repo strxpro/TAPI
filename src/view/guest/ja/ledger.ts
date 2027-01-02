@@ -1,6 +1,8 @@
 import type { LedgerEntry, LedgerReason } from '../../api/contract';
 
-export type Visit = LedgerEntry & { reasons: LedgerReason[] };
+/** `first` = a whole first visit, its points and the extra ones together. `first_visit` alone is only the extra. */
+export type Why = LedgerReason | 'first';
+export type Visit = LedgerEntry & { reasons: Why[] };
 /** One touch of a stand gives points for up to three reasons. It is still one visit, so one line of the story. */
 export function together(entries: readonly LedgerEntry[]): Visit[] {
   const rows: Visit[] = [];
@@ -12,10 +14,9 @@ export function together(entries: readonly LedgerEntry[]): Visit[] {
     } else rows.push({ ...entry, reasons: [entry.reason] });
   }
   for (const row of rows) {
-    // „Pierwsza wizyta” is a visit already.
-    if (row.reasons.includes('first_visit')) row.reasons = row.reasons.filter((reason) => reason !== 'visit');
+    if (row.reasons.includes('first_visit') && row.reasons.includes('visit')) row.reasons = ['first', ...row.reasons.filter((reason) => reason !== 'visit' && reason !== 'first_visit')];
     row.reasons.sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
   }
   return rows;
 }
-const ORDER: readonly LedgerReason[] = ['first_visit', 'visit', 'streak', 'claim', 'refund', 'adjust'];
+const ORDER: readonly Why[] = ['first', 'first_visit', 'visit', 'streak', 'claim', 'refund', 'adjust'];

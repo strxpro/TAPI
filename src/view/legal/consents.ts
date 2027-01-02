@@ -53,9 +53,9 @@ export const CONSENTS: Record<ConsentId, Consent> = {
       it: 'Voglio ricevere sul telefono le offerte di TAPI e dei locali',
     },
     detail: {
-      pl: `Dobieramy je do języka, zainteresowań i lokali, w których masz stuknięcia. Najwyżej ${LIMITS.broadcastsPerWeek} w tygodniu, nigdy w nocy. Wyłączysz to w każdej chwili w ustawieniach powiadomień.`,
-      en: `We match them to your language, interests and the venues you have tapped in. At most ${LIMITS.broadcastsPerWeek} a week, never at night. You can switch this off at any time in notification settings.`,
-      it: `Le scegliamo in base a lingua, interessi e locali in cui hai fatto un tocco. Al massimo ${LIMITS.broadcastsPerWeek} a settimana, mai di notte. Puoi disattivarle quando vuoi nelle impostazioni delle notifiche.`,
+      pl: `Dobieramy je do języka, zainteresowań i lokali, w których bywasz. Najwyżej ${LIMITS.broadcastsPerWeek} w tygodniu, nigdy w nocy. Wyłączysz to w każdej chwili w ustawieniach powiadomień.`,
+      en: `We match them to your language, interests and the venues you visit. At most ${LIMITS.broadcastsPerWeek} a week, never at night. You can switch this off at any time in notification settings.`,
+      it: `Le scegliamo in base a lingua, interessi e locali che frequenti. Al massimo ${LIMITS.broadcastsPerWeek} a settimana, mai di notte. Puoi disattivarle quando vuoi nelle impostazioni delle notifiche.`,
     },
   },
   biz_terms: {
@@ -135,9 +135,9 @@ export const LIST_NOTES: Record<'reviews' | 'ranking', { text: L10n; doc: DocId;
   reviews: {
     doc: 'terms', section: 'opinie',
     text: {
-      pl: 'Opinie piszą osoby, które stuknęły w tym lokalu. Zakupów nie sprawdzamy.',
-      en: 'Reviews come from people who tapped in this venue. We do not check purchases.',
-      it: 'Le recensioni sono di chi ha fatto un tocco in questo locale. Non verifichiamo gli acquisti.',
+      pl: 'Opinie piszą osoby po wizycie w tym lokalu. Zakupów nie sprawdzamy.',
+      en: 'Reviews come from people who have visited this venue. We do not check purchases.',
+      it: 'Le recensioni sono di chi è stato in questo locale. Non verifichiamo gli acquisti.',
     },
   },
   ranking: {

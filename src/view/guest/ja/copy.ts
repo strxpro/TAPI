@@ -27,7 +27,7 @@ export const copy = defineCopy({
     quarters: 'Odkryta mapa', quartersOf: '{seen} z {count} części miasta',
     ways: 'Jak zdobywasz punkty', forFirst: 'Pierwsza wizyta w lokalu', forNext: 'Każda następna', forWeeks: 'Wizyty tydzień po tygodniu', upTo: 'do +{points}',
     weeks: { one: '{count} tydzień z rzędu', few: '{count} tygodnie z rzędu', many: '{count} tygodni z rzędu' }, weekSafe: 'Ten tydzień już masz.', weekDue: 'Zajrzyj gdzieś do niedzieli, żeby jej nie stracić.', weekStart: 'Jedna wizyta w tygodniu wystarczy.',
-    history: 'Historia', noHistory: 'Pierwsza wizyta otworzy tę listę.',
+    history: 'Historia', historyFirst: 'Pierwsza wizyta', noHistory: 'Pierwsza wizyta otworzy tę listę.',
 
     saved: 'Zapisane', kPlaces: 'Miejsca', kEvents: 'Wydarzenia', kLists: 'Kolekcje', kFollows: 'Obserwujesz', kPlans: 'Plany',
     savedFailed: 'Ta lista się nie wczytała', savedTitle: 'Zapisuj po drodze', savedStranger: 'Miejsca i wydarzenia poczekają na Twoim koncie.',
@@ -107,7 +107,7 @@ export const copy = defineCopy({
     quarters: 'Uncovered map', quartersOf: '{seen} of {count} parts of town',
     ways: 'How you earn points', forFirst: 'First visit to a venue', forNext: 'Every next one', forWeeks: 'Visits week after week', upTo: 'to +{points}',
     weeks: { one: '{count} week in a row', other: '{count} weeks in a row' }, weekSafe: 'This week already counts.', weekDue: 'Drop in somewhere by Sunday to keep it.', weekStart: 'One visit a week is enough.',
-    history: 'History', noHistory: 'Your first visit opens this list.',
+    history: 'History', historyFirst: 'First visit', noHistory: 'Your first visit opens this list.',
 
     saved: 'Saved', kPlaces: 'Places', kEvents: 'Events', kLists: 'Collections', kFollows: 'Following', kPlans: 'Plans',
     savedFailed: 'This list did not load', savedTitle: 'Save along the way', savedStranger: 'Places and events will wait in your account.',
@@ -187,7 +187,7 @@ export const copy = defineCopy({
     quarters: 'Mappa scoperta', quartersOf: '{seen} di {count} zone della città',
     ways: 'Come guadagni punti', forFirst: 'Prima visita in un locale', forNext: 'Ogni visita dopo', forWeeks: 'Visite settimana dopo settimana', upTo: 'fino a +{points}',
     weeks: { one: '{count} settimana di fila', other: '{count} settimane di fila' }, weekSafe: 'Questa settimana conta già.', weekDue: 'Passa da qualche parte entro domenica per non perderla.', weekStart: 'Basta una visita a settimana.',
-    history: 'Storico', noHistory: 'La prima visita apre questo elenco.',
+    history: 'Storico', historyFirst: 'Prima visita', noHistory: 'La prima visita apre questo elenco.',
 
     saved: 'Salvati', kPlaces: 'Posti', kEvents: 'Eventi', kLists: 'Raccolte', kFollows: 'Segui', kPlans: 'Itinerari',
     savedFailed: 'Questo elenco non si è caricato', savedTitle: 'Salva strada facendo', savedStranger: 'Posti ed eventi ti aspettano nel tuo account.',

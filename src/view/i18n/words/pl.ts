@@ -70,7 +70,7 @@ export default (): Written => ({
   },
   pace: { slow: 'Powoli', normal: 'Normalnie', fast: 'Szybko' },
   ledger: {
-    visit: 'Wizyta', first_visit: 'Pierwsza wizyta', streak: 'Seria tygodni', claim: 'Kupon', refund: 'Zwrot za kupon', adjust: 'Zmiana od TAPI',
+    visit: 'Wizyta', first_visit: 'Dodatek za pierwszą wizytę', streak: 'Seria tygodni', claim: 'Kupon', refund: 'Zwrot za kupon', adjust: 'Zmiana od TAPI',
   },
   notifyTopic: { bookings: 'Rezerwacje', points: 'Punkty i kupony', social: 'Znajomi i opinie', follows: 'Obserwowane lokale', discover: 'Nowe w Twoim guście', news: 'Nowości w TAPI', offers: 'Oferty lokali' },
   offerWhy: {

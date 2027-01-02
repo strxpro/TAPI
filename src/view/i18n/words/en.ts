@@ -65,7 +65,7 @@ export default (): Written => ({
   },
   pace: { slow: 'Slow', normal: 'Steady', fast: 'Fast' },
   ledger: {
-    visit: 'Visit', first_visit: 'First visit', streak: 'Weekly streak', claim: 'Coupon', refund: 'Coupon refund', adjust: 'Changed by TAPI',
+    visit: 'Visit', first_visit: 'First visit bonus', streak: 'Weekly streak', claim: 'Coupon', refund: 'Coupon refund', adjust: 'Changed by TAPI',
   },
   notifyTopic: { bookings: 'Bookings', points: 'Points and coupons', social: 'Friends and reviews', follows: 'Places you follow', discover: 'New things you might like', news: 'News from TAPI', offers: 'Venue offers' },
   offerWhy: {
