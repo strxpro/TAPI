@@ -232,6 +232,8 @@ const adds = async (h) => {
   return { spent, left };
 };
 test('G-PLAN-07 kwota na pokrętle od razu przestawia plan, a pasek się zgadza', phone, async (h) => {
+  // One throw of the dice: in about one of fourteen no sum gives a dearer plan than 50 zł, and then nothing moves.
+  await h.page.evaluate(() => { const real = Math.random; Math.random = () => 0.5; setTimeout(() => { Math.random = real; }, 6000); });
   await build(h, 'dziś cały dzień, do 50 zł');
   const before = await stops(h);
   expect((await adds(h)).spent).toBeLessThanOrEqual(50);
