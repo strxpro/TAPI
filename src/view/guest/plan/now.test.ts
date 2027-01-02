@@ -109,7 +109,8 @@ test('prawdziwy plan z pokazu: godziny na osi zgadzają się z serwerem, a każd
     });
     assert.deepEqual(withStays(slots, {}).map(({ from, to, rest }) => [from, to, rest]), slots.map(({ from, to, rest }) => [from, to, rest]));
     const rest = restFrom(request, slots, 0, slots[0]!.to + 7, new Set([slots[0]!.key]));
-    if (rest) assert.equal((await demo.api.call('plans.fit', rest)).stops[0]?.arrive, rest.request.from);
+    // Whoever is late goes on at once, but a concert starts when it starts.
+    if (rest) assert.equal((await demo.api.call('plans.fit', rest)).stops[0]?.arrive, slots[1]!.fixed ? slots[1]!.stop.arrive : rest.request.from);
   }
   const request: PlanRequest = { ...wish, date: '2027-03-06', days: 4, moods: ['culture'] };
   const refs = (await demo.api.call('plans.generate', request)).stops.map(({ place }) => refOf(place));

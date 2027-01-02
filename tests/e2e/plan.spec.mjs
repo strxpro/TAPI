@@ -264,6 +264,8 @@ test('G-PLAN-07 małe miasto: gdy lepszego planu nie ma, ekran mówi to jednym z
   expect((await adds(h)).spent).toBe(spent * 2);
   // Moved by hand it is nobody’s best any more.
   await h.tap(top(h).locator('.plan-card').first());
+  // On a busy computer the sheet is still coming up, and the finger would miss.
+  await h.wait(700);
   await h.tap(button(dialog(h), 'Usuń z planu'));
   await expect(top(h).locator('[data-stop]')).toHaveCount(best.length - 1);
   await expect(plenty).toHaveCount(0);
