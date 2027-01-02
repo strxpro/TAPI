@@ -35,7 +35,6 @@ export default function Venues({ close }: SheetProps<'biz-venues'>) {
       </List>
       <List>
         <Item icon="plus" onPress={() => { close(); router.push('biz.start'); }}>{t('addVenue')}</Item>
-        <Item icon="city" onPress={(press) => { close(); void worlds.enter('guest', { origin: press.point }); }}>{t('city')}</Item>
       </List>
     </Stack>
   );

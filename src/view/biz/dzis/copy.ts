@@ -23,7 +23,7 @@ export const copy = defineCopy({
     results: 'Zobacz wyniki', plan: 'Plan {plan}', change: 'Zmień lokal, teraz: {name}',
     stay: { one: 'Zostaje {count} rezerwacja', few: 'Zostają {count} rezerwacje', many: 'Zostaje {count} rezerwacji' }, stayText: 'Zobacz, kto ma przyjść.',
     bookings: { one: '{count} rezerwacja', few: '{count} rezerwacje', many: '{count} rezerwacji' }, next: 'następna {time}',
-    city: 'Na miasto', mine: 'Moje lokale', hereNow: 'tu jesteś', addVenue: 'Dodaj lokal', none: 'Masz lokal?', noneText: 'Znajdź go na liście albo dodaj. Resztę ustawisz tutaj.', find: 'Znajdź swoją firmę',
+    mine: 'Moje lokale', hereNow: 'tu jesteś', addVenue: 'Dodaj lokal', none: 'Masz lokal?', noneText: 'Znajdź go na liście albo dodaj. Resztę ustawisz tutaj.', find: 'Znajdź swoją firmę',
     oldData: 'Bez sieci. To ostatnie, co wiemy.',
   },
   en: {
@@ -44,7 +44,7 @@ export const copy = defineCopy({
     results: 'See the results', plan: '{plan} plan', change: 'Change venue, now: {name}',
     stay: { one: '{count} booking stays', other: '{count} bookings stay' }, stayText: 'See who is coming.',
     bookings: { one: '{count} booking', other: '{count} bookings' }, next: 'next at {time}',
-    city: 'To the city', mine: 'My venues', hereNow: 'you are here', addVenue: 'Add a venue', none: 'Run a venue?', noneText: 'Find it on the list or add it. The rest happens here.', find: 'Find your business',
+    mine: 'My venues', hereNow: 'you are here', addVenue: 'Add a venue', none: 'Run a venue?', noneText: 'Find it on the list or add it. The rest happens here.', find: 'Find your business',
     oldData: 'No connection. This is the last we know.',
   },
   it: {
@@ -65,7 +65,7 @@ export const copy = defineCopy({
     results: 'Vedi i risultati', plan: 'Piano {plan}', change: 'Cambia locale, ora: {name}',
     stay: { one: '{count} prenotazione resta', other: '{count} prenotazioni restano' }, stayText: 'Guarda chi deve venire.',
     bookings: { one: '{count} prenotazione', other: '{count} prenotazioni' }, next: 'prossima alle {time}',
-    city: 'In città', mine: 'I miei locali', hereNow: 'sei qui', addVenue: 'Aggiungi un locale', none: 'Hai un locale?', noneText: 'Trovalo nella lista o aggiungilo. Il resto si fa qui.', find: 'Trova la tua attività',
+    mine: 'I miei locali', hereNow: 'sei qui', addVenue: 'Aggiungi un locale', none: 'Hai un locale?', noneText: 'Trovalo nella lista o aggiungilo. Il resto si fa qui.', find: 'Trova la tua attività',
     oldData: 'Niente rete. Questo è l’ultimo stato noto.',
   },
 });

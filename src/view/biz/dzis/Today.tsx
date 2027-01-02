@@ -96,6 +96,7 @@ function Morning({ venue, now }: { venue: BizVenueRef; now: BizToday }) {
   const { id: venueId, name } = venue;
   const { taps, bookings, hint } = now;
   const next = bookings.next;
+  const [hours, setHours] = useState(false);
 
   // `next` is whoever comes next; the one that waits for an answer may come later in the evening, or on another day.
   // Either way it is answered here, with one touch.
@@ -117,16 +118,7 @@ function Morning({ venue, now }: { venue: BizVenueRef; now: BizToday }) {
         <Key icon="qr" word={t('codeWord')} label={t('code')} onPress={(press) => router.push('biz.stands', {}, press)} />
         <Help screen="biz.today" />
       </div>
-      <div className="dz-hero" data-digits={Math.min(4, wide)}>
-        <button type="button" className="dz-number" data-press="" onPointerDown={() => feel('dotyk')} onClick={() => router.push('biz.results')}
-          aria-label={`${name}, ${taps.today ? `${taps.today} ${t('scansToday', { count: taps.today })}` : t('waiting')}. ${t('results')}`}>
-          <Big value={taps.today} unit={taps.today ? t('scansToday', { count: taps.today }) : t('waiting')} share={wide > 2 ? 0.62 : 0.52} note={taps.today && taps.weekAgo ? t('weekAgo', { count: taps.weekAgo }) : undefined} />
-        </button>
-        <button type="button" className="dz-window" data-press="" aria-label={t('eyes')} onPointerDown={() => feel('dotyk')} onClick={() => router.push('biz.preview')}>
-          <Okno photo={venue.cover} kind={venue.kind} hue={venue} home={({ w }) => ({ x: 0, y: 0, w, h: w * (short ? 1.08 : 1.24) })} alive />
-        </button>
-      </div>
-      {short ? null : <Hours venueId={venueId} date={now.date} taps={taps.today} />}
+      {/* What waits for a decision goes before every number. */}
       <div className="dz-matter su-card">
         {stays ? <Way card key="stay" icon="calendar" sub={t('stayText')} onPress={() => router.select('biz.bookings')}>{t('stay', { count: bookings.confirmed })}</Way>
           : asks ? <AskCard key="ask" venueId={venueId} booking={asks} behind={(later || bookings.pending) - 1} {...(later && { day: f.day(asks.date, { now: data.serverNow() }) })} />
@@ -134,6 +126,16 @@ function Morning({ venue, now }: { venue: BizVenueRef; now: BizToday }) {
           : now.letters ? <Letters key="letters" count={now.letters} />
           : hint ? <Hint key="hint" hint={hint} /> : null}
       </div>
+      <div className="dz-hero" data-digits={Math.min(4, wide)}>
+        <button type="button" className="dz-number" data-press="" onPointerDown={() => feel('dotyk')} onClick={() => (taps.today ? setHours(!hours) : router.push('biz.results'))} aria-expanded={taps.today ? hours : undefined}
+          aria-label={`${name}, ${taps.today ? `${taps.today} ${t('scansToday', { count: taps.today })}` : t('waiting')}. ${t(taps.today ? 'hours' : 'results')}`}>
+          <Big value={taps.today} unit={taps.today ? t('scansToday', { count: taps.today }) : t('waiting')} share={wide > 2 ? 0.62 : 0.52} note={taps.today && taps.weekAgo ? t('weekAgo', { count: taps.weekAgo }) : undefined} />
+        </button>
+        <button type="button" className="dz-window" data-press="" aria-label={t('eyes')} onPointerDown={() => feel('dotyk')} onClick={() => router.push('biz.preview')}>
+          <Okno photo={venue.cover} kind={venue.kind} hue={venue} home={({ w }) => ({ x: 0, y: 0, w, h: w * (short ? 1.08 : 1.24) })} alive />
+        </button>
+      </div>
+      {hours ? <div className="dz-day" ref={comeUp}><Hours venueId={venueId} date={now.date} taps={taps.today} /><Way card icon="chart" onPress={(press) => router.push('biz.results', {}, press)}>{t('results')}</Way></div> : null}
       <div className="dz-two">
         <Button icon="ticket" label={`${t('redeem')}. ${t('redeemText')}`} onPress={() => router.select('biz.redeem')}>{t('redeemShort')}</Button>
         <Button look="quiet" icon="camera" onPress={() => router.push('biz.story-new')}>{t('addStory')}</Button>
@@ -172,6 +174,9 @@ function OpenPill({ venueId, now }: { venueId: Id; now: BizToday }) {
     </div>
   );
 }
+
+/** What a touch has opened under the number comes up from behind the bar. */
+const comeUp = (part: HTMLElement | null): void => part?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' });
 
 /** Today hour by hour. A day at work ends at five in the morning, so one at night stands after eleven. */
 function Hours({ venueId, date, taps }: { venueId: Id; date: string; taps: number }) {

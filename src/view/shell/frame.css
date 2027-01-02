@@ -38,7 +38,7 @@
 
 /* The corner that belongs to search and the face. A screen with a way out of its own has no face, so its title may be wider. */
 .layer { --avatar-room: 0px; }
-.layer[data-face] { --avatar-room: 60px; }
+.layer[data-face] { --avatar-room: 88px; }
 [data-frame=guest] .layer[data-face] { --avatar-room: 118px; }
 /* Search stands in the corner of every screen, so what a head has at its right ends before it. */
 [data-frame=guest] .layer.deep:not([data-full], [data-bare]) { --avatar-room: 58px; }

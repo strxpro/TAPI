@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import { cleanCode, parseLink, type Id, type VenueContact, type VenueKind, type VenueProof } from '../../api/contract';
 import { data, describeError, isApiError, requireSession, venueToday, useAsk, useMutation, useProblem, useQuery, useSession } from '../../api';
 import { useTown } from '../../api/towns/useTown';
-import { COUNTRIES, TEXT, VENUE_KINDS } from '../../config/business';
+import { COUNTRIES, PRICES, TEXT, TRIAL, VENUE_KINDS } from '../../config/business';
 import { getPhoto, location } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
@@ -34,23 +34,40 @@ const KINDS = Object.keys(VENUE_KINDS) as VenueKind[];
 
 export default function Start({ entryKey }: ScreenProps<'biz.start'>) {
   const session = useSession();
-  const me = session?.me?.id;
-  const asked = useRef(false);
-  // An account first: the venue belongs to somebody. Whoever closes that sheet goes back to the city.
-  useEffect(() => {
-    if (!session || me || asked.current) return;
-    asked.current = true;
-    void requireSession(() => true).then((ok) => {
-      asked.current = false;
-      if (!ok) void worlds.enter('guest');
-    });
-  }, [session, me]);
-  if (!me) return <Screen><Wait blocks={[1.6, 1, 0.4]} /></Screen>;
-  return <Flow key={me} me={me} entryKey={entryKey} />;
+  const me = session?.me?.termsAccepted ? session.me.id : undefined;
+  /** Came in through the door below: what it gives has been read already. */
+  const [read, setRead] = useState(false);
+  const runs = read && me !== undefined && session?.hasVenues === true;
+  // Somebody who has a venue here and only signed in goes to its desk.
+  useEffect(() => { if (runs) router.select('biz.today'); }, [runs]);
+  if (!session || runs) return <Screen><Wait blocks={[1.6, 1, 0.4]} /></Screen>;
+  if (!me) return <Door entryKey={entryKey} onIn={() => setRead(true)} />;
+  return <Flow key={me} me={me} entryKey={entryKey} read={read} />;
 }
 
-function Flow({ me, entryKey }: { me: Id; entryKey: string }) {
-  const [draft, setDraft] = useState<Draft>(() => loadDraft(me));
+/** Before an account: what it gives and what it costs. The account comes with „Dodaj lokal”: a venue belongs to somebody. */
+function Door({ entryKey, onIn }: { entryKey: string; onIn(): void }) {
+  const t = useT(copy);
+  useFullScreen(entryKey);
+  const signIn = () => void requireSession(() => true).then((ok) => { if (ok) onIn(); });
+  const leave = () => { if (!router.back()) void worlds.enter('guest'); };
+  return (
+    <div className="st-ground" {...barwa(COLOUR.intro)}>
+      <div className="su st" data-step="intro" data-from="next" {...barwa(COLOUR.intro)}>
+        <Screen ground="full" nav={false} scroll left={<span className="st-brand"><IconButton icon="back" label={t('back')} onPress={leave} size={44} /><b>{t('brand')}</b></span>} right=""
+          footer={<><Price /><Button arrow onPress={signIn}>{t('begin')}</Button><p className="st-note"><TextButton onPress={signIn}>{t('haveAccount')}</TextButton></p></>}>
+          <div className="su-top st-top"><Gives /></div>
+        </Screen>
+      </div>
+    </div>
+  );
+}
+
+function Flow({ me, entryKey, read }: { me: Id; entryKey: string; read: boolean }) {
+  const [draft, setDraft] = useState<Draft>(() => {
+    const kept = loadDraft(me);
+    return read && kept.step === 'intro' ? { ...kept, step: 'find' } : kept;
+  });
   const put = useCallback((patch: Partial<Draft>) => setDraft((now) => ({ ...now, ...patch })), []);
   useFullScreen(entryKey);
   useEffect(() => {
@@ -168,20 +185,32 @@ interface FramedProps extends StepProps {
 /** What it gives before it asks for anything. */
 function Intro({ put, frame }: FramedProps) {
   const t = useT(copy);
-  const points: readonly [IconName, Barwa, 'point1' | 'point2' | 'point4', 'point1Text' | 'point2Text' | 'point4Text'][] = [
-    ['qr', HUE.coupons, 'point1', 'point1Text'], ['pin', HUE.guests, 'point2', 'point2Text'], ['share', HUE.reviews, 'point4', 'point4Text'],
+  return frame(<Gives />, <><Price /><Button arrow onPress={() => put({ step: 'find' })}>{t('begin')}</Button><p className="st-note">{t('introNote')}</p></>);
+}
+
+/** What it costs, right at the button: nobody has to look for it. */
+function Price() {
+  const t = useT(copy);
+  const f = useFormat();
+  return <p className="st-price"><b>{t('price', { count: TRIAL.days })}</b> {t('priceThen', { money: f.money(PRICES.pro.month) })}</p>;
+}
+
+/** Three things it gives, the same before the account and after it. */
+function Gives() {
+  const t = useT(copy);
+  const points: readonly [IconName, Barwa, 'point1' | 'point2' | 'point3', 'point1Text' | 'point2Text' | 'point3Text'][] = [
+    ['calendar', HUE.bookings, 'point1', 'point1Text'], ['ticket', HUE.coupons, 'point2', 'point2Text'], ['camera', HUE.stories, 'point3', 'point3Text'],
   ];
-  return frame(
+  return (
     <>
       <Drawing />
       <Ask>{t('intro')}</Ask>
       <ul className="st-points">
         {points.map(([icon, hue, title, body], i) => (
-          <li key={icon} className="k-rise" style={turn(i + 1)}><span className="su-way-pin" aria-hidden="true" {...barwa(hue)}><PinShape size={46} /><Icon name={icon} size={21} weight={2.1} /></span><span><b>{t(title)}</b>{t(body)}</span></li>
+          <li key={icon} className="k-rise" style={turn(i + 1)}><span className="su-way-pin" aria-hidden="true" {...barwa(hue)}><PinShape size={46} /><Icon name={icon} size={21} weight={2.1} /></span><span><b>{t(title)}</b><small>{t(body)}</small></span></li>
         ))}
       </ul>
-    </>,
-    <><Button arrow onPress={() => put({ step: 'find' })}>{t('begin')}</Button><p className="st-note">{t('introNote')}</p></>,
+    </>
   );
 }
 

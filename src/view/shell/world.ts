@@ -18,7 +18,7 @@ export interface Memory {
 /**
  *  open      come in
  *  start     only `biz.start`: this person runs no venue yet
- *  account   sign in (or accept the terms) first
+ *  account   sign in (or accept the terms) first; before that the business world shows only what it gives (`biz.start`)
  *  closed    not for this person
  *  unknown   the session has not been read yet
  */
@@ -126,6 +126,8 @@ export class Worlds {
     const { venueId, ...how } = options;
     if (world !== 'guest') {
       if (!(await this.known()) && this.router.world !== world) return 'refused';
+      const meets = world === 'biz' && (!place || place.name === 'biz.start') && Boolean(this.#session?.flags.biz_signup);
+      if (this.access(world) === 'account' && meets) return this.#meet(how.origin ?? null);
       if (this.access(world) === 'account') {
         if (!(await this.gate.ask(world === 'biz' ? 'venue' : 'panel'))) return 'dismissed';
         // The sheet is done, the new session is still on its way.
@@ -135,15 +137,17 @@ export class Worlds {
     const visiting = world === 'biz' && venueId !== undefined && Boolean(this.#session?.me?.isAdmin);
     const access = visiting && !this.#session?.me?.blocked ? 'open' : this.access(world);
     if (access === 'closed' || access === 'account') return 'refused';
-    if (access === 'start') {
-      this.#starting = true;
-      this.router.open({ name: 'biz.start', params: {} }, { origin: how.origin ?? null });
-      this.#emit();
-      return 'entered';
-    }
+    if (access === 'start') return this.#meet(how.origin ?? null);
     if (venueId) this.setVenue(venueId);
     if (place) this.router.open(place, how);
     else this.router.enter(world, how.origin ?? null);
+    return 'entered';
+  }
+
+  #meet(origin: Point | null): Entered {
+    this.#starting = true;
+    this.router.open({ name: 'biz.start', params: {} }, { origin });
+    this.#emit();
     return 'entered';
   }
 
@@ -183,7 +187,7 @@ export class Worlds {
     const access = this.access(world);
     if (access === 'open') {
       this.#starting = false;
-    } else if (!(access === 'start' && this.#starting) && access !== 'unknown') {
+    } else if (!((access === 'start' || access === 'account') && this.#starting) && access !== 'unknown') {
       this.#starting = false;
       this.router.clearWorld(world);
       this.router.enter('guest');

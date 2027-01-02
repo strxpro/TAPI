@@ -9,8 +9,6 @@ const press = async (h, name, wait = 700) => {
 };
 /** The door an owner uses to go back to the city. */
 const toCity = async (h) => {
-  await tab(h, 'Pulpit');
-  await press(h, /Zmień lokal/);
   await press(h, 'Na miasto', 1200);
   expect(await h.page.evaluate(() => globalThis.__shell.router.world)).toBe('guest');
 };
@@ -87,7 +85,7 @@ check('B-START-01 A-KOLEJKA-01 G-MIASTO nowy lokal: wysłany, wpuszczony, na mie
   await tab(h, 'Pulpit');
   await press(h, /Zmień lokal/);
   await press(h, 'Dodaj lokal', 1000);
-  await press(h, 'Zaczynamy', 500);
+  await press(h, 'Dodaj lokal', 500);
   await h.page.getByRole('searchbox', { name: 'Nazwa' }).fill('Baza Kotów');
   await press(h, 'Dodaj', 900);
   await press(h, 'Kawiarnia', 900);
@@ -124,15 +122,12 @@ check('B-START-01 A-KOLEJKA-01 G-MIASTO nowy lokal: wysłany, wpuszczony, na mie
   await expect(top(h).getByRole('heading', { name: 'Baza Kotów' })).toBeVisible();
 });
 
-check('W-04 właściciel wraca z Firmy na miasto z obu miejsc', guest, async (h) => {
-  await enter(h, 'biz');
-  await toCity(h);
-  await enter(h, 'biz');
-  await tab(h, 'Profil');
-  const door = top(h).getByRole('button', { name: 'Przełącz na widok gościa' });
-  await door.scrollIntoViewIfNeeded();
-  await door.click();
-  await expect.poll(() => h.page.evaluate(() => globalThis.__shell.router.world)).toBe('guest');
+check('W-04 właściciel wraca z Firmy na miasto tym samym guzikiem z każdej zakładki', guest, async (h) => {
+  for (const name of ['Pulpit', 'Profil']) {
+    await enter(h, 'biz');
+    await tab(h, name);
+    await toCity(h);
+  }
 });
 
 check('B-ODBIERZ lokal w trakcie sprawdzania: zdanie i droga, nie pusty ekran', { venue: null, before: async (api, demo) => {

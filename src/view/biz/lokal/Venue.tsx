@@ -158,7 +158,6 @@ function Place({ biz, venue, box }: { biz: Biz; venue: BizVenue; box: React.RefO
         </Part>
       ) : null}
       <div className="bv-end">
-        <Button look="soft" icon="swap" onPress={() => void worlds.enter('guest')}>{c('toCity')}</Button>
         <p>{t('foot', { version: boot.appVersion })}</p>
       </div>
     </Sun>

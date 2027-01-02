@@ -4,7 +4,7 @@ import { answered, ask, button, check, faults, press, sent } from './biz-start/p
 const fresh = { venue: null, starting: true, before: async (_, demo) => void (await demo.enter('Nowy')) };
 const name = (h) => h.page.getByRole('searchbox', { name: 'Nazwa' });
 /** Past the page that says what TAPI gives. */
-const begin = async (h) => { await press(h, 'Zaczynamy'); return name(h); };
+const begin = async (h) => { await press(h, 'Dodaj lokal'); return name(h); };
 async function toPin(h) {
   await begin(h);
   await name(h).fill('Baza Kotów');

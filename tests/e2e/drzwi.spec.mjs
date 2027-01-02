@@ -90,22 +90,19 @@ test('palec w bok zmienia zakładkę, a cofnięty zostaje', ready, async (h) => 
   await expect(lit(h)).toHaveText('Skanuj');
 });
 
-test('awatar w Firmie: panel nad ekranem, menu zostaje na swojej zakładce, a z Nowości wraca się do panelu', ready, async (h) => {
-  await h.tap('.demo-mark');
-  await h.wait(500);
-  await h.tap('.demo-door >> nth=1');
-  await expect(h.page.locator('html')).toHaveAttribute('data-world', 'biz');
-  await h.wait(1500);
-  await h.tap('.ava');
-  const panel = h.page.locator('.sheet[data-sheet=me]');
-  await expect(panel).toBeVisible();
-  await expect(lit(h)).toHaveText('Pulpit');
-  await expect(h.page.locator('.nav-tab[aria-current]')).toHaveText('Pulpit');
-  await h.tap(panel.getByRole('button', { name: /^Nowości/ }));
-  await expect(panel.getByRole('button', { name: 'Oznacz jako przeczytane' })).toBeVisible();
-  await expect(lit(h)).toHaveText('Pulpit');
-  await h.emit('back', {});
-  await expect(panel.getByRole('button', { name: /^Nagrody/ })).toBeVisible();
+test('w Firmie i w Panelu w rogu jest „Na miasto” zamiast mojego Profilu: menu zawsze należy do świata, w którym jestem', ready, async (h) => {
+  for (const nth of [1, 2]) {
+    await h.tap('.demo-mark');
+    await h.wait(500);
+    await h.tap(`.demo-door >> nth=${nth}`);
+    await expect(h.page.locator('html')).toHaveAttribute('data-world', nth === 1 ? 'biz' : 'admin');
+    await h.wait(1500);
+    await expect(h.page.locator('.ava')).toHaveCount(0);
+    await h.tap(h.page.getByRole('button', { name: 'Na miasto' }));
+    await expect(h.page.locator('html')).toHaveAttribute('data-world', 'guest');
+    await h.wait(900);
+    await expect(h.page.locator('.nav-tab[aria-current]')).toHaveText('Odkrywaj');
+  }
 });
 
 test('liczniki menu: sprawy w Panelu, pytania o stolik w Firmie, a przyjęte pytanie znika z licznika', ready, async (h) => {

@@ -11,13 +11,14 @@ import { feel } from '../feel/feel';
 import { defineCopy, useT } from '../i18n/core';
 import { Icon } from '../kit/icons';
 import { barwa } from '../theme';
-import { openPanel, sheets } from './app';
+import { openPanel, sheets, worlds } from './app';
+import type { World } from './routes';
 import './corner.css';
 
 const copy = defineCopy({
-  pl: { open: 'Twoje konto', unread: 'Masz nowe powiadomienia', guest: 'Gość', search: 'Szukaj' },
-  en: { open: 'Your account', unread: 'You have new notifications', guest: 'Guest', search: 'Search' },
-  it: { open: 'Il tuo account', unread: 'Hai nuove notifiche', guest: 'Ospite', search: 'Cerca' },
+  pl: { open: 'Twoje konto', unread: 'Masz nowe powiadomienia', guest: 'Gość', search: 'Szukaj', city: 'Na miasto' },
+  en: { open: 'Your account', unread: 'You have new notifications', guest: 'Guest', search: 'Search', city: 'To town' },
+  it: { open: 'Il tuo account', unread: 'Hai nuove notifiche', guest: 'Ospite', search: 'Cerca', city: 'In città' },
 });
 
 /** How far between two levels, 0 to 1. */
@@ -47,6 +48,7 @@ export function Face({ session, share }: { session: Session | undefined; share: 
 }
 
 interface Props {
+  world: World;
   session: Session | undefined;
   frameRef: (element: HTMLElement | null) => void;
   /** The scanner fills the glass, or nothing has been set up yet (`useNoAvatar`). */
@@ -65,10 +67,18 @@ export const Find = memo(function Find({ gone }: { gone: boolean }) {
   );
 });
 
-export const Corner = memo(function Corner({ session, frameRef, away }: Props) {
+/** In the town it is the face. In the firm and in the panel of TAPI the same place is the way back to the town: the menu below always belongs to the world one is in. */
+export const Corner = memo(function Corner({ world, session, frameRef, away }: Props) {
   const t = useT(copy);
   const points = usePoints(session);
   const unread = session?.unread ?? 0;
+  if (world !== 'guest') {
+    return (
+      <div ref={frameRef} className="corner" hidden={away}>
+        <button type="button" className="to-city" data-press="" onClick={(event) => { feel('dotyk'); void worlds.enter('guest', { origin: { x: event.clientX, y: event.clientY } }); }}><Icon name="city" size={22} weight={2} /><b>{t('city')}</b></button>
+      </div>
+    );
+  }
   return (
     <div ref={frameRef} className="corner" hidden={away}>
       <button type="button" className="ava" aria-haspopup="dialog" aria-label={unread ? `${t('open')}. ${t('unread')}` : t('open')} onClick={() => { feel('dotyk'); openPanel(); }}>

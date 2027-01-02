@@ -22,7 +22,7 @@ check('B-ZESPOL-01 zaproszenie: kod, wysłanie, unieważnienie', {}, async (h) =
 });
 
 check('B-ZESPOL-01 dołączenie kodem prowadzi na Dziś; zużyty kod mówi, co zrobić', { venue: null, starting: true, before: invite }, async (h) => {
-  await press(h, 'Zaczynamy');
+  await press(h, 'Dodaj lokal');
   await press(h, 'Mam kod zespołu');
   await h.page.getByRole('textbox', { name: 'Kod zespołu' }).fill(h.extra.toLowerCase());
   await h.wait(700);
@@ -37,7 +37,7 @@ check('B-ZESPOL-01 stary kod', { venue: null, starting: true, allowErrors: true,
   await demo.enter('Ela');
   return code;
 } }, async (h) => {
-  await press(h, 'Zaczynamy');
+  await press(h, 'Dodaj lokal');
   await press(h, 'Mam kod zespołu');
   await h.page.getByRole('textbox', { name: 'Kod zespołu' }).fill(h.extra);
   await expect(h.page.getByText('Poproś o nowy.')).toBeVisible();

@@ -186,7 +186,7 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
         ))}
       </main>
       <Nav world={world} tab={tabShown(shown.nav)} screen={panel ? null : top} badges={badges} frameRef={stage.nav} onHeld={glance} />
-      <Corner session={session} frameRef={stage.corner} away={!stands || !hasFace(top)} />
+      <Corner world={world} session={session} frameRef={stage.corner} away={!stands || !hasFace(top)} />
       {world === 'guest' && <Find gone={door || !stands || !hasAvatar(top) || nav.sheets.some(({ sheet }) => ASKS.has(sheet))} />}
       <Near shown={world === 'guest' && stands && !nav.sheets.length && !transition} />
       {door && <Welcome session={session} onEnd={closeDoor} />}
