@@ -2,7 +2,7 @@
 
 **Wersja 1, zamrożona.** Od teraz zmienia ją tylko lider, z wpisem na końcu tego dokumentu.
 
-Każda rzecz, którą aplikacja może przeczytać albo zmienić, ma jedną nazwę i jest na liście poniżej. Jest ich 277. Czego tu nie ma, tego aplikacja nie potrafi.
+Każda rzecz, którą aplikacja może przeczytać albo zmienić, ma jedną nazwę i jest na liście poniżej. Jest ich 288. Czego tu nie ma, tego aplikacja nie potrafi.
 
 | Plik | Co w nim jest |
 |---|---|
@@ -71,7 +71,7 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 | `events.list` | każdy | czyta | Wydarzenia lokali i miasta. |
 | `events.get` | każdy | czyta | Jedno wydarzenie. |
 | `search.suggest` | każdy | czyta | Podpowiedzi pod polem szukania: lokal, wydarzenie, kategoria, cecha, dzielnica. |
-| `map.stats` | każdy | czyta | Liczby nad mapą: miasto, a z kontem także moje kwartały, wizyty i punkty za odkrycia. |
+| `map.stats` | każdy | czyta | Liczby nad mapą: miasto, a z kontem także moje części miasta, wizyty i punkty za odkrycia. |
 | `stories.list` | każdy | czyta | Relacje lokali, nieobejrzane najpierw. |
 | `stories.seen` | każdy | zmienia | Zapamiętuje obejrzane. |
 | `saves.list` | konto | czyta | Zapisane lokale i wydarzenia. |
@@ -118,7 +118,7 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 | `plans.share` | konto | zmienia | Tworzy link albo go unieważnia. |
 | `plans.remove` | konto | zmienia | Usuwa plan. |
 
-### Ekipa
+### Grupa
 
 | Metoda | Kto | | Co robi |
 |---|---|---|---|
@@ -141,7 +141,7 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 | `friends.here` | konto | czyta | Kto ze znajomych jest teraz na mieście, i ja. |
 | `friends.endHere` | konto | zmienia | „Już mnie tu nie ma”, we wszystkich rozmowach naraz. |
 | `friends.comeOver` | konto | zmienia | „Idę do ciebie”: „Będę o…” w naszej rozmowie. |
-| `friends.page` | konto | czyta | Strona znajomego: gdzie jest, relacje, wspólne kapsuły i ekipy, ranking. Jedno pytanie. |
+| `friends.page` | konto | czyta | Strona znajomego: gdzie jest, relacje, wspólne kapsuły i grupy, ranking. Jedno pytanie. |
 | `friends.map` | konto | czyta | Lokale, w których znajomi dali znać „Jestem tu”. |
 | `rooms.mine` | konto | czyta | Moje pokoje. |
 | `rooms.create` | konto | zmienia | Zakłada wspólny wieczór. |
@@ -163,17 +163,17 @@ Zasady: „Rozmowa” niżej. Jak zbudować ekran: `docs/CZAT.md`.
 
 | Metoda | Kto | | Co robi |
 |---|---|---|---|
-| `talks.list` | konto | czyta | Wszystkie rozmowy na jednej liście: we dwoje, ekipy, wieczory. |
+| `talks.list` | konto | czyta | Wszystkie rozmowy na jednej liście: we dwoje, grupy, wieczory. |
 | `talks.get` | konto | czyta | Jedna rozmowa: ludzie, wygląd, przypięta wiadomość, moje ustawienia. |
 | `talks.messages` | konto | czyta | Starsze wiadomości, stronami. |
 | `talks.sync` | konto | czyta | Co się zmieniło od ostatniego pytania. Mówi też, dokąd doczytałem i czy piszę. |
-| `talks.preview` | każdy | czyta | Co otwiera link do ekipy. Zanim się zgodzę. |
+| `talks.preview` | każdy | czyta | Co otwiera link do grupy. Zanim się zgodzę. |
 | `talks.stickers` | konto | czyta | Lokale, których naklejki mam po wizycie. |
 | `talks.night` | konto | czyta | Moje godziny ciszy. |
 | `talks.setNight` | konto | zmienia | Ustawia godziny ciszy. |
 | `talks.openPair` | konto | zmienia | „Napisz” do znajomego. Zawsze ta sama rozmowa. |
-| `talks.create` | konto | zmienia | Zakłada stałą ekipę. |
-| `talks.join` | konto | zmienia | Dołącza do ekipy kodem. |
+| `talks.create` | konto | zmienia | Zakłada stałą grupę. |
+| `talks.join` | konto | zmienia | Dołącza do grupy kodem. |
 | `talks.update` | konto | zmienia | Nazwa, zdjęcie albo znak, kolor. |
 | `talks.setPrefs` | konto | zmienia | Tylko moje: wyciszenie, przypięcie, potwierdzenia, wspomnienia. |
 | `talks.addPeople` | konto | zmienia | Dodaje znajomych. |
@@ -213,16 +213,16 @@ Zasady: „Relacje znajomych”, „Kapsuła czasu” i „Grupy” niżej.
 | `moments.react` | konto | zmienia | Odpowiedź reakcją, też w rozmowie. |
 | `capsules.list` | konto | czyta | Moje kapsuły: gotowe, zbierane, zamknięte, otwarte. |
 | `capsules.get` | konto | czyta | Jedna kapsuła. Treść dopiero po otwarciu. |
-| `capsules.create` | konto | zmienia | Zakłada: dla mnie, we dwoje albo z ekipą. |
+| `capsules.create` | konto | zmienia | Zakłada: dla mnie, we dwoje albo z grupą. |
 | `capsules.put` | konto | zmienia | Wkłada zdjęcie, głosówkę albo słowa. |
 | `capsules.takeBack` | konto | zmienia | Wyjmuje wszystko, co moje, dopóki jest zbierana. |
 | `capsules.seal` | konto | zmienia | Zamyka na dobre. |
 | `capsules.open` | konto | zmienia | Otwiera, dla wszystkich w środku. |
 | `capsules.removeThing` | konto | zmienia | Usuwa jedną moją rzecz po otwarciu. |
 | `capsules.leave` | konto | zmienia | Wychodzę i zabieram wszystko, co moje. |
-| `groups.list` | konto | czyta | Moje ekipy i otwarte grupy w miejscowości, z szukaniem. |
-| `groups.publish` | konto | zmienia | Prowadzący otwiera ekipę dla miejscowości albo zmienia jej opis. |
-| `groups.unpublish` | konto | zmienia | Z powrotem zamknięta ekipa. |
+| `groups.list` | konto | czyta | Moje grupy i te otwarte w miejscowości, z szukaniem. |
+| `groups.publish` | konto | zmienia | Prowadzący otwiera grupę dla miejscowości albo zmienia jej opis. |
+| `groups.unpublish` | konto | zmienia | Z powrotem zamknięta grupa. |
 | `groups.ask` | konto | zmienia | Prośba o wejście, z kilkoma słowami. |
 | `groups.cancelAsk` | konto | zmienia | Cofa moją prośbę. |
 | `groups.asks` | konto | czyta | Prośby, które czekają na moją decyzję. |
@@ -400,8 +400,8 @@ stateDiagram-v2
 ```
 
 - Jak długo kupon czeka, wybiera lokal (`keep`): `short` = `COUPON.minutes` minut, `today` = do zamknięcia tego dnia, `week` = `COUPON.weekDays` dni. Nigdy dłużej niż sama oferta. Pasek czasu na ekranie liczy się od `createdAt` do `expiresAt`, nie z `COUPON.minutes`.
-- Dla kogo jest oferta (`audience`): za punkty, za każde stuknięcie, za pierwszą wizytę, od trzeciej wizyty (`visits`), dla ekipy. Kto nie spełnia warunku, dostaje `not_allowed: audience`, a w `my.why` stoi `first_only` albo `visits` razem z liczbą jego wizyt. Oferta bez tego pola działa jak dawniej.
-- Kupon dla ekipy: przy `biz.redeem.confirm` obsługa podaje `crewHere`, ile osób stoi przed nią. Kto nie przyszedł, nie jest zapisywany.
+- Dla kogo jest oferta (`audience`): za punkty, za każde stuknięcie, za pierwszą wizytę, od trzeciej wizyty (`visits`), dla grupy. Kto nie spełnia warunku, dostaje `not_allowed: audience`, a w `my.why` stoi `first_only` albo `visits` razem z liczbą jego wizyt. Oferta bez tego pola działa jak dawniej.
+- Kupon dla grupy: przy `biz.redeem.confirm` obsługa podaje `crewHere`, ile osób stoi przed nią. Kto nie przyszedł, nie jest zapisywany.
 - Jeden krótki aktywny kupon na osobę, dłuższe czekają obok po jednym z oferty, razem 5 na dobę. Ta sama oferta odebrana drugi raz pokazuje ten sam, jeszcze ważny kupon.
 - Wstrzymanie oferty nie rusza kuponów już wydanych. `BizOffer.out` mówi, ile ich jest i do kiedy. Kupon pamięta warunki z chwili wydania.
 - Oferta za 0 punktów wymaga stuknięcia w tym lokalu w ostatnich 20 godzinach.
@@ -569,9 +569,16 @@ Punkty: 50 za wizytę, 50 za pierwszą w tym lokalu, a przy pierwszej wizycie w 
 
 **Dni.** `days` od 1 do 60, `from` i `to` to godziny każdego dnia, `firstFrom` i `lastTo` to przyjazd i powrót. Dzień wyjazdu i każdy dzień dłuższy niż 8 godzin rozkładamy od rana do wieczora, z czasem wolnym między przystankami. Krótszy układamy jeden przystanek za drugim. Numer dnia stoi przy przystanku (`day`, 0 = pierwszy), a lista idzie zawsze dniami.
 
+**Kwota.** `budgetGrosze` to pieniądze jednej osoby na cały plan, `null` = bez limitu. Obowiązuje jedna obietnica: **większa kwota nigdy nie daje tańszego planu**, czy to jeden dzień, wyjazd, czy jeden dzień od nowa (`plans.refill`; tam liczy się koszt razem z dniami, które zostają).
+
+- Dla samej kwoty gościa nic nie układamy. Układamy dla stałych stopni (`PLANNER.rungs`, na wyjeździe także stopień razy liczba dni), które się w niej mieszczą, i oddajemy najdroższy z tych planów. Bez limitu = najwyższy stopień. Na wyjeździe dłuższym niż `stepDays` bierzemy co drugi stopień, dwa razy dłuższym co trzeci, bo każdy to cały plan do ułożenia.
+- Od `PLANNER.rich` na dzień (300 zł, 100 €) jeden dzień nie może być wart tyle samo co za małą kwotę, jeśli otwarte jest coś droższego, co do niego pasuje: najtańszy przystanek wtedy ustępuje. Jedzenie ustępuje tylko jedzeniu, więc nikt nie dostaje dwóch kolacji. Gdy naprawdę nic takiego nie ma, ekran mówi „Więcej nie trzeba, reszta zostaje w kieszeni.” (`isPlenty` w `guest/plan/days.ts`).
+- Ceny, której nie znamy, nie zmyślamy: przystanek ma `costGrosze: null` i nie wchodzi do sumy, ale planista odkłada na niego najniższą cenę z `spendIn`. Przy zerze zostaje tylko to, co jest za darmo.
+- Plan odpowiada na kwotę gościa, nie na stopień: w `request` wraca to, o co pytał, a `budget` w `short` i w powodach nie pojawia się, gdy limitu nie ma.
+
 **Gdy miejsc zabraknie**, dzień jest krótszy albo pusty i mówi dlaczego: `days[n].short` to `places` (nie mamy tylu miejsc), `budget` albo `time`. Nie powtarzamy miejsc i nie dopychamy zamkniętymi. Mówi to `generate` i `refill`, `fit` już nie.
 
-**Z kim.** `who` zmienia wybór według `PLANNER.who`: z dziećmi bez barów i klubów i z krótszym spacerem, ekipa bez miejsc, które przy włączonej rezerwacji nie wezmą tylu osób. Budżet i każdy koszt są na jedną osobę, za całość.
+**Z kim.** `who` zmienia wybór według `PLANNER.who`: z dziećmi bez barów i klubów i z krótszym spacerem, grupa bez miejsc, które przy włączonej rezerwacji nie wezmą tylu osób. Budżet i każdy koszt są na jedną osobę, za całość.
 
 **Atrakcje bez lokalu** (`type: spot`) nie mają godzin ani cen, których nikt nie sprawdził. `check` mówi, co gość ma sprawdzić u nich (`hours`, `price`), a `link` prowadzi na ich stronę. Taki przystanek planujemy tylko między 10:00 a 16:00 i nigdy w poniedziałek.
 
@@ -579,24 +586,24 @@ Punkty: 50 za wizytę, 50 za pierwszą w tym lokalu, a przy pierwszej wizycie w 
 
 **Prywatność.** Miejsce startu służy tylko do policzenia trasy i nie jest zapisywane, więc link do planu nie zdradza, gdzie mieszkasz. Kto dostał link, nie widzi, z kim idziesz, co lubisz i jaki masz budżet. „Idziemy teraz” liczy telefon: położenie i odhaczone punkty nigdzie nie wychodzą. Wysłanie planu do rozmowy włącza jego link.
 
-Zawsze prawda: żadne miejsce dwa razy w całym planie, najwyżej dwa z rzędu tego samego rodzaju, najwyżej 8 przystanków dziennie, godziny się nie nakładają, budżet nie jest przekroczony. Pokaz i baza z tych samych danych i z tym samym `seed` układają ten sam plan. Pilnuje tego `npm test -- plan-zgodnosc`.
+Zawsze prawda: żadne miejsce dwa razy w całym planie, najwyżej dwa z rzędu tego samego rodzaju, najwyżej 8 przystanków dziennie, godziny się nie nakładają, budżet nie jest przekroczony. Pokaz i baza z tych samych danych i z tym samym `seed` układają ten sam plan. Pilnuje tego `npm test -- plan-zgodnosc`: 60 losowych planów z przeróbkami i 200 losowych pytań za 50 i za 5000 zł (`TAPI_ROUNDS` = więcej).
 
 Rachunki dla ekranów są w `src/view/guest/plan`: `days.ts` (zakładki, przenoszenie dni i przystanków, pieniądze), `times.ts` (godziny i czas wolny), `now.ts` („idziemy teraz”), a całość trzyma `useBench`.
 
 ## Rozmowa
 
-**Trzy rodzaje, jedna lista.** We dwoje (`pair`), stała ekipa (`crew`; w aplikacji mówimy „grupa”) i wieczór (`evening`). Wieczór to dotychczasowy pokój: `talkId` = `roomId`. Metody `rooms.*` działają dalej i patrzą na te same dane. Wiadomość nowego rodzaju `rooms.messages` pokazuje jako tekst z `TALK_LINES`.
+**Trzy rodzaje, jedna lista.** We dwoje (`pair`), stała grupa (`crew`) i wieczór (`evening`). Wieczór to dotychczasowy pokój: `talkId` = `roomId`. Metody `rooms.*` działają dalej i patrzą na te same dane. Wiadomość nowego rodzaju `rooms.messages` pokazuje jako tekst z `TALK_LINES`.
 
-| | We dwoje | Ekipa | Wieczór |
+| | We dwoje | Grupa | Wieczór |
 |---|---|---|---|
 | Kto zaczyna | znajomy znajomemu | każdy | każdy (`rooms.create`) |
 | Ile osób | 2 | do 30 | jak pokój |
-| Kto dodaje | nikt | każdy w środku, swoich znajomych albo linkiem | jak ekipa, do odsłonięcia zdjęć |
+| Kto dodaje | nikt | każdy w środku, swoich znajomych albo linkiem | jak grupa, do odsłonięcia zdjęć |
 | Kto usuwa osobę | nikt | założyciel | założyciel |
 | Nowy widzi | | od chwili wejścia | wszystko |
 | Jak długo trwa | bez końca | bez końca | 30 dni po odsłonięciu zdjęć |
 
-Wiadomości we dwoje i w ekipie kasujemy po 365 dniach. Ekran mówi o tym w ustawieniach rozmowy.
+Wiadomości we dwoje i w grupie kasujemy po 365 dniach. Ekran mówi o tym w ustawieniach rozmowy.
 
 **We dwoje**
 
@@ -609,8 +616,8 @@ Wiadomości we dwoje i w ekipie kasujemy po 365 dniach. Ekran mówi o tym w usta
 **W grupie**
 
 - Osoby, którą blokuję, nie widzę: jej wiadomości, reakcji i słów w cytatach. Ona widzi moje, bo inaczej by się domyśliła. Reszta widzi wszystko.
-- Kto wyszedł sam, wraca tylko linkiem. Kogo usunął założyciel, tego może dodać tylko założyciel, w ekipie i w wieczorze. Wyjście chwilę przed usunięciem niczego nie zmienia: `removePerson` i `removeMember` działają też na kogoś, kto właśnie wyszedł, i zmieniają kod.
-- Założyciel wychodzi: zostaje nim osoba, która jest najdłużej. Wychodzi ostatnia: ekipa znika.
+- Kto wyszedł sam, wraca tylko linkiem. Kogo usunął założyciel, tego może dodać tylko założyciel, w grupie i w wieczorze. Wyjście chwilę przed usunięciem niczego nie zmienia: `removePerson` i `removeMember` działają też na kogoś, kto właśnie wyszedł, i zmieniają kod.
+- Założyciel wychodzi: zostaje nim osoba, która jest najdłużej. Wychodzi ostatnia: grupa znika.
 - Kto nie jest w środku, dostaje `not_found`, także przy pliku.
 
 **Wiadomość**
@@ -655,7 +662,7 @@ Supabase Realtime może kiedyś przysyłać samo „coś się zmieniło” (bez 
 - Godziny ciszy (domyślnie 23:00–8:00): przychodzi bez dźwięku, także wspomnienie.
 - Reakcje, głosy i przesunięcie „Będę o” nie wysyłają nic. „Jestem” wysyła, ale nie do osób, które weszły po tej wiadomości.
 - Edycja poprawia też wpis w skrzynce, nawet przeczytany, i nie dzwoni.
-- „Dodaje Cię do ekipy” z jednej rozmowy przychodzi najwyżej 3 razy na dobę, choćby ktoś dodawał i usuwał w kółko.
+- „Dodaje Cię do grupy” z jednej rozmowy przychodzi najwyżej 3 razy na dobę, choćby ktoś dodawał i usuwał w kółko.
 - Kto ma rozmowę otwartą (`talks.sync` w ostatnich 10 sekundach), nie dostaje powiadomienia. Wystarczy zapisywać to raz na 5 sekund, nie przy każdym pytaniu.
 
 **Karty.** Wydarzenie, oferta i moja rezerwacja (`event`, `offer`, `booking` w `talks.send`) to karty, nie kopie: mówią, co jest prawdą teraz. Odwołane wydarzenie, wyprzedana oferta i nieaktualny stolik zmieniają się w rozmowie same, najpóźniej po minucie. Rezerwację wysyła tylko jej właściciel. Druga osoba widzi lokal, dzień, godzinę i liczbę osób. Notatki, telefonu i nazwiska nie widzi.
@@ -664,7 +671,7 @@ Supabase Realtime może kiedyś przysyłać samo „coś się zmieniło” (bez 
 
 **Szukanie** patrzy tylko w jedną rozmowę i tylko w to, co i tak widzę. Bez ogonków, od `TALK.searchMin` liter. Usunięte wiadomości nie wracają.
 
-**Przełączniki.** `friends` wyłącza rozmowy we dwoje, `rooms` ekipy i wieczory, `room_photos` nowe zdjęcia i głosówki. Odpowiedź: `not_allowed: off`.
+**Przełączniki.** `friends` wyłącza rozmowy we dwoje, `rooms` grupy i wieczory, `room_photos` nowe zdjęcia i głosówki. Odpowiedź: `not_allowed: off`.
 
 ## Relacje znajomych
 
@@ -679,7 +686,7 @@ Supabase Realtime może kiedyś przysyłać samo „coś się zmieniło” (bez 
 
 ## Kapsuła czasu
 
-**Co to jest** (`capsules.*`). Zdjęcia, głosówki i słowa, zamknięte do dnia albo do powrotu w to samo miejsce. Sam, we dwoje ze znajomym albo z ekipą. Z ekipą wchodzą ci, którzy są w niej w chwili założenia.
+**Co to jest** (`capsules.*`). Zdjęcia, głosówki i słowa, zamknięte do dnia albo do powrotu w to samo miejsce. Sam, we dwoje ze znajomym albo z grupą. Z grupą wchodzą ci, którzy są w niej w chwili założenia.
 
 | Stan | Znaczy |
 |---|---|
@@ -693,21 +700,21 @@ Supabase Realtime może kiedyś przysyłać samo „coś się zmieniło” (bez 
 - **Dzień otwarcia:** od jutra do `CAPSULE.years` lat. Przy „gdy wrócimy” otwiera się sama po tylu latach. Kto wróci, ten ma `ready`; reszta czeka, aż ktoś otworzy. Gdy lokal zniknie z TAPI, nikt na powrót nie czeka.
 - **Za wcześnie:** `too_soon`, a przy powrocie `not_allowed: needs_tap`.
 - **Powiadomienia:** `capsule_started` dla osób, które ktoś do niej zaprosił, `capsule_ready` raz na osobę (rano o `CAPSULE.ringAt` albo zaraz po powrocie) i `capsule_opened` dla reszty, gdy ktoś otworzy.
-- **Wyjście** zabiera wszystko, co moje. Wyjście z ekipy, usunięcie z niej i usunięcie konta robią to samo. Opiekunem zostaje następna osoba, a ostatnia zabiera kapsułę ze sobą.
+- **Wyjście** zabiera wszystko, co moje. Wyjście z grupy, usunięcie z niej i usunięcie konta robią to samo. Opiekunem zostaje następna osoba, a ostatnia zabiera kapsułę ze sobą.
 - **Blokada** we dwoje działa jak przy rozmowie: kapsuła znika obojgu, a po odblokowaniu wraca. Dwoje, którzy nie są już znajomymi, zachowują to, co jest w środku, ale nic nie dokładają (`not_allowed: state`).
 - **Paczka z danymi** przed otwarciem mówi, co to za rzecz i kiedy włożona, bez treści.
 
 ## Grupy
 
-**Co to jest** (`groups.*`). Otwarta grupa to stała ekipa, którą prowadzący pokazał miejscowości: temat, opis, miejscowość. Rozmowa, ludzie i kod zostają te same (`talks.*`), więc jej `id` to `talkId`.
+**Co to jest** (`groups.*`). To stała grupa, którą prowadzący pokazał miejscowości: temat, opis, miejscowość. Rozmowa, ludzie i kod zostają te same (`talks.*`), więc jej `id` to `talkId`.
 
-- **Miejscowość widzi** nazwę, znak, opis i liczbę osób. Kto w niej jest i co pisze, widać dopiero w środku. Zamkniętej ekipy nie ma na liście, a prośba o nią to `not_found`.
+- **Miejscowość widzi** nazwę, znak, opis i liczbę osób. Kto w niej jest i co pisze, widać dopiero w środku. Zamkniętej grupy nie ma na liście, a prośba o nią to `not_found`.
 - **Otwiera** tylko prowadzący, z kontem starszym niż `GROUP.accountDays` dni (`too_soon`), najwyżej `GROUP.perPerson` naraz.
 - **Prośba** czeka `GROUP.askDays` dni, najwyżej `GROUP.asks` naraz. Prowadzący widzi pierwsze imię, zdjęcie, nick i słowa. Może tę osobę zablokować albo zgłosić, choć się nie znają.
 - **Odmowa jest cicha:** proszący dalej widzi `asked`, także po cofnięciu i wysłaniu znowu. Drugi dzwonek nie idzie.
 - **Miejsca:** `TALK.crewMembers`. Dwie zgody na ostatnie miejsce to jedna osoba w środku i jedno `full`.
 - **Wyproszony i zablokowany** nie widzi jej na liście. Gdy prowadzący wychodzi, prośby przejmuje następny.
-- **Zdjęta przez admina** znika z listy i nie da się jej otworzyć znowu (`not_allowed: blocked`). Ekipa w środku zostaje.
+- **Zdjęta przez admina** znika z listy i nie da się jej otworzyć znowu (`not_allowed: blocked`). Grupa w środku zostaje.
 
 ## Strona znajomego i znajomi na mapie
 
@@ -763,6 +770,8 @@ Wszystko, co ekrany liczą z odpowiedzi, stoi w `src/view/biz/silnik/`. Liczy si
 - **Plik CSV** (`resultsCsv`) i **raport miesiąca** (`reportOf` + `reportImage`) powstają na telefonie. Powiadomienie `biz_month_report` przychodzi pierwszego dnia miesiąca o 10:00, w pakietach z wynikami co najmniej za 31 dni.
 - **Stuknięcia na bieżąco** (`BizNotifyPrefs.taps`) są na start wyłączone i przychodzą zbiorczo, najwyżej co `LIMITS.tapsDigestMin` minut. Na otwartym ekranie „Dziś” nowość wykrywa `newsOf`.
 - **Przewodnik i pomoc** (`tourOf`, `helpOf`): czy ktoś je już widział, pamięta telefon, nie konto.
+
+**Warianty dań.** Pozycja menu ma jedną cenę i nie ma pola na rozmiar. Mała i duża, 300 i 500 ml, bilet normalny i ulgowy to osobne pozycje obok siebie, z rozmiarem na końcu nazwy po przecinku („Kofola z kranu, 300 ml”, „Kofola z kranu, 500 ml”), każda z własną ceną, przeceną i „dziś nie ma”. Cena muzeum w planie to pierwsza dostępna pozycja z ceną, więc bilet normalny stoi na górze listy.
 
 **Menu z kilku stron.** Każde zdjęcie to osobne `media.upload(…, 'menu_scan')` i `biz.menu.scan`, na raz najwyżej `MENU_SCAN.pages`. PDF idzie w całości, do `MENU_SCAN.pdfPages` stron i `MENU_SCAN.pdfBytes` bajtów. Szkice skleja `joinDrafts`, liczy je `countDraft`, a `languagesOf` mówi, które języki są gotowe. Język, którego nie ma na karcie, zostaje pusty: nic nie tłumaczymy po cichu. Za długi plik to `invalid: photo too_long`, za ciężki `too_big`, nieczytelny `format`.
 
@@ -930,9 +939,18 @@ Z rozmowy dźwięk idzie raz, a następny dopiero, gdy osoba do niej zajrzy (zas
 
 ## Co baza musi znać
 
-Tabela `app_config` ma jeden wiersz na każdy klucz obiektu `APP_CONFIG` z `business.ts`: `terms`, `city`, `prices`, `trial`, `renewal`, `plans`, `goal`, `tap`, `points`, `day_starts`, `levels`, `fog`, `offer`, `coupon`, `booking`, `planner`, `friends`, `room`, `talk`, `moment`, `capsule`, `group`, `limits`, `queue_due_hours`, `link_hosts`, `fresh`, `trait`, `traits`, `popular`, `recommend`, `follow`, `discover`, `remind`, `text`, `alcohol`, `interests`, `decision_reasons`, `queue_kinds`, `months`, `stickers`, `poll_questions`, `talk_lines`, `notifications`, `countries`, `town`, `logo`, `cards`, `handle`, `collection`, `wish`, `cities`, `order_names`, `sticker_order`, `venue_ranks`, `menu_scan`.
+Tabela `app_config` ma jeden wiersz na każdy klucz obiektu `APP_CONFIG` z `business.ts`: `terms`, `city`, `prices`, `trial`, `renewal`, `plans`, `goal`, `tap`, `points`, `day_starts`, `levels`, `fog`, `offer`, `coupon`, `booking`, `planner`, `friends`, `room`, `talk`, `moment`, `film`, `letters`, `capsule`, `group`, `limits`, `queue_due_hours`, `link_hosts`, `fresh`, `trait`, `traits`, `popular`, `recommend`, `follow`, `discover`, `remind`, `text`, `alcohol`, `interests`, `venue_kinds`, `event_kinds`, `spot_kinds`, `group_topics`, `decision_reasons`, `queue_kinds`, `months`, `stickers`, `poll_questions`, `talk_lines`, `notifications`, `countries`, `town`, `logo`, `cards`, `handle`, `collection`, `wish`, `cities`, `order_names`, `sticker_order`, `venue_ranks`, `menu_scan`, `google`.
 
-Migrację tworzymy z tego obiektu, nie przepisujemy ręcznie. Zmiana liczby = zmiana w `business.ts` i nowa migracja. Wyjątek: cel z panelu (`admin.business.setGoal`) baza trzyma u siebie.
+Migrację tworzymy z tego obiektu, nie przepisujemy ręcznie. Zmiana liczby albo słów powiadomienia = zmiana w `business.ts` i nowa migracja `NNNN_liczby.sql`. Wyjątek: cel z panelu (`admin.business.setGoal`) baza trzyma u siebie.
+
+**Kolejność wgrywania na prawdziwy serwer** (krok po kroku w `docs/BAZA.md`):
+
+1. Wszystkie pliki z `supabase/migrations` po numerach, jednym `npx supabase db push --remote`. Nigdy pojedynczo ani ręcznie z edytora: pliki `_liczby.sql` nadpisują się nawzajem i prawdziwy jest tylko ostatni. Luki w numerach (0050, 0053, 0054, 0067) są zwykłe, niczego nie brakuje.
+2. Najpierw `--dry-run`. Gdy lista zawiera numer niższy od czegoś, co już jest na serwerze (kilka osób pisało naraz), `db push` odmawia. Wtedy `--include-all`, a potem nowy `_liczby.sql` z najwyższym numerem, żeby ostatnie słowo miały aktualne liczby.
+3. Dopiero po migracjach `config push` (logowanie), funkcje i `supabase/cron.sql`. Aplikacja na końcu: nowa pyta o rzeczy, których stara baza nie zna.
+4. `select * from private.health();` i pięć minut sprawdzania.
+
+Wgranej migracji się nie zmienia. Poprawka to nowy plik z następnym wolnym numerem.
 
 ## Pliki
 
@@ -941,7 +959,7 @@ Migrację tworzymy z tego obiektu, nie przepisujemy ręcznie. Zmiana liczby = zm
 | profil, lokal, menu, oferta, relacja, wydarzenie, atrakcja | każdy (`public/…`) |
 | film w relacji lokalu | każdy (`film/…`), dopóki relacja trwa |
 | zdjęcia z pokoju | członkowie pokoju, po odsłonięciu; admin, gdy ktoś zgłosił zdjęcie (`private/…`) |
-| zdjęcie i głosówka z rozmowy, zdjęcie ekipy | osoby w tej rozmowie, dopóki w niej są; admin, gdy ktoś zgłosił wiadomość (`private/…`) |
+| zdjęcie i głosówka z rozmowy, zdjęcie grupy | osoby w tej rozmowie, dopóki w niej są; admin, gdy ktoś zgłosił wiadomość (`private/…`) |
 | zdjęcie z relacji znajomego | autor i znajomi, którzy ją widzą, przez dobę; admin, gdy ktoś ją zgłosił (`private/…`) |
 | zdjęcie i głosówka z kapsuły | osoby w kapsule, dopiero po otwarciu; admin, gdy ktoś zgłosił rzecz (`private/…`) |
 | dokument lokalu, zdjęcie karty do odczytania | nadawca i admin (`private/…`) |
@@ -971,7 +989,7 @@ Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Nie
 ## Historia zmian
 
 - **Wersja 1** (30.12.2026): pierwsza zamrożona. Po przeglądzie ekran po ekranie doszły klucze powtórzeń, blokada całego lokalu przy rezerwacji, kody stojaków przed wysyłką, stuknięcie próbne zespołu, dzień pracy od 5:00, podgląd zaproszeń, odnowienia planu, narzędzia pokazu i węższe dane publiczne. Usunięte: logowanie Apple i osobne `clientId`.
-- **Dopisek** (30.12.2026): rozmowy. 26 metod `talks.*`, nowe rodzaje wiadomości, link do ekipy (`/c/<kod>`), cztery nowe powiadomienia, limit `talks`, pliki `talk` i `talk_picture` oraz głosówki. Nic nie znika: `rooms.*` działa jak dotąd. Liczba metod wcześniej mówiła 166, było 168.
+- **Dopisek** (30.12.2026): rozmowy. 26 metod `talks.*`, nowe rodzaje wiadomości, link do grupy (`/c/<kod>`), cztery nowe powiadomienia, limit `talks`, pliki `talk` i `talk_picture` oraz głosówki. Nic nie znika: `rooms.*` działa jak dotąd. Liczba metod wcześniej mówiła 166, było 168.
 - **Dopisek** (31.12.2026): wygląd zdjęcia i e-wizytówki, dwie metody. Wszystkie nowe pola są nieobowiązkowe.
   - Zdjęcie może mieć przybliżenie (`zoom`, 1–3), odcień (`hue`, 0–359; `null` = zdjęcie bez wyraźnego koloru) i wycinek (`cut`): tę samą rzecz bez tła, z miejscem w zdjęciu albo z ustawieniem przed oknem. Odcień i kadr liczy telefon przy wysyłaniu zdjęcia. Wycinek to plik PNG albo WebP wysłany jako `cut`; baza trzyma go tak długo jak zdjęcie.
   - Odcień lokalu: wybrany przez właściciela albo, gdy nic nie wybrał, z pierwszego zdjęcia.
@@ -1017,3 +1035,4 @@ Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Nie
 - **Dopisek** (31.12.2026): Google. Metoda `venues.google` (numer miejsca i klucz do strony, na której Google rysuje kartę; `null` = Google nie zna miejsca) i przełącznik `google`, na start wyłączony. W pokazie zawsze `not_allowed: off`. Oceny z Google nie przechodzą przez nasz serwer, nie są zapisywane i nie wchodzą do średniej ani do kolejności. Migracja `0043_google`, liczby `GOOGLE_CARD`.
 - **Dopisek** (31.12.2026): plan zawsze na widoku. `PlanState.since` (początek okresu, który działa; z `until` daje „ile zostało”), `AdminVenueRow.planUntil` i `planRenew`, a `admin.venues.list` z `ending: true` pokazuje tylko próby i opłacone plany, które kończą się w ciągu 7 dni, najbliższe na górze. Obsługa lokalu dalej zna tylko nazwę planu (`BizVenueRef.plan`), bez terminu i kwot. Migracja `0049_plan_firmy`.
 - **Dopisek** (1.01.2027): relacje. Guzik relacji może prowadzić do karty dań (`StoryAction` `menu`; gdy menu zniknie, `works` jest `false` i guzik prowadzi do wizytówki), migracja `0058_relacja_menu`. `ReportCase.video` (film zgłoszonej relacji, obok `photo`; admin ogląda go z dźwiękiem, dopóki sprawa jest otwarta), migracja `0059_zgloszony_film`.
+- **Dopisek** (2.01.2027): plan i słowa, bez nowych metod i pól. Zasada kwoty działa także na wyjeździe i w `plans.refill` (migracja `0064_plan_na_kilka_dni`, opis: „Plan dnia”). Powiadomienia i raporty dla lokalu liczą „wizyty”, nie „stuknięcia” (`0066_liczby`); w panelu TAPI „stuknięć dziś” zostaje, bo to liczba zbliżeń telefonu. Liczba metod wcześniej mówiła 277, jest 288.

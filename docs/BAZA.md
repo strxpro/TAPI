@@ -21,6 +21,11 @@ npx supabase db push --remote
 
 `link` pyta, który to projekt. `--dry-run` tylko pokazuje listę: w nowym projekcie mają tam być wszystkie pliki od `0001` do ostatniego. Ostatnie polecenie je wgrywa. Tworzy też kubły na zdjęcia i zegar bazy.
 
+- **Zawsze wszystkie, po numerach.** Nie wklejaj plików ręcznie i nie wybieraj kilku. Pliki `_liczby.sql` zawierają wszystkie liczby i słowa powiadomień naraz, więc prawdziwy jest tylko ostatni z nich.
+- **Luki w numerach są zwykłe** (0050, 0053, 0054, 0067 nie istnieją). Niczego nie brakuje.
+- **Przy następnych wgraniach** lista pokaże tylko nowe pliki. Gdy jest wśród nich numer niższy od czegoś, co już jest na serwerze, `db push` odmówi. Dopisz wtedy `--include-all`, a potem dodaj nowy `_liczby.sql` z najwyższym numerem (jak, mówi „Warto wiedzieć”), żeby ostatnie słowo miały aktualne liczby.
+- **Najpierw baza, potem aplikacja.** Nowa aplikacja pyta o rzeczy, których stara baza nie zna.
+
 > **Tylko stary projekt.** `npx supabase migration list --remote` pokaże, co już w nim jest. Jeśli tabele z plików 0001–0005 istnieją, a lista ich nie zna, powiedz to bazie: `npx supabase migration repair --remote --status applied 0001 0002 0003 0004 0005`. Dopiero potem `db push`. Wiersze starych tabel zostają w schemacie `legacy`.
 
 ## 3. Logowanie kodem
@@ -82,13 +87,13 @@ Powiadomienia na zablokowany ekran wymagają jeszcze zbudowanej aplikacji: `docs
 
 ## 7. Rozmowy
 
-We dwoje, ekipa i wieczór to jedna tabela rozmów (`rooms`, pole `kind`) i jedna tabela wiadomości (`room_messages`). Osobno stoją reakcje (`talk_reactions`), głosy w ankietach (`talk_votes`) i to, kto z ekipy wyszedł albo został usunięty (`talk_left`). Wszystko jest w plikach od `0019` do `0022`. Tabel nie czyta nikt z zewnątrz, tylko funkcje `api_talks_*` i `api_rooms_*`.
+We dwoje, grupa i wieczór to jedna tabela rozmów (`rooms`, pole `kind`) i jedna tabela wiadomości (`room_messages`). Osobno stoją reakcje (`talk_reactions`), głosy w ankietach (`talk_votes`) i to, kto z grupy wyszedł albo został usunięty (`talk_left`). Wszystko jest w plikach od `0019` do `0022`. Tabel nie czyta nikt z zewnątrz, tylko funkcje `api_talks_*` i `api_rooms_*`.
 
 Kto co widzi:
 
 - Rozmowę we dwoje zaczynają tylko znajomi. Koniec znajomości: zostaje do czytania. Blokada: znika obu osobom razem ze zdjęciami, głosówkami i wpisami w skrzynce. Po odblokowaniu wraca do czytania, a gdy znów są znajomymi, także do pisania.
-- Do ekipy dodaje znajomy albo link. Kto dołącza, nie widzi tego, co było przed nim. Kto wychodzi, od razu nie widzi niczego.
-- Kogo usunął założyciel ekipy albo wieczoru, tego wpuści tylko założyciel. Nowy link też nie pomoże, ani wyjście chwilę przed usunięciem.
+- Do grupy dodaje znajomy albo link. Kto dołącza, nie widzi tego, co było przed nim. Kto wychodzi, od razu nie widzi niczego.
+- Kogo usunął założyciel grupy albo wieczoru, tego wpuści tylko założyciel. Nowy link też nie pomoże, ani wyjście chwilę przed usunięciem.
 - Zdjęcia i głosówki leżą w kuble `private`. Adres pliku dostaje tylko ktoś, kto widzi wiadomość, i ten adres działa krótko. Admin otworzy plik dopiero wtedy, gdy ktoś go zgłosi.
 
 Co kasuje się samo:
@@ -99,11 +104,11 @@ Co kasuje się samo:
 | Zdjęcie albo głosówka usuniętej wiadomości | nikt ich nie otworzy od razu, a z dysku znikają przy nocnym sprzątaniu, najpóźniej drugiej nocy |
 | Treść usunięta przez admina | po godzinie, żeby zdążyć z „Cofnij” |
 | Punkt na mapie z „Jestem tu” | po 24 godzinach, wiadomość zostaje |
-| Wiadomości we dwoje i w ekipie | po 365 dniach |
+| Wiadomości we dwoje i w grupie | po 365 dniach |
 | Wieczór razem ze wszystkim | po czasie z `ROOM.keepDays` |
 | Usunięte konto: wiadomości, reakcje, głosy i rozmowy we dwoje | razem z kontem, pliki przy nocnym sprzątaniu |
 
-Liczby (osoby w ekipie, wiadomości na minutę, zdjęcia na dzień, długość głosówki) stoją w `TALK` w `src/view/config/business.ts`.
+Liczby (osoby w grupie, wiadomości na minutę, zdjęcia na dzień, długość głosówki) stoją w `TALK` w `src/view/config/business.ts`.
 
 Dla kogoś, kto to rozwija:
 
@@ -136,11 +141,12 @@ Pliki `0029` (tabele) i `0030` (funkcje). Jedna nowa tabela: `venue_views`, ile 
 
 ## 10. Plan dnia
 
-Plik `0028`. Bez nowych tabel: plan leży w `plans` razem z pytaniem, a atrakcje w `spots` dostały rodzaj, dzielnicę, link i `checks` (co gość ma sprawdzić u nich). Pytanie to też „z kim” i „co lubię”: widzi je tylko autor, jest w jego paczce z danymi i znika z kontem.
+Plik `0028`, potem `0055` (kwota), `0061` (kolejność i posiłki) i `0064` (wyjazdy). Bez nowych tabel: plan leży w `plans` razem z pytaniem, a atrakcje w `spots` dostały rodzaj, dzielnicę, link i `checks` (co gość ma sprawdzić u nich). Pytanie to też „z kim” i „co lubię”: widzi je tylko autor, jest w jego paczce z danymi i znika z kontem.
 
 - Układanie to `private.plan_generate`, te same zasady co w pokazie. Zmieniasz zasadę w jednym miejscu, zmień w drugim: `npm test -- plan-zgodnosc` losuje plany i porównuje każdą odpowiedź.
+- **Większa kwota nigdy nie daje tańszego planu**, także na kilka dni i przy jednym dniu od nowa. Jak to działa, mówi „Kwota” w `docs/KONTRAKT.md`. Liczby są w `PLANNER` (`rungs`, `rich`, `stepDays`).
 - Plik wgrywa 60 atrakcji Krakowa. Położenia wpisano ręcznie, dokładność to około 100 metrów. Godziny i ceny uzupełnia człowiek w panelu admina, wtedy zdejmuje „sprawdź u nich”.
-- Szybkość na 1000 lokali: jeden dzień w ułamku sekundy, 60 dni w półtorej. Dłużej niż 3 sekundy baza nie pozwala pytać nikomu bez konta.
+- Szybkość na 1000 lokali w jednym mieście: jeden dzień w pół sekundy, tydzień w jednej, 60 dni w dwie do trzech. Dłużej niż 3 sekundy baza nie pozwala pytać nikomu bez konta. Gdy jedno miasto będzie miało więcej lokali, najprościej zmniejszyć `PLANNER.stepDays`.
 
 ## 11. Ja, znajomi i czat, część druga
 
@@ -174,7 +180,7 @@ Pliki `0034` (tabele), `0035` (funkcje) i `0036` (liczby). Zachowanie: `docs/KON
 |---|---|
 | `moments`, `moment_seen`, `moment_hidden` | relacje na dobę, kto widział, kto nigdy nie widzi moich |
 | `capsules`, `capsule_people`, `capsule_things` | kapsuły, kto w nich jest, co jest w środku |
-| `open_groups`, `group_asks` | co ekipa mówi o sobie miejscowości i prośby o wejście |
+| `open_groups`, `group_asks` | co grupa mówi o sobie miejscowości i prośby o wejście |
 
 - **Telefon nie dotknie tych tabel wprost**, ma do nich zero praw. Do treści są jedne drzwi: `private.sees_moment`, `private.sees_thing`, `private.capsule_of` i `private.group_for`. Pytają je listy, pliki i zgłoszenia. Nowa funkcja, która coś z tego pokazuje, też musi je zapytać.
 - **Kapsuła przed otwarciem** nie wychodzi z żadnej funkcji i z magazynu, także do autora i admina. Kto ma klucz do całej bazy (Ty w panelu Supabase), technicznie widzi wszystko, tak jak rozmowy. Polityka prywatności mówi to wprost.
@@ -196,7 +202,7 @@ Plik `0040`. Trzy kolumny w `venues`: `listing` (skąd i kiedy to wiemy; null = 
 ## Warto wiedzieć
 
 - Darmowy projekt Supabase zasypia po tygodniu bez ruchu. Przed otwarciem dla gości przejdź na płatny: ma też codzienne kopie.
-- Zmieniasz cenę albo limit w `src/view/config/business.ts`? `node supabase/tests/app-config.mjs > supabase/migrations/0023_liczby.sql` (kolejny wolny numer), potem `npx supabase db push --remote`.
+- Zmieniasz cenę albo limit w `src/view/config/business.ts`? `node supabase/tests/app-config.mjs > supabase/migrations/0069_liczby.sql` (kolejny wolny numer), potem `npx supabase db push --remote`.
 - Wgranych migracji nie zmieniaj. Każda poprawka to nowy plik z następnym numerem.
 - `npm run test:db` sprawdza całą bazę na komputerze programisty, na pustym PostgreSQL, nigdy na prawdziwym projekcie.
 
