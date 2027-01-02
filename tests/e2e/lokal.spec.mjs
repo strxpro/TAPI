@@ -303,8 +303,10 @@ test('zgłoszenie: nieuznany kupon idzie razem z numerem kuponu, relację znajom
   await h.emit('back', {});
   await h.wait(500);
   const one = (await call(h, 'moments.at', { venueId: 'v-siorb' })).value.friends.find((ring) => !ring.me);
-  await show(h, 'guest.moments-here', { venueId: 'v-siorb', personId: one.person.id });
-  await h.tap(top(h).getByRole('button', { name: 'Zgłoś' }));
+  await show(h, 'guest.moment', { venueId: 'v-siorb', personId: one.person.id });
+  await h.tap(top(h).getByRole('button', { name: 'Więcej' }));
+  await h.wait(500);
+  await h.tap(h.page.getByRole('button', { name: /^Zgłoś/ }));
   await h.wait(500);
   await h.tap(h.page.getByRole('radio', { name: 'Spam' }));
   await h.tap(h.page.getByRole('button', { name: 'Wyślij zgłoszenie' }));
@@ -505,7 +507,7 @@ test('obserwowanie: widać od razu, zostaje, a dzwonek pyta osobno', phone, asyn
   await expect(h.page.getByRole('dialog').getByRole('switch', { name: 'Powiadomienia o nowościach' })).toHaveCount(was ? 0 : 1);
 });
 
-test('relacja znajomej osoby z tego miejsca: podpisana, obejrzana, odpowiedź idzie do rozmowy', phone, async (h) => {
+test('relacja znajomej osoby z tego miejsca: na cały ekran jak wszędzie, obejrzana, odpowiedź idzie do rozmowy', phone, async (h) => {
   await signIn(h);
   const all = (await call(h, 'venues.list', {})).value.items;
   let place = null;
@@ -515,12 +517,45 @@ test('relacja znajomej osoby z tego miejsca: podpisana, obejrzana, odpowiedź id
   const ring = (await call(h, 'moments.at', { venueId: place })).value.friends.find((one) => !one.me);
   await venue(h, place);
   await h.tap(part(h, 'going').getByRole('button', { name: new RegExp(ring.person.name) }));
-  await expect.poll(() => screenName(h)).toBe('guest.moments-here');
+  await expect.poll(() => screenName(h)).toBe('guest.moment');
   await expect(top(h).getByText(ring.person.name).first()).toBeVisible();
   await expect.poll(async () => (await call(h, 'moments.at', { venueId: place })).value.friends.find((one) => one.person.id === ring.person.id).moments[0].seen).toBe(true);
   await top(h).getByRole('textbox').fill('Zajmij mi miejsce');
   await h.tap(top(h).getByRole('button', { name: 'Wyślij' }));
   await expect.poll(async () => JSON.stringify((await call(h, 'talks.list', {})).value)).toContain('Zajmij mi miejsce');
+});
+
+test('relacja bez zdjęcia: słowa stoją w kółku w jej kolorze albo pod nim, nigdy na obcym rysunku', phone, async (h) => {
+  await signIn(h);
+  for (const [id, text, where] of [['v-siorb', 'Najlepsza zupa w mieście', '.l-told'], ['v-zorzyk', 'Dziś bez kolejki, a zupa z soczewicy lepsza niż u mamy. Wpadajcie!', 'button > b']]) {
+    expect((await call(h, 'moments.add', { venueId: id, theme: 'coral', text })).code).toBe(undefined);
+    await venue(h, id);
+    const mine = part(h, 'going').getByRole('button', { name: /^Twoja relacja/ });
+    await expect(mine.locator('.okno')).toHaveCount(0);
+    expect((await part(h, 'going').locator(where).allInnerTexts()).join(' ').replace(/\s+/g, ' ')).toContain(text);
+    await h.tap(mine);
+    await expect.poll(() => screenName(h)).toBe('guest.moment');
+    await expect(top(h).getByText(text)).toBeVisible();
+    await h.emit('back', {});
+    await expect.poll(() => screenName(h)).toBe('guest.venue');
+  }
+});
+
+test('lokal bez menu: tytuł, jedno zdanie i dwa guziki, które dzwonią i otwierają stronę; muzeum mówi „Bilety”, sklep „W sklepie”', phone, async (h) => {
+  await venue(h, 'v-alchemia');
+  const none = part(h, 'menu');
+  await expect(none.getByRole('heading', { name: 'Menu jeszcze tu nie ma' })).toBeVisible();
+  const [title, line] = [await none.locator('h2').boundingBox(), await none.locator('.l-about').boundingBox()];
+  expect(line.y).toBeGreaterThanOrEqual(title.y + title.height);
+  await h.tap(none.getByRole('button', { name: 'Zadzwoń' }));
+  await h.tap(none.getByRole('button', { name: 'Strona' }));
+  await expect.poll(async () => (await h.calls()).filter(({ method }) => method.startsWith('open.')).length).toBe(2);
+  for (const [id, word] of [['v-mocak', 'Bilety'], ['v-lokator', 'W sklepie']]) {
+    await venue(h, id);
+    await expect(part(h, 'menu').getByRole('heading', { name: word })).toHaveCount(1);
+    await expect(top(h).locator('.l-card').getByRole('button', { name: word, exact: true })).toBeVisible();
+    await expect(top(h).locator('.l-card').getByRole('button', { name: 'Menu', exact: true })).toHaveCount(0);
+  }
 });
 
 for (const [width, height, locale] of [[320, 568, 'it'], [360, 640, 'pl'], [430, 932, 'en']]) {

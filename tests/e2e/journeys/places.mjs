@@ -103,7 +103,6 @@ export const paramsOf = (it) => ({
   'guest.invite': { kind: 'friend', code: 'NIEZNANY' },
   'guest.friend': { personId: it.friend?.id },
   'guest.moment': { personId: it.friend?.id },
-  'guest.moments-here': { venueId: it.venueId, personId: it.friend?.id },
   'guest.talk': { talkId: it.talkId },
   'guest.talk-about': { talkId: it.talkId },
   'guest.talk-photos': { talkId: it.talkId },

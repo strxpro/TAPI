@@ -14,7 +14,7 @@ import { copy } from './copy';
 import type { Shown } from './Head';
 import { Here } from './Here';
 import { isHoliday } from '../../api/holiday';
-import { average, todayAt, useKeep, useMetres, useOpenWords } from './parts';
+import { average, menuWord, todayAt, useKeep, useMetres, useOpenWords } from './parts';
 
 /** The way there: the same sheet as on the map. */
 export const goThere = (venue: { lat: number; lng: number; name: string }, distanceM: number | null): void => void sheets.open('way', { lat: venue.lat, lng: venue.lng, name: venue.name, distanceM });
@@ -88,7 +88,7 @@ export function Card({ venue, refetch, onHours, onTable, onMenu }: { venue: Show
       {festive ? <p className="l-given l-fest">{t('holiday')}</p> : null}
       <div className="l-do" data-three={onMenu ? '' : undefined}>
         <Button icon="route" onPress={() => goThere(venue, metres)}>{t('route')}</Button>
-        {onMenu ? <Button look="soft" icon="menu" onPress={onMenu}>{t('menu')}</Button> : null}
+        {onMenu ? <Button look="soft" icon="menu" onPress={onMenu}>{t(menuWord(venue))}</Button> : null}
         {table ? <Button look="full" icon="calendar" morph={`booking-${table.id}`} label={t('yourTable')} onPress={(press) => router.push('guest.booking', { bookingId: table.id }, press)}>{t('tableTime', { time: f.time(table.time) })}</Button>
           : books ? <Button look="full" icon="calendar" onPress={onTable}>{t('tableShort')}</Button>
             : <Button look="full" icon={plan.act.state === 'done' ? 'check' : 'plus'} act={plan.act.state === 'done' ? undefined : plan.act} onPress={plan.act.state === 'done' ? plan.open : undefined}>{t(plan.act.state === 'done' ? 'inPlan' : 'toPlan')}</Button>}

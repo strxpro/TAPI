@@ -5,6 +5,7 @@ import dojazd from '../../../src/view/guest/dojazd';
 import ja from '../../../src/view/guest/ja';
 import lokal from '../../../src/view/guest/lokal';
 import mapa from '../../../src/view/guest/mapa';
+import relacje from '../../../src/view/guest/relacje';
 import rezerwacja from '../../../src/view/guest/rezerwacja';
 import { router, sheets, startShell, worlds } from '../../../src/view/shell/app';
 import { Boot } from '../../../src/view/shell/Boot';
@@ -16,7 +17,7 @@ function App() {
 }
 async function load() {
   const api = await startApi({ demo: () => import('../../../src/view/api/demo').then(({ createDemo }) => createDemo()) });
-  startShell({ api, features: [lokal, rezerwacja, mapa, dojazd, ja, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
+  startShell({ api, features: [lokal, rezerwacja, mapa, dojazd, ja, relacje, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
   Object.assign(window, { data, router, sheets, worlds });
   return <App />;
 }

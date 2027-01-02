@@ -1,15 +1,14 @@
 import { useMemo, useState } from 'react';
 import type { VenueDetail, VenueKind } from '../../api/contract';
 import { useT } from '../../i18n/core';
-import { Button, feel, IconButton, pressOf, Wait } from '../../kit';
+import { Button, feel, IconButton, Wait } from '../../kit';
 import { router } from '../../shell/app';
 import { useDishes } from './album';
 import { copy } from './copy';
 import { Floor } from './Floor';
-import { Still } from './menu-art';
 import { menuCopy } from './menu-copy';
 import { DishSheet, type Chosen } from './menu-more';
-import { menuWord, onlyPart, Trouble } from './parts';
+import { Ask, menuWord, onlyPart, Trouble } from './parts';
 import { plakatCopy } from './plakat-copy';
 import { Spin } from './Spin';
 
@@ -26,16 +25,14 @@ export function MenuPart({ venue }: { venue: VenueDetail }) {
   return venue.hasMenu ? <Taste venue={venue} /> : <None venue={venue} />;
 }
 
+/** Nobody has given it: one sentence and the two quickest ways to learn what they have. */
 function None({ venue }: { venue: VenueDetail }) {
-  const t = useT(copy);
   const m = useT(menuCopy);
   return (
-    <Floor part="menu" edge="torn" paint="soft">
-      <h2>{t(menuWord(venue))}</h2>
-      <button type="button" className="l-nomenu" data-press="" onClick={(event) => { feel('dotyk'); router.push('guest.menu', { venueId: venue.id }, pressOf(event, event.currentTarget)); }}>
-        <span><b>{m('empty')}</b><small>{m('emptyText')}</small></span>
-        <Still name="plate" of={venue.id} />
-      </button>
+    <Floor part="menu" edge="torn" paint="soft" className="l-nomenu">
+      <h2>{m('empty')}</h2>
+      <p className="l-about">{m('emptyText')}</p>
+      <Ask venue={venue} />
     </Floor>
   );
 }

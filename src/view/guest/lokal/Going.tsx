@@ -10,6 +10,7 @@ import { THEME_HUE } from '../rozmowa/look';
 import { rememberEvents } from '../miasto/known';
 import { useSeen } from '../miasto/seen';
 import { momentIn, storyIn, useRelacja } from '../miasto/told';
+import { InCircle, wordsFit } from '../relacje/InCircle';
 import { copy } from './copy';
 import { Floor } from './Floor';
 import { first } from './InviteCrew';
@@ -17,6 +18,8 @@ import { capital } from './parts';
 
 /** The one of the place is the biggest, its neighbours are never of one size. */
 const SIZES = [158, 124, 140, 112, 132] as const;
+/** The letters here are bigger than in the row of the city: so much of the width is left for them. */
+const TELLS = 0.76;
 
 export function Going({ venue }: { venue: VenueDetail }) {
   const t = useT(copy);
@@ -52,18 +55,21 @@ export function Going({ venue }: { venue: VenueDetail }) {
             if (!one) return null;
             const { person, me, moments } = ring;
             const size = SIZES[(i + from) % SIZES.length]!;
-            const whose = me ? t('momentMine') : t('momentOf', { name: person.name });
+            const whose = me ? t('momentMine') : first(person.name);
+            const ago = f.relative(one.at, { now });
+            const beside = !one.photo && one.text && !wordsFit(one.text, size * TELLS);
+            const hue = one.theme ? THEME_HUE[one.theme] : { id: person.id };
             return (
               <button
-                key={person.id} type="button" data-press="" data-morph={`moments-${person.id}`} aria-label={`${whose}, ${one.text || t('momentPhoto')}`} {...barwa(one.theme ? THEME_HUE[one.theme] : { id: person.id })}
-                onClick={(event) => { feel('dotyk'); router.push('guest.moments-here', { venueId: venue.id, personId: person.id }, pressOf(event, event.currentTarget)); }}
+                key={person.id} type="button" data-press="" aria-label={`${me ? t('momentMine') : t('momentOf', { name: person.name })}, ${one.text || t('momentPhoto')}`} {...barwa(hue)}
+                onClick={(event) => { feel('rosnie'); router.push('guest.moment', { personId: person.id, momentId: one.id, venueId: venue.id }, pressOf(event, event.currentTarget.querySelector('.l-told') ?? event.currentTarget, `moment-${person.id}`)); }}
               >
-                <span className="l-story-pic" data-words={one.photo ? undefined : ''} data-share="photo">
-                  <Okno photo={one.photo} size={size} cut={null} />{one.photo ? null : <q>{one.text}</q>}
-                  <Otoczka size={size} parts={moments.length} fresh={moments.filter((seen) => !seen.seen).length} runs={`going-${person.id}`} late={(i + 1) * 260} /><Person name={person.name} id={person.id} avatar={person.avatar} size={46} silent />
+                <span className="l-story-pic">
+                  <span className="l-told" data-round="" data-morph={`moment-${person.id}`} style={{ width: size, height: size }}><InCircle photo={one.photo} text={one.text ?? ''} hue={hue} size={size * TELLS} /></span>
+                  <Otoczka shape="kolo" size={size} parts={moments.length} fresh={me ? 0 : moments.filter((seen) => !seen.seen).length} runs={`going-${person.id}`} late={(i + 1) * 260} /><Person name={person.name} id={person.id} avatar={person.avatar} size={46} silent />
                 </span>
-                <b>{me ? t('momentMine') : first(person.name)}</b>
-                <small>{f.relative(one.at, { now })}</small>
+                <b>{beside ? one.text : whose}</b>
+                <small>{beside ? `${whose}, ${ago}` : ago}</small>
               </button>
             );
           })}

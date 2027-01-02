@@ -2,13 +2,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { data, isApiError, useCountdown, useMutation, useProblem, venueToday } from '../../api';
 import type { LatLng, OpenState, VenueCard, VenueDetail, Weekday } from '../../api/contract';
-import { location } from '../../feel/bridge';
+import { location, open as phone } from '../../feel/bridge';
 import { useFormat, useLocale, useT, type Format } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
-import { feel, Icon, Offline, Problem, say } from '../../kit';
+import { Button, feel, Icon, Offline, Problem, say } from '../../kit';
 import { distanceM } from '../../map/geo';
 import { router } from '../../shell/app';
 import { copy } from './copy';
+import { menuCopy } from './menu-copy';
 
 /** Under this many minutes the hour is not enough: say how long is left. */
 const SOON_MIN = 45;
@@ -130,3 +131,18 @@ export function useFollow(venue: Pick<VenueCard, 'id' | 'name' | 'followed'> & P
 
 /** "5,0", "4,7": an average always has its tenths. */
 export const average = (f: Format, value: number): string => value.toLocaleString(f.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+type Asked = Pick<Partial<VenueDetail>, 'phone' | 'links'>;
+export const canAsk = ({ phone: number, links }: Asked): boolean => Boolean(number || links?.website);
+/** What the app does not know the venue says quickest by itself: a call, or its own page. */
+export function Ask({ venue: { phone: number, links } }: { venue: Asked }) {
+  const m = useT(menuCopy);
+  const site = links?.website;
+  if (!number && !site) return null;
+  return (
+    <div className="l-do">
+      {number ? <Button icon="phone" onPress={() => { feel('dotyk'); void phone.phone(number).catch(() => {}); }}>{m('call')}</Button> : null}
+      {site ? <Button look={number ? 'line' : 'main'} icon="globe" onPress={() => { feel('dotyk'); void phone.url(site).catch(() => {}); }}>{m('site')}</Button> : null}
+    </div>
+  );
+}

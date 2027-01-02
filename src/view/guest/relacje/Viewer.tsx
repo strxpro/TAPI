@@ -26,6 +26,11 @@ import './relacje.css';
 const LATE_MS = 2_500;
 const KEYS = Object.keys(REACTIONS) as ReactionKey[];
 
+/** From the page of a place: only what was told there. */
+const toldAt = (ring: MomentRing, venueId: string): MomentRing => {
+  const moments = ring.moments.filter(({ venue }) => venue?.id === venueId);
+  return { ...ring, moments, allSeen: moments.every(({ seen }) => seen) };
+};
 const alive = (ring: MomentRing): Moment[] => ring.moments.filter((one) => Date.parse(one.until) > data.serverNow());
 
 export default function Viewer({ params, entryKey, active }: ScreenProps<'guest.moment'>) {
@@ -34,10 +39,10 @@ export default function Viewer({ params, entryKey, active }: ScreenProps<'guest.
   const close = () => void router.back();
   // The order of the first answer counts: what has just been seen must not jump away under the finger.
   const [queue, setQueue] = useState<string[] | null>(null);
-  const rings = useMemo(() => new Map([...(all.data?.mine ? [all.data.mine] : []), ...(all.data?.circles ?? []).flatMap((one) => (one.of === 'friend' ? [one.ring] : []))].map((ring) => [ring.person.id, ring])), [all.data]);
+  const { personId, momentId, venueId } = params;
+  const rings = useMemo(() => new Map([...(all.data?.mine ? [all.data.mine] : []), ...(all.data?.circles ?? []).flatMap((one) => (one.of === 'friend' ? [one.ring] : []))].map((ring) => [ring.person.id, venueId ? toldAt(ring, venueId) : ring])), [all.data, venueId]);
   // One that has just been added may not be in the answer from a moment ago: it gets the time to come.
   const [late, setLate] = useState(false);
-  const { personId, momentId } = params;
   const missing = all.status === 'ready' && !queue && (momentId ? !rings.get(personId)?.moments.some(({ id }) => id === momentId) : !rings.has(personId));
   useEffect(() => {
     if (!missing) return;

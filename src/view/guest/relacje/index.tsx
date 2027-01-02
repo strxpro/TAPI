@@ -4,8 +4,8 @@ import { defineFeature } from '../../shell/routes';
 
 declare module '../../shell/routes' {
   interface RouteParams {
-    /** The stories of one person, then of the next ones with something new. `momentId`: begins at this one. */
-    'guest.moment': { personId: Id; momentId?: Id };
+    /** The stories of one person, then of the next ones with something new. `momentId`: begins at this one. `venueId`: only those told at this place. */
+    'guest.moment': { personId: Id; momentId?: Id; venueId?: Id };
     /** A new one. `venueId`: already pinned to this place. */
     'guest.moment-new': { venueId?: Id };
   }

@@ -2,7 +2,7 @@
 /* The colour of the place from edge to edge; the card with everything else lies on it. */
 .l-room { position: absolute; inset: 0; --bar: calc(var(--safe-top, 0px) + 68px); --side: 20px; --p-ink: var(--ink); --p-sub: var(--sub); --p-field: var(--field); --p-paper: var(--surf); }
 /* Paper that lies on the full colour has its own letters again: in the dark they are light, on the colour they are not. */
-.l-room :is(.l-card, .c-ticket, .c-back, .l-moment-frame) { --ink: var(--p-ink); --sub: var(--p-sub); --field: var(--p-field); --paper: var(--p-paper); --f: var(--surf); --i: var(--p-ink); }
+.l-room :is(.l-card, .c-ticket, .c-back) { --ink: var(--p-ink); --sub: var(--p-sub); --field: var(--p-field); --paper: var(--p-paper); --f: var(--surf); --i: var(--p-ink); }
 @media (max-width: 359px) { .l-room { --side: 16px; } }
 .l-page.k-screen { background: var(--full); color: var(--onfull); }
 /* Beyond the end of the page there is paper, not the colour of the top. */
@@ -228,21 +228,6 @@
 .l-thanks > .k-pop { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 24px; background: var(--full); color: var(--onfull); }
 .l-thanks > h2 { font-family: var(--font-head); font-size: calc(33px + var(--more)); font-weight: 900; letter-spacing: -.025em; line-height: 1; }
 .l-thanks > .k-button { align-self: stretch; margin-top: 8px; }
-
-/* ── a friend's story from here ── */
-.l-whose { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.l-whose > span:last-child { min-width: 0; }
-.l-whose b { display: block; font-size: calc(20px + var(--more)); font-weight: 860; line-height: 1.1; }
-.l-whose small { display: block; font-family: var(--font-text); font-size: .875rem; font-weight: 640; letter-spacing: 0; }
-.l-moment-frame { position: relative; flex: 1 1 0px; min-height: 280px; border-radius: 34px; overflow: hidden; background: var(--surf); color: var(--ink); }
-.l-moment-frame > p { display: grid; align-items: center; height: 100%; padding: 24px; font-family: var(--font-head); font-size: calc(33px + var(--more)); font-weight: 900; letter-spacing: -.025em; line-height: 1.05; overflow-wrap: break-word; }
-.l-moment-frame > [data-side] { position: absolute; top: 0; bottom: 0; width: 34%; }
-.l-moment-frame > [data-side=back] { left: 0; }
-.l-moment-frame > [data-side=next] { right: 0; width: 66%; }
-.l-moment-frame > .k-iconbutton { position: absolute; right: 12px; bottom: 12px; }
-.l-answer { display: flex; align-items: flex-start; gap: 8px; }
-.l-answer > .k-field { flex: 1; min-width: 0; }
-.l-answer > .k-button { flex: none; width: auto; padding-inline: 20px; }
 
 /* ── the gallery ── */
 .l-gallery .k-main { gap: 14px; }

@@ -24,7 +24,7 @@ import { DishSheet, type Chosen } from './menu-more';
 import { Tools, type Tag } from './menu-tools';
 import { ANY, dishesOf, howMany, leftOf, offerOf, type Want } from './menu-want';
 import { Named } from './Named';
-import { capital, menuWord, onlyPart, Trouble } from './parts';
+import { Ask, canAsk, capital, menuWord, onlyPart, Trouble } from './parts';
 import './lokal.css';
 
 export default function Menu({ params, entryKey }: ScreenProps<'guest.menu'>) {
@@ -54,19 +54,12 @@ export default function Menu({ params, entryKey }: ScreenProps<'guest.menu'>) {
 /** No menu was given: said honestly, with the quickest way to learn it. */
 export function NoMenu({ venue }: { venue: Shown }) {
   const m = useT(menuCopy);
-  const site = venue.links?.website;
-  const number = venue.phone;
   return (
     <div className="m-none">
       <Still name="plate" of="pusty" />
       <Nazwa as="h1" max={46} lines={3}>{m('empty')}</Nazwa>
       <p>{m('emptyText')}</p>
-      {number || site ? (
-        <div className="l-do">
-          {number ? <Button icon="phone" onPress={() => { feel('dotyk'); void phone.phone(number).catch(() => {}); }}>{m('call')}</Button> : null}
-          {site ? <Button look={number ? 'line' : 'main'} icon="globe" onPress={() => { feel('dotyk'); void phone.url(site).catch(() => {}); }}>{m('site')}</Button> : null}
-        </div>
-      ) : <Button icon="back" onPress={() => void router.back()}>{m('toVenue')}</Button>}
+      {canAsk(venue) ? <Ask venue={venue} /> : <Button icon="back" onPress={() => void router.back()}>{m('toVenue')}</Button>}
     </div>
   );
 }
