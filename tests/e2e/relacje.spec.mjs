@@ -61,7 +61,7 @@ test('[B-RELACJE-01] guzik pod relacją: to, co widzi firma, dostaje gość', as
 test('[B-LOKAL-06] zdjęcie i zdanie czekają w szkicu po każdym wyjściu, także przez otwartą zakładkę', async () => {
   const h = await phone({ native: { 'photo.get': picture, 'film.get': picture } });
   await tab(h, 'Oferty');
-  const ways = [() => tab(h, 'Oferty'), () => press(h, 'Zamknij'), () => back(h)];
+  const ways = [() => tab(h, 'Oferty'), () => press(h, 'Wróć'), () => back(h)];
   for (const [i, leave] of ways.entries()) {
     await part(h, 'story-new');
     if (!i) {

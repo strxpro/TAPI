@@ -286,7 +286,7 @@ test('G-WEJSCIE-03 niski telefon: na każdym kroku przycisk widać w całości, 
   await h.emit('keyboard', { height: 0, ms: 200 });
   await h.wait(500);
   // Everything about the terms can be reached above the button.
-  for (const one of [age(h), terms(h), button(h, /^Czytaj/), button(h, 'Polityka prywatności'), dialog(h).getByRole('switch')]) {
+  for (const one of [age(h), terms(h), button(h, /^Czytaj/), button(h, 'Polityka prywatności'), dialog(h).getByRole('switch', { name: 'Chcę dostawać na telefon' })]) {
     await middle(h, one);
     await whole(h, one, { step: 'ticks' });
   }
