@@ -12,13 +12,11 @@ import { showWelcome } from '../../shell/Welcome';
 import { barwa } from '../../theme';
 import { Going, Outside } from '../ja/parts';
 import { copy, LANGUAGE_NAMES } from './copy';
-import { Firm } from './Firm';
 import { useKeepLocale } from './locale';
 import { NotifyRows } from './Notify';
 import { DANGER, Group, Live, Row, useStanding } from './parts';
 import { useWay } from './spis';
 import { Looks } from './Wyglad';
-
 
 export default function Settings({ session, active, close }: CardProps) {
   const t = useT(copy);
@@ -32,13 +30,12 @@ export default function Settings({ session, active, close }: CardProps) {
   return (
     <div ref={box} className="me-card">
       {me?.deletion ? <Going deletion={me.deletion} /> : null}
+      <Looks />
+      <Speaks />
       {ready && me ? (
         <Row start={<Person name={me.name} id={me.id} avatar={me.avatar} size={52} silent />} sub={me.handle ? `@${me.handle}, ${me.email}` : me.email} label={`${t('yours')}: ${me.name}`} onPress={() => sheets.open('my-data')}>{me.name}</Row>
       ) : me ? <Outside session={session} /> : <Button arrow onPress={() => void gate.ask('account')}>{t('signIn')}</Button>}
       {ready ? <Row icon="star" hue={325} sub={t('likesText')} onPress={(press) => router.push('guest.interests', {}, press)}>{t('likes')}</Row> : null}
-      {session.hasVenues ? <Firm /> : null}
-      <Looks />
-      <Speaks />
       {ready ? <NotifyRows active={active} title={t('notify')} /> : null}
       <Group title={t('privacy')} hue={293} part="privacy">
         <Row icon="eye" hue={293} sub={t('privacyText')} onPress={(press) => router.push('guest.privacy', {}, press)}>{t('whoSees')}</Row>

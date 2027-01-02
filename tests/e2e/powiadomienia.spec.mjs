@@ -6,7 +6,14 @@ const unread = (h) => panel(h).getByRole('button', { name: /^Nieprzeczytane/ });
 test('G-POWIADOMIENIA-01 -04 nowości: dni, dotknięcie otwiera miejsce i gasi znak', async (h) => {
   await become(h, 0);
   await go(h, 'Nowości');
-  for (const day of ['Dziś', 'Wczoraj']) await expect(panel(h).getByRole('heading', { name: day })).toBeVisible();
+  await expect(panel(h).getByRole('heading', { name: 'Wczoraj' })).toBeVisible();
+  // What concerns my venue is folded into one row: here I am a guest.
+  const firm = panel(h).getByRole('button', { name: /^Z Twojej firmy/ });
+  await expect(firm).toContainText(/\d+ now/);
+  await h.tap(firm);
+  await expect(panel(h).locator('.news-firm').getByRole('heading').first()).toBeVisible();
+  await h.tap(firm);
+  await expect(panel(h).locator('.news-firm')).toHaveCount(0);
   await open(h, /^Nieprzeczytane\. Rezerwacja przyjęta/);
   await screen(h, 'guest.booking');
   await back(h);

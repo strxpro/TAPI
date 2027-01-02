@@ -1,4 +1,7 @@
-/** „Nowości”: everything that came, day by day. A card of the panel; `Inbox` shows the same list on a screen of its own. */
+/**
+ * „Nowości”: everything that came, day by day. What came to a venue of mine is folded away under one row, so the results
+ * of a firm do not stand among the news from friends. A card of the panel; `Inbox` shows the same on a screen of its own.
+ */
 import { useEffect, useRef, useState } from 'react';
 import { data, useMutation, usePages, useQuery, useTown } from '../../api';
 import type { Notification, NotificationKind } from '../../api/contract';
@@ -10,8 +13,8 @@ import type { CardProps } from '../../shell/cards';
 import { openTarget, targetOf } from '../../shell/deeplinks';
 import { isTab, worldOf } from '../../shell/routes';
 import { barwa } from '../../theme';
-import { Going, Outside } from '../ja/parts';
-import { DANGER, Pinned, Row, sayWhy } from '../ustawienia/parts';
+import { Fold, Going, Outside } from '../ja/parts';
+import { DANGER, Group, Pinned, Row, sayWhy } from '../ustawienia/parts';
 import { copy } from './copy';
 import './powiadomienia.css';
 
@@ -23,6 +26,7 @@ const SIGNS: readonly (readonly [start: string, icon: IconName, hue: number])[] 
 ];
 /** `targetOf` pairs each name with its own parameters; the pair is lost only for the compiler. */
 const push = router.push.bind(router) as (name: string, params: object) => void;
+const ofFirm = ({ kind }: Notification) => kind.startsWith('biz') || kind.startsWith('admin');
 const signOf = (kind: NotificationKind) => SIGNS.find(([start]) => kind.startsWith(start)) ?? ['', 'bell' as const, 172];
 
 export default function Card({ session, close }: CardProps) {
@@ -83,35 +87,33 @@ export function List({ onLeave }: { onLeave?(): void }) {
     else sayWhy(done.error);
   };
 
-  const days = new Map<string, Notification[]>();
-  for (const one of items) {
-    const day = dateKey(one.at);
-    days.set(day, [...(days.get(day) ?? []), one]);
-  }
   const now = data.serverNow();
-  const news = items.some((one) => !one.read);
+  const mine = items.filter((one) => !ofFirm(one));
+  const firm = items.filter(ofFirm);
+  const unread = firm.filter((one) => !one.read).length;
+  const byDay = (all: Notification[]) => {
+    const days = new Map<string, Notification[]>();
+    for (const one of all) days.set(dateKey(one.at), [...(days.get(dateKey(one.at)) ?? []), one]);
+    return [...days].map(([day, some]) => ({ day, name: f.day(day, { now }).replace(/^./, (first) => first.toUpperCase()), some }));
+  };
+  const line = (one: Notification) => {
+    const [, icon, hue] = signOf(one.kind);
+    const venueId = 'venueId' in one.link && !ofFirm(one) ? one.link.venueId : null;
+    const venue = venueId ? pins?.find(({ id }) => id === venueId) : undefined;
+    return (
+      <button key={one.id} type="button" className="news-row" data-press="" data-new={!one.read || undefined} data-busy={going === one.id || undefined} disabled={one.read && one.link.to === 'inbox'} aria-label={`${one.read ? '' : `${t('unread')}. `}${one.title}. ${one.body}`} onClick={() => void open(one)}>
+        {venue ? <ZnakLokalu venue={venue} size={42} /> : <Pinned icon={icon} hue={hue} />}
+        <span><b>{one.title}</b><small>{one.body}</small></span>
+        <span className="news-when"><time>{f.time(one.at)}</time>{one.read ? null : <i className="u-dot k-pop" {...barwa(37)} />}</span>
+      </button>
+    );
+  };
   return (
     <>
-      {[...days].map(([day, all], i) => {
-        const name = f.day(day, { now });
-        return (
-          <section key={day} className="u-group">
-            <div className="u-group-head"><h2>{name.charAt(0).toUpperCase() + name.slice(1)}</h2>{!i && news ? <TextButton disabled={read.busy} onPress={() => void readAll()}>{t('readAll')}</TextButton> : null}</div>
-            {all.map((one) => {
-              const [, icon, hue] = signOf(one.kind);
-              const venueId = 'venueId' in one.link && !one.kind.startsWith('biz') ? one.link.venueId : null;
-              const venue = venueId ? pins?.find(({ id }) => id === venueId) : undefined;
-              return (
-                <button key={one.id} type="button" className="news-row" data-press="" data-new={!one.read || undefined} data-busy={going === one.id || undefined} disabled={one.read && one.link.to === 'inbox'} aria-label={`${one.read ? '' : `${t('unread')}. `}${one.title}. ${one.body}`} onClick={() => void open(one)}>
-                  {venue ? <ZnakLokalu venue={venue} size={42} /> : <Pinned icon={icon} hue={hue} />}
-                  <span><b>{one.title}</b><small>{one.body}</small></span>
-                  <span className="news-when"><time>{f.time(one.at)}</time>{one.read ? null : <i className="u-dot k-pop" {...barwa(37)} />}</span>
-                </button>
-              );
-            })}
-          </section>
-        );
-      })}
+      {items.some((one) => !one.read) ? <TextButton disabled={read.busy} onPress={() => void readAll()}>{t('readAll')}</TextButton> : null}
+      {firm.length ? <Fold title={t('fromFirm')} icon="shop" hue={37} {...(unread && { value: t('newOnes', { count: unread }) })}>{byDay(firm).map(({ day, name, some }) => <section key={day} className="news-firm"><h3>{name}</h3>{some.map(line)}</section>)}</Fold> : null}
+      {byDay(mine).map(({ day, name, some }) => <Group key={day} title={name}>{some.map(line)}</Group>)}
+      {mine.length ? null : <Empty icon="bell" title={words.empty.inbox.title}>{words.empty.inbox.body}</Empty>}
       <div ref={end} />
       {list.moreError ? <Problem title={t('noOlder')} onAgain={() => void loadMore()} /> : !hasMore && topics}
     </>
