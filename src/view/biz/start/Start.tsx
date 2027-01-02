@@ -34,45 +34,18 @@ const KINDS = Object.keys(VENUE_KINDS) as VenueKind[];
 
 export default function Start({ entryKey }: ScreenProps<'biz.start'>) {
   const session = useSession();
-  const me = session?.me?.termsAccepted ? session.me.id : undefined;
-  /** Came in through the door below: what it gives has been read already. */
-  const [read, setRead] = useState(false);
-  const runs = read && me !== undefined && session?.hasVenues === true;
-  // Somebody who has a venue here and only signed in goes to its desk.
-  useEffect(() => { if (runs) router.select('biz.today'); }, [runs]);
-  if (!session || runs) return <Screen><Wait blocks={[1.6, 1, 0.4]} /></Screen>;
-  if (!me) return <Door entryKey={entryKey} onIn={() => setRead(true)} />;
-  return <Flow key={me} me={me} entryKey={entryKey} read={read} />;
+  if (!session) return <Screen><Wait blocks={[1.6, 1, 0.4]} /></Screen>;
+  return <Flow me={session.me?.termsAccepted ? session.me.id : null} entryKey={entryKey} />;
 }
 
-/** Before an account: what it gives and what it costs. The account comes with „Dodaj lokal”: a venue belongs to somebody. */
-function Door({ entryKey, onIn }: { entryKey: string; onIn(): void }) {
-  const t = useT(copy);
-  useFullScreen(entryKey);
-  const signIn = () => void requireSession(() => true).then((ok) => { if (ok) onIn(); });
-  const leave = () => { if (!router.back()) void worlds.enter('guest'); };
-  return (
-    <div className="st-ground" {...barwa(COLOUR.intro)}>
-      <div className="su st" data-step="intro" data-from="next" {...barwa(COLOUR.intro)}>
-        <Screen ground="full" nav={false} scroll left={<span className="st-brand"><IconButton icon="back" label={t('back')} onPress={leave} size={44} /><b>{t('brand')}</b></span>} right=""
-          footer={<><Price /><Button arrow onPress={signIn}>{t('begin')}</Button><p className="st-note"><TextButton onPress={signIn}>{t('haveAccount')}</TextButton></p></>}>
-          <div className="su-top st-top"><Gives /></div>
-        </Screen>
-      </div>
-    </div>
-  );
-}
-
-function Flow({ me, entryKey, read }: { me: Id; entryKey: string; read: boolean }) {
-  const [draft, setDraft] = useState<Draft>(() => {
-    const kept = loadDraft(me);
-    return read && kept.step === 'intro' ? { ...kept, step: 'find' } : kept;
-  });
+/** `me` is `null` before an account: what it gives, what it costs and the name of the venue need none. A venue belongs to somebody, so the account comes with the name. */
+function Flow({ me, entryKey }: { me: Id | null; entryKey: string }) {
+  const [draft, setDraft] = useState<Draft>(() => (me ? loadDraft(me) : emptyDraft('')));
   const put = useCallback((patch: Partial<Draft>) => setDraft((now) => ({ ...now, ...patch })), []);
   useFullScreen(entryKey);
   useEffect(() => {
-    if (draft.name || (draft.step !== 'find' && draft.step !== 'intro')) keepDraft(draft);
-  }, [draft]);
+    if (me && (draft.name || (draft.step !== 'find' && draft.step !== 'intro'))) keepDraft({ ...draft, me });
+  }, [draft, me]);
 
   const leaving = useRef(false);
   const step = useRef(draft);
@@ -91,7 +64,7 @@ function Flow({ me, entryKey, read }: { me: Id; entryKey: string; read: boolean 
   /** Out at any moment. The draft stays. */
   const leave = () => {
     leaving.current = true;
-    keepDraft(step.current.name ? step.current : null);
+    if (me) keepDraft(step.current.name ? { ...step.current, me } : null);
     if (router.back()) return;
     void worlds.enter('guest');
   };
@@ -103,18 +76,25 @@ function Flow({ me, entryKey, read }: { me: Id; entryKey: string; read: boolean 
     worlds.setVenue(venueId);
     // The session that knows about the venue is still on its way: without it the business world would send them back to the city.
     await worlds.whenOpen('biz');
-    setDraft(emptyDraft(me));
+    setDraft(emptyDraft(me ?? ''));
     router.select('biz.today');
+  };
+  /** „Mam już konto”: whoever runs a venue here goes to its desk, a draft opens where it was left. */
+  const signIn = async () => {
+    if (!(await requireSession(() => true, 'account')) || !data.person) return;
+    if (worlds.access('biz') === 'open') return router.select('biz.today');
+    const kept = loadDraft(data.person);
+    setDraft(kept.step === 'intro' ? { ...kept, step: 'find' } : kept);
   };
   /** Holding the arrow says where else it can go. */
   const ways = async () => {
     const to = await sheets.ask('start-back', { first: step.current.step === 'intro' });
     if (to === 'step') { if (!back()) leave(); } else if (to === 'clear') {
       keepDraft(null);
-      setDraft({ ...emptyDraft(me), step: 'find' });
+      setDraft({ ...emptyDraft(me ?? ''), step: 'find' });
     } else if (to === 'out') leave();
   };
-  const props: StepProps = { draft, put, back: () => { if (!back()) leave(); }, leave, done };
+  const props: StepProps = { me, draft, put, signIn: () => void signIn(), back: () => { if (!back()) leave(); }, leave, done };
   const t = useT(copy);
   const { step: at } = draft;
   // The colour of the last question stays under the new one until that has covered it.
@@ -171,8 +151,10 @@ function useHeld(onHold: () => void) {
 const Ask = ({ children, sub }: { children: string; sub?: string }) => <div className="st-ask"><h1>{children}</h1>{sub ? <p>{sub}</p> : null}</div>;
 
 interface StepProps {
+  me: Id | null;
   draft: Draft;
   put(patch: Partial<Draft>): void;
+  signIn(): void;
   back(): void;
   leave(): void;
   done(venueId: Id): Promise<void>;
@@ -183,9 +165,9 @@ interface FramedProps extends StepProps {
 }
 
 /** What it gives before it asks for anything. */
-function Intro({ put, frame }: FramedProps) {
+function Intro({ me, put, signIn, frame }: FramedProps) {
   const t = useT(copy);
-  return frame(<Gives />, <><Price /><Button arrow onPress={() => put({ step: 'find' })}>{t('begin')}</Button><p className="st-note">{t('introNote')}</p></>);
+  return frame(<Gives />, <><Price /><Button arrow onPress={() => put({ step: 'find' })}>{t('begin')}</Button><p className="st-note">{me ? t('introNote') : <TextButton onPress={signIn}>{t('haveAccount')}</TextButton>}</p></>);
 }
 
 /** What it costs, right at the button: nobody has to look for it. */
@@ -195,7 +177,7 @@ function Price() {
   return <p className="st-price"><b>{t('price', { count: TRIAL.days })}</b> {t('priceThen', { money: f.money(PRICES.pro.month) })}</p>;
 }
 
-/** Three things it gives, the same before the account and after it. */
+/** Three things it gives. */
 function Gives() {
   const t = useT(copy);
   const points: readonly [IconName, Barwa, 'point1' | 'point2' | 'point3', 'point1Text' | 'point2Text' | 'point3Text'][] = [
@@ -220,7 +202,20 @@ function Hit({ text, part }: { text: string; part: string }) {
   return at < 0 || !part ? text : <>{text.slice(0, at)}<b className="k-acc">{text.slice(at, at + part.length)}</b>{text.slice(at + part.length)}</>;
 }
 
-function Find({ draft, put, frame }: FramedProps) {
+/** What is found before an account comes from the map, and a place there says nothing about its owner. */
+interface Found { id: Id; name: string; kind: VenueKind; address: string; claimable: boolean }
+function useFound(q: string, me: Id | null) {
+  const on = q.length >= 2;
+  const known = useQuery('biz.venues.search', { q }, { enabled: on && me !== null, keepPrevious: true });
+  const shown = useQuery('venues.list', { q, limit: MOST }, { enabled: on && me === null, keepPrevious: true });
+  if (me !== null) return { status: known.status, error: known.error, rows: known.data as readonly Found[] | undefined };
+  // The map is searched by streets and districts too; here somebody types a name.
+  const far = (name: string): number => [name.toLocaleLowerCase().startsWith(q.toLocaleLowerCase()), name.toLocaleLowerCase().includes(q.toLocaleLowerCase()), true].indexOf(true);
+  return { status: shown.status, error: shown.error, rows: shown.data?.items.map((venue): Found => ({ ...venue, claimable: true })).sort((a, b) => far(a.name) - far(b.name)) };
+}
+const MOST = 5;
+
+function Find({ me, draft, put, done, frame }: FramedProps) {
   const t = useT(copy);
   const input = useRef<HTMLInputElement>(null);
   const { name } = draft;
@@ -229,19 +224,36 @@ function Find({ draft, put, frame }: FramedProps) {
     const timer = setTimeout(() => setAsked(name.trim()), 220);
     return () => clearTimeout(timer);
   }, [name]);
-  const found = useQuery('biz.venues.search', { q: asked }, { enabled: asked.length >= 2, keepPrevious: true });
+  const found = useFound(asked, me);
   const typed = name.trim().length >= 2;
-  const list = typed && asked.length >= 2 ? (found.data ?? []).slice(0, 5) : [];
-  const add = () => {
+  const list = typed && asked.length >= 2 ? (found.rows ?? []).slice(0, MOST) : [];
+  const add = async () => {
     input.current?.blur();
-    put({ step: 'kind', name: name.trim(), venueId: null, claim: false });
+    if (await requireSession(() => true, 'venue')) put({ step: 'kind', name: name.trim(), venueId: null, claim: false });
+  };
+  /** Before an account the list did not know whose it is: that is read again, now with a name. */
+  const take = async (venue: Found) => {
+    input.current?.blur();
+    let free = venue.claimable;
+    if (!me) {
+      try {
+        const read = await requireSession(async () => ({ mine: await data.engine.call('biz.venues.mine'), all: await data.engine.call('biz.venues.search', { q: venue.name }) }), 'venue');
+        if (!read) return;
+        if (read.mine.some(({ id }) => id === venue.id)) return void done(venue.id);
+        free = Boolean(read.all.find(({ id }) => id === venue.id)?.claimable);
+      } catch (error) {
+        return say(describeError(error).title);
+      }
+    }
+    if (free) put({ step: 'contact', claim: true, venueId: venue.id, name: venue.name });
+    else say(t('ownerHas'));
   };
   return frame(
     <>
       <Ask>{t('askName')}</Ask>
       <div className="st-search"><SearchField ref={input} label={t('namePlace')} placeholder={t('nameHint')} clearLabel={t('clear')} value={name} onChange={(next) => put({ name: next, claim: false })} maxLength={TEXT.venueName} autoCapitalize="words" autoComplete="off" enterKeyHint="search" /></div>
       {found.status === 'error' && typed ? <Alert>{describeError(found.error).title}</Alert> : null}
-      {typed && !found.data && found.status === 'loading' ? <Wait rows={3} /> : null}
+      {typed && !found.rows && found.status === 'loading' ? <Wait rows={3} /> : null}
       {typed && asked === name.trim() && found.status === 'ready' && !list.length ? <p className="st-none" role="status">{t('noMatch')}</p> : null}
       {list.length ? (
         <List label={t('found')}>
@@ -251,7 +263,7 @@ function Find({ draft, put, frame }: FramedProps) {
               icon={KIND_ICON[venue.kind]}
               sub={venue.claimable ? venue.address : `${t('taken')}, ${venue.address}`}
               arrow={venue.claimable}
-              onPress={() => (venue.claimable ? put({ step: 'contact', claim: true, venueId: venue.id, name: venue.name }) : say(t('ownerHas')))}
+              onPress={() => void take(venue)}
             >
               <Hit text={venue.name} part={name.trim()} />
             </Item>
@@ -260,9 +272,9 @@ function Find({ draft, put, frame }: FramedProps) {
       ) : null}
       {typed ? null : <p className="st-none">{t('startTyping')}</p>}
       {typed ? null : <Button look="quiet" icon="people" onPress={() => put({ step: 'code' })}>{t('haveCode')}</Button>}
-      {list.length ? <Way card icon="plus" hue={HUE.guests} sub={t('notHere')} onPress={add}>{t('addThis', { name: name.trim() })}</Way> : null}
+      {list.length ? <Way card icon="plus" hue={HUE.guests} sub={t('notHere')} onPress={() => void add()}>{t('addThis', { name: name.trim() })}</Way> : null}
     </>,
-    typed && !list.length ? <Button arrow onPress={add}>{t('add')}</Button> : null,
+    typed && !list.length ? <Button arrow onPress={() => void add()}>{t('add')}</Button> : null,
   );
 }
 
