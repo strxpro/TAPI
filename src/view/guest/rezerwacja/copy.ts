@@ -15,7 +15,6 @@ export const copy = defineCopy({
     morePeople: 'Więcej osób? Zadzwoń do lokalu.',
     call: 'Zadzwoń',
     table: 'Zarezerwuj stolik',
-    pickHour: 'Wybierz godzinę',
     addMore: 'Dodaj telefon albo uwagi',
     invite: 'Zaproś znajomych',
     inviteSub: 'Wyślij im to miejsce',
@@ -40,8 +39,6 @@ export const copy = defineCopy({
     remindMe: 'Przypomnij mi',
     remindTitle: '{name} o {time}',
     remindBody: 'Rezerwacja na {people}. {address}',
-    upcoming: 'Potem',
-    past: 'Wcześniej',
 
     noBookings: 'Bez rezerwacji',
 
@@ -71,7 +68,6 @@ export const copy = defineCopy({
     morePeople: 'More people? Call the venue.',
     call: 'Call',
     table: 'Book a table',
-    pickHour: 'Pick a time',
     addMore: 'Add a phone or a note',
     invite: 'Invite friends',
     inviteSub: 'Send them this place',
@@ -96,8 +92,6 @@ export const copy = defineCopy({
     remindMe: 'Remind me',
     remindTitle: '{name} at {time}',
     remindBody: 'A table for {people}. {address}',
-    upcoming: 'Next',
-    past: 'Earlier',
 
     noBookings: 'No bookings',
 
@@ -127,7 +121,6 @@ export const copy = defineCopy({
     morePeople: 'Siete di più? Chiama il locale.',
     call: 'Chiama',
     table: 'Prenota un tavolo',
-    pickHour: 'Scegli un’ora',
     addMore: 'Aggiungi telefono o nota',
     invite: 'Invita gli amici',
     inviteSub: 'Manda loro questo posto',
@@ -152,8 +145,6 @@ export const copy = defineCopy({
     remindMe: 'Ricordamelo',
     remindTitle: '{name} alle {time}',
     remindBody: 'Tavolo per {people}. {address}',
-    upcoming: 'Poi',
-    past: 'Prima',
 
     noBookings: 'Niente prenotazioni',
 

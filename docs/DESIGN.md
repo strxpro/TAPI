@@ -39,6 +39,7 @@ Z **jednego odcienia** (0–360) wychodzi cały zestaw, osobno na dzień i na no
 - Światy: gość to malina (5), firma słońce (92), panel TAPI kobalt (266, jedyne pole z białymi literami). Kolor zmienia się tylko razem z miejscem.
 - Zakładki gościa: W pobliżu niebo (232), Skanuj słońce (90), Znajomi fiolet (293), Profil malina (5). Odkrywaj ma barwę lokalu, który jest w oknie.
 - Tekst co najmniej 4,5 : 1, duże napisy 3 : 1. **Ciemny wygląd to śliwka, w którą świeci barwa ekranu**, nie czerń, brąz ani oliwka. Pilnuje tego test.
+- Cały ekran w pełnej barwie (`Screen ground="full"`) bywa tylko w dzień albo na chwilę. Ekran, na którym się siedzi, dostaje `ground="dusk"`: w dzień pełna barwa, nocą jej ciemna odmiana (`--glow`). Jaskrawy kolor zostaje nocą na guzikach, kartach i zdjęciach.
 
 ## Pismo
 
@@ -126,11 +127,33 @@ Najpierw stoi samo „t” i podskakuje w miejscu, gdy aplikacja się wczytuje. 
 - Sprawdzaj zawsze trzy lokale: z wycinkiem, z samym zdjęciem, bez niczego.
 
 ## Zabawki na „Odkrywaj”
+- Na otwarcie stoi lokal otwarty, prawdziwy i z własnym zdjęciem (`City.tsx`); przykład ani zamknięty nigdy nie prowadzi miasta, jeśli jest coś lepszego. Pod zdjęciem widać całe kółka relacji z nazwami.
 - Zabawka, nie pudełko: rzeczy stoją na kolorze piętra, bez ramek. Palec prowadzi 1:1, ruch da się złapać w połowie, to samo działa jednym stuknięciem i z klawiatury.
 - **Stół** („Na co masz ochotę?”, `Table.tsx`, fizyka w `stol.ts`): liczy tylko wtedy, gdy go widać i coś się rusza. W bok bierze rzecz, w górę i w dół przewija stronę. Nasza pinezka losuje lokal.
 - **Koło doby** („Teraz w mieście”, `Dial.tsx`): widać tylko tyle godzin naprzód, ile o lokalach wiemy (12). Lokal trzyma swoje miejsce na wzgórzu, dopóki jest otwarty (`crowd.ts`).
-- **Lista**: pas w kolorze lokalu, trzy wielkości na zmianę (`BEAT` w `Band.tsx`). Pociągnięcie w lewo zapisuje, w prawo zostaje „wstecz” ekranu. „Talia” (`Deck.tsx`) pokazuje po jednym, a kolor następnego wypływa z jego okna.
+- **Lista**: pas w kolorze lokalu, trzy wielkości na zmianę (`BEAT` w `Band.tsx`). Pociągnięcie w lewo zapisuje, w prawo zostaje „wstecz” ekranu. „Karty” (`Deck.tsx`) pokazują po jednym, a kolor następnego wypływa z jego okna. U góry stoją dwa słowa: „Otwarte teraz” i „Wszystkie”; odległość jest w minutach i metrach, a cena słowem.
 - **Krawędź piętra**: `edge` w `Pietro`. Dwa sąsiednie piętra nigdy nie są cięte tak samo.
+
+## Mapa i prowadzenie
+
+- „W pobliżu” na starcie pokazuje same pinezki i jedną kartę: najbliższy **otwarty** lokal. Ludzie i Odkryte to dwie ostatnie kategorie w tym samym rzędzie. Jedyna liczba stoi na guziku „Lista”: „3 otwarte do 15 min”. Krąg z minutami otwiera się dopiero pod słowem „Zasięg”.
+- Ja to większa kulka z literą albo zdjęciem, zawsze na wierzchu; podpis pinezki ustępuje jej na drugą stronę. Brak sieci mówi o sobie chwilę i zwija się do znaczka.
+- Lód jest obrazkiem, słowa mówią wprost: „Odwiedź lokal i zbliż telefon, a jego kawałek mapy się odsłoni”.
+- Prowadzenie (`guest/dojazd`) zapowiada każdy zakręt drogi, także gdy ulica skręca razem z nią. Bez położenia jest tylko podgląd od środka miasta: bez godziny, bez strzałek, z jednym guzikiem „Licz ode mnie”.
+
+## Plan
+
+- Planer pyta o jedno naraz: pytanie i pięć słów, a pokrętło po dotknięciu. Na niskim telefonie (poniżej 700 px) zaczyna się od samego pytania.
+- Większa kwota nigdy nie daje tańszego planu na dzień, a gdy coś z jedzeniem jest otwarte, plan tam zagląda. Tak samo liczy baza.
+- Cały plan, od piętra w Odkrywaj po drogę w trakcie, ma nocą ten sam granat (`Screen ground="dusk"`).
+- Co potrafią palce, mówi zdanie nad przystankami i pokazuje pierwszy z nich; znika, gdy ręka raz to zrobi.
+
+## Firma i miasto
+
+- W rogu panelu firmy i administracji stoi „Na miasto” (`shell/Corner.tsx`), to samo słowo i to samo miejsce wszędzie. Mojej twarzy tam nie ma: gościnny Profil należy do miasta, a dolne menu zawsze do świata, w którym jestem.
+- Pulpit zaczyna od tego, co czeka na decyzję; wykres godzin otwiera się z liczby.
+- „Mam lokal” pokazuje najpierw, co daje TAPI i ile kosztuje po próbie, a o konto pyta dopiero potem.
+- Przy kasie jest jedno zdanie, zależne od telefonu: „Zbliż telefon do znaczka TAPI przy kasie” albo „Zeskanuj kod przy kasie”.
 
 ## Logo lokalu
 
