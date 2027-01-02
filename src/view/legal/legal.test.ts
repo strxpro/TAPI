@@ -22,7 +22,7 @@ const FULL: Operator = {
  * or LEGAL_VERSIONS.privacy) and write the new line here. Before the first release it is enough to update the line.
  */
 const FINGERPRINTS: Record<DocId, Record<string, string>> = {
-  terms: { '2027-01-01': '3a54e6ecb938e8f0' },
+  terms: { '2027-01-01': '69f2f30d5789677e' },
   privacy: { '2027-01-01': 'add43db3115eb619', '2027-01-02': 'a6abe360d943c24d' },
   biz: { '2027-01-01': '250cdb2dc521705d' },
 };

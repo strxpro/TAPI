@@ -217,7 +217,8 @@ export const termsEn = (o: Filled): Content => ({
       title: 'Ending the contract',
       body: [
         'You can delete your account at any time and without giving a reason, in the “Profile” tab. That ends the contract.',
-        `The account is gone at once. One exception: if you are the only person running a venue on TAPI, we close the venue’s matters first, in ${LIMITS.deletionDays} days at the most.`,
+        `You choose when: at once or in ${LIMITS.deletionDays} days. “At once” cannot be undone. If you choose ${LIMITS.deletionDays} days, the account sleeps until then: friends do not see you, notifications go quiet and your bookings are cancelled. During that time you can sign in and keep it, or delete it straight away. After that it is gone for good.`,
+        `One exception: if you are the only person running a venue on TAPI, we close the venue’s matters first, in ${LIMITS.deletionDays} days at the most.`,
         `As a consumer you can also withdraw from the contract within 14 days of opening the account. Just delete the account or write to ${o.email}. The result is the same and it costs nothing.`,
         'We can end the contract for a serious reason, for example if we close TAPI or if someone keeps seriously breaking these terms after a warning. We tell you at least 30 days ahead. We block without notice only when somebody needs protection or the law requires it.',
       ],

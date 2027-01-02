@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `3a54e6ecb938e8f0` (wspólny dla wszystkich języków).
+> Odcisk treści: `69f2f30d5789677e` (wspólny dla wszystkich języków).
 
 Obowiązuje od 1 stycznia 2027.
 
@@ -210,7 +210,9 @@ Jeśli się nie dogadamy, bezpłatnie pomoże Ci powiatowy lub miejski rzecznik 
 
 Konto usuniesz w każdej chwili, bez podawania powodu, w zakładce „Profil”. To kończy umowę.
 
-Konto znika od razu. Wyjątek: gdy jesteś jedyną osobą prowadzącą lokal w TAPI, najpierw zamykamy sprawy lokalu, najdłużej 30 dni.
+Wybierasz, kiedy: od razu albo za 30 dni. „Od razu” nie da się cofnąć. Gdy wybierzesz 30 dni, konto na ten czas zasypia: znajomi Cię nie widzą, powiadomienia milkną, a umówione stoliki odwołujemy. W tym czasie możesz się zalogować i je zachować albo usunąć od ręki. Potem znika na dobre.
+
+Wyjątek: gdy jesteś jedyną osobą prowadzącą lokal w TAPI, najpierw zamykamy sprawy lokalu, najdłużej 30 dni.
 
 Jako konsument możesz też odstąpić od umowy w ciągu 14 dni od założenia konta. Wystarczy usunąć konto albo napisać na [do uzupełnienia: adres e-mail]. Skutek jest ten sam i nic nie płacisz.
 

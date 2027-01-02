@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `3a54e6ecb938e8f0` (wspólny dla wszystkich języków).
+> Odcisk treści: `69f2f30d5789677e` (wspólny dla wszystkich języków).
 
 In vigore dal 1 gennaio 2027.
 
@@ -210,7 +210,9 @@ Se non troviamo un accordo, in Polonia il difensore locale dei consumatori aiuta
 
 Puoi eliminare l’account quando vuoi e senza motivo, nella scheda “Profilo”. Così il contratto finisce.
 
-L’account sparisce subito. Un’eccezione: se sei l’unica persona che gestisce un locale su TAPI, prima chiudiamo le pratiche del locale, in 30 giorni al massimo.
+Scegli tu quando: subito oppure tra 30 giorni. “Subito” non si può annullare. Se scegli 30 giorni, fino a quel giorno l’account dorme: gli amici non ti vedono, le notifiche tacciono e le tue prenotazioni vengono annullate. In quel periodo puoi accedere e tenerlo, oppure eliminarlo subito. Poi sparisce per sempre.
+
+Un’eccezione: se sei l’unica persona che gestisce un locale su TAPI, prima chiudiamo le pratiche del locale, in 30 giorni al massimo.
 
 Come consumatore puoi anche recedere dal contratto entro 14 giorni dalla creazione dell’account. Basta eliminare l’account o scrivere a [da completare: indirizzo e-mail]. L’effetto è lo stesso e non paghi nulla.
 

@@ -3,7 +3,7 @@
 > **PROJEKT do sprawdzenia przez prawnika.** To nie jest porada prawna ani gotowy dokument.
 >
 > Plik powstaje z `src/view/legal/` poleceniem `node src/view/legal/check.mjs --export`. Uwagi nanoś tu, poprawki wchodzą tam.
-> Odcisk treści: `3a54e6ecb938e8f0` (wspólny dla wszystkich języków).
+> Odcisk treści: `69f2f30d5789677e` (wspólny dla wszystkich języków).
 
 Valid from 1 January 2027.
 
@@ -210,7 +210,9 @@ If we cannot agree, a municipal or district consumer ombudsman in Poland can hel
 
 You can delete your account at any time and without giving a reason, in the “Profile” tab. That ends the contract.
 
-The account is gone at once. One exception: if you are the only person running a venue on TAPI, we close the venue’s matters first, in 30 days at the most.
+You choose when: at once or in 30 days. “At once” cannot be undone. If you choose 30 days, the account sleeps until then: friends do not see you, notifications go quiet and your bookings are cancelled. During that time you can sign in and keep it, or delete it straight away. After that it is gone for good.
+
+One exception: if you are the only person running a venue on TAPI, we close the venue’s matters first, in 30 days at the most.
 
 As a consumer you can also withdraw from the contract within 14 days of opening the account. Just delete the account or write to [to be filled in: e-mail address]. The result is the same and it costs nothing.
 
