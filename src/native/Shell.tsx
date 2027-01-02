@@ -50,6 +50,8 @@ const PATIENCE = 1500;
 const STUCK = 12_000;
 /** The document lies on the phone; only the very first start may have to bring it. */
 const READING = 45_000;
+/** The document stands on the screen for so long: its text is not needed any more. */
+const SETTLED = 5000;
 /** More restarts than that within a minute: it is broken, not unlucky. */
 const MAX_RESTARTS = 3;
 
@@ -89,7 +91,8 @@ const firstLogin = async (): Promise<string | null> => loginReturn(await Linking
 
 /** The package's default type parameter turns the props into `never`. */
 type Web = WebView<object>;
-type Page = { run: number; html: string };
+type Source = { html: string; baseUrl: string } | { uri: string };
+type Page = { run: number; source: Source };
 
 export function Shell() {
   const insets = useSafeAreaInsets();
@@ -113,6 +116,8 @@ export function Shell() {
   /** Runs until the view on the screen says `app.ready`. */
   const stuck = useRef<ReturnType<typeof setTimeout>>(undefined);
   const stuckBefore = useRef(false);
+  /** Waits to let go of the text of the document. */
+  const letGo = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** The view died in the background. It comes back together with the user. */
   const revive = useRef(false);
 
@@ -142,6 +147,7 @@ export function Shell() {
   const open = useCallback(async (start: Boot['start']) => {
     ready.current = false;
     clearTimeout(stuck.current);
+    clearTimeout(letGo.current);
     stopPattern();
     voice.cancel();
     void watchMotion(null);
@@ -164,7 +170,7 @@ export function Shell() {
       const { top, right, bottom, left } = insetsNow.current;
       const boot: Boot = { ...describePhone(), start, insets: { top, right, bottom, left }, storage, opened };
       setBroken(false);
-      setPage((before) => ({ run: (before?.run ?? 0) + 1, html: withBoot(document, boot) }));
+      setPage((before) => ({ run: (before?.run ?? 0) + 1, source: { html: withBoot(document, boot), baseUrl: ORIGIN } }));
     } catch (error) {
       console.error(error);
       html = undefined;
@@ -321,6 +327,18 @@ export function Shell() {
     setTimeout(() => {
       if (!ready.current) SplashScreen.hide();
     }, PATIENCE);
+    if (PLATFORM !== 'ios') return;
+    // The text of the document, over 6 MB, would stay in the script, in the props and in the WebView until the end. The
+    // address of what is already on the screen takes its place: `visitSource` of react-native-webview does nothing for
+    // it, and if it ever tried, `onShouldStartLoadWithRequest` below refuses. React keeps the props before these for
+    // one more render, hence twice. After a crash the document is read from the phone again.
+    const address = () => setPage((now) => now && { ...now, source: { uri: `${ORIGIN}/` } });
+    clearTimeout(letGo.current);
+    letGo.current = setTimeout(() => {
+      html = undefined;
+      address();
+      letGo.current = setTimeout(address, PATIENCE);
+    }, SETTLED);
   }, []);
 
   const onGone = useCallback((id: number) => setScan((now) => (now?.id === id ? null : now)), []);
@@ -332,7 +350,7 @@ export function Shell() {
       {page && (
         // Not `display: 'none'`: it would make the document 0 × 0 and lay it out twice.
         <View style={[styles.fill, covered && styles.covered]} accessibilityElementsHidden={scanning} importantForAccessibility={scanning ? 'no-hide-descendants' : 'auto'}>
-          <Document key={page.run} web={web} html={page.html} onMessage={onMessage} onLoaded={onLoaded} onLost={recover} />
+          <Document key={page.run} web={web} source={page.source} onMessage={onMessage} onLoaded={onLoaded} onLost={recover} />
         </View>
       )}
       <Scanner scan={scan} onResult={answerScan} onGone={onGone} />
@@ -343,15 +361,14 @@ export function Shell() {
 
 interface DocumentProps {
   web: RefObject<Web | null>;
-  html: string;
+  source: Source;
   onMessage: (event: WebViewMessageEvent) => void;
   onLoaded: () => void;
   onLost: () => void;
 }
 
 /** Memoized: a new render would send the whole document through the native bridge once more. */
-const Document = memo(function Document({ web, html: source, onMessage, onLoaded, onLost }: DocumentProps) {
-  const [document] = useState(() => ({ html: source, baseUrl: ORIGIN }));
+const Document = memo(function Document({ web, source, onMessage, onLoaded, onLost }: DocumentProps) {
   const loading = useRef(true);
 
   const leave = (url: string) => {
@@ -361,7 +378,7 @@ const Document = memo(function Document({ web, html: source, onMessage, onLoaded
   return (
     <WebView<object>
       ref={web}
-      source={document}
+      source={source}
       style={styles.web}
       containerStyle={styles.fill}
       onMessage={onMessage}
