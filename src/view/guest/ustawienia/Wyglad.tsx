@@ -1,9 +1,10 @@
-/** „Wygląd”: three skies to live under, the size of letters, the colour of the app. */
+/** „Wygląd”: three skies to live under, the size of letters, the colour of the app, how much of it moves. */
 import type { CSSProperties } from 'react';
 import type { Theme } from '../../feel/bridge';
 import { useT } from '../../i18n/core';
-import { feel, Icon, pinPath } from '../../kit';
+import { feel, Icon, pinPath, SwitchRow } from '../../kit';
 import { walk } from '../../kit/Pasek';
+import { setLighter, useLighter } from '../../motion';
 import { pointOf } from '../../shell/app';
 import { ACCENT_NAMES, useAccent } from '../../shell/accent';
 import { ACCENT_HUE, barwa } from '../../theme';
@@ -21,6 +22,7 @@ export function Looks() {
   const chosen = useChosenLook();
   const letters = useLetters();
   const accent = useAccent();
+  const lighter = useLighter();
   return (
     <Group title={t('looks')} hue={91} part="looks">
       <div className="u-skies" role="radiogroup" aria-label={t('look')} onKeyDown={walk}>
@@ -47,6 +49,7 @@ export function Looks() {
           </button>
         ))}
       </div>
+      <SwitchRow value={lighter} onChange={setLighter} sub={t('calmerText')}>{t('calmer')}</SwitchRow>
     </Group>
   );
 }
