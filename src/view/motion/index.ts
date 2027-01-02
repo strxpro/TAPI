@@ -1,4 +1,5 @@
 export * from './spring';
+export * from './glide';
 export * from './body';
 export * from './pack';
 export * from './grow';

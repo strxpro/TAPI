@@ -26,6 +26,11 @@ export function move(el: Any | null | undefined, transform: string): void {
   asked.set(el, transform);
   if (last !== undefined) lift(el);
 }
+/** `glide` moves it from now on: the layer is its business, and what was written here last is no longer where the thing is. */
+export function handOver(el: Any): boolean {
+  asked.delete(el);
+  return up.delete(el);
+}
 function settle(): void {
   const now = performance.now();
   for (const [el, last] of up) {

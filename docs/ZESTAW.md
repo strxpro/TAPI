@@ -71,6 +71,49 @@ Wszystko z `../../kit`. Ekran nie ma własnych kolorów, czasów ani wibracji. P
 | `Wachlarz` | wybór jednym ruchem palca: przytrzymaj, przesuń po znakach, puść na jednym; puszczenie obok chowa. `choices value at finger room over floor onPick onClose`. Miejsce, które się trzyma, samo zatrzymuje przewijanie (opis w pliku) |
 | `ScanFrame` | ramka skanera; obraz z kamery leży pod nią |
 
+## Ruch
+
+Wszystko z `../../motion`. Co samo dojeżdża, jedzie przez `glide()`; `Spring` i `onDraw` zostają dla tego, co leży pod palcem.
+
+| Pomocnik | Użycie |
+|---|---|
+| `glide` | `glide(el, { from: { x: 390 }, to: { x: 0 }, feel: 'tab' })`. Miejsce: `x y scale scaleX scaleY rotate opacity`. Bez `from` rusza stamtąd, gdzie rzecz jest teraz, także w połowie drogi i z tą samą prędkością. `opacity: [0, 1]`, `delay`, a dla procentów albo innej kolejności ``draw: (at) => `translateX(${at.x}%)` `` |
+| uchwyt | `await go.finished` (`false` = coś przejęło ruch), `go.at()` (miejsce i prędkość, bez czytania strony), `go.stop()` (zostaje w miejscu i oddaje je palcowi), `go.jump()` |
+| `ready` | `if (await ready(el)) glide(el, …)`: ekran jest w dokumencie i namalowany, dopiero potem rusza (`false` = już go nie ma) |
+| `afterMotion` | `useEffect(() => afterMotion(() => setMore(true)), [])`: reszta listy, mapa i liczenie czekają, aż wszystko stanie, po jednej rzeczy naraz |
+
+Wiersz, który wraca po puszczeniu palca (`Item` w `kit/List.tsx`). Przed: sprężyna pisze styl w każdej klatce, aż stanie.
+
+```tsx
+const [x] = useState(() => new Spring(0, SPRINGS.recoil));
+useEffect(() => onDraw(() => { row.style.transform = `translateX(${x.p}px)`; }), []);
+onStart({ dx }) { from = x.p - dx; }
+onMove({ dx })  { x.set(from + dx); }
+onEnd({ vx })   { x.to(0, vx); }
+```
+
+Po: skrypt pisze tylko pod palcem, resztę drogi zna telefon.
+
+```tsx
+onStart({ dx }) { at = go?.stop().place.x ?? 0; from = at - dx; }
+onMove({ dx })  { at = from + dx; move(row, `translate(${at}px, 0px)`); }
+onEnd({ vx })   { go = glide(row, { from: { x: at }, to: { x: 0 }, velocity: { x: vx }, feel: 'recoil' }); }
+```
+
+Nowy ekran:
+
+```tsx
+next.style.opacity = '0.01'; // na swoim miejscu, na wierzchu, jeszcze niewidoczny
+if (!(await ready(next))) return;
+glide(old, { to: { x: -60 }, feel: 'tab' });
+if (await glide(next, { from: { x: width, opacity: 1 }, to: { x: 0, opacity: 1 }, feel: 'tab' }).finished) drop(old);
+```
+
+- `glide` jest właścicielem `transform` i `opacity` w stylu elementu: nie wpisuj ich w `style` Reacta ani nie ruszaj tego samego elementu drugim sposobem. Dwa niezależne ruchy to dwa elementy, jeden w drugim.
+- Ekranu, który czeka poza szkłem, telefon może w ogóle nie namalować. Dlatego czeka na swoim miejscu z `opacity: 0.01`.
+- Po końcu zostaje zwykły styl, bez animacji i bez `will-change`. Przy ograniczonym ruchu rzecz jest od razu na miejscu i gra tylko `opacity`.
+- Nie montuj niczego między `glide()` a `finished`. Telefon pojedzie dalej, ale nowy kawałek ekranu pojawi się z opóźnieniem.
+
 ## Stany i rozmowa
 
 | Komponent | Użycie |

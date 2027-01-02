@@ -202,17 +202,22 @@ Najpierw stoi samo „t” i podskakuje w miejscu, gdy aplikacja się wczytuje. 
 
 ## Ruch
 
-Sprężyny z `motion/spring.ts`, wszystkie na jednym zegarze, który staje, gdy nic się nie rusza.
+Są dwa rodzaje ruchu i każdy ma jedno narzędzie z `motion`:
+
+- **Samo dojeżdża** (zakładka, ekran, arkusz, karta, odbicie po puszczeniu palca): `glide()`. Cała sprężyna jest policzona z góry i oddana telefonowi, więc jedzie równo także wtedy, gdy skrypt buduje następny ekran, a skrypt w czasie ruchu niczego nie pisze. Przepis: „Ruch” w `docs/ZESTAW.md`.
+- **Leży pod palcem**: `Spring` i `onDraw`, jeden do trzech elementów naraz. Zegar staje, gdy nic się nie rusza. Puszczony palec oddaje rzecz w `glide({ velocity })`.
+
+Kolejność jest zawsze ta sama: w tej samej klatce odpowiada to, co dotknięte, nowy ekran się maluje (`await ready(el)`), potem rusza, a ciężka reszta dochodzi, gdy wszystko stanie (`afterMotion`). Te same nazwy sprężyn działają w obu narzędziach:
 
 | Nazwa | Sztywność / tłumienie | Do czego |
 |---|---|---|
 | `press`, `release` | 620 / 30, 620 / 17 | nacisk, puszczenie z odbiciem |
-| `grow`, `shrink` | 235 / 26, 270 / 30 | okno rośnie, wraca |
+| `grow`, `shrink` | 170 / 23, 210 / 26 | okno rośnie, wraca |
 | `regrow`, `hold` | 300 / 26, 260 / 30 | nowe miejsce blisko, daleko (bez przeskoku) |
 | `choose`, `tab` | 320 / 22, 230 / 25 | wybór w pasku, zmiana zakładki |
 | `fling`, `flood`, `recoil` | 270 / 25, 185 / 23, 420 / 20 | rzut palcem, zalanie kolorem, odbicie |
 
-- Ruszamy tylko `transform`, `translate`, `scale` i `opacity`. Niczego, co ma w środku słowa albo zdjęcia, nie przycinamy w ruchu: telefon malowałby wtedy cały ekran od nowa w każdej klatce. Nie czytamy układu w trakcie ruchu.
+- Ruszamy tylko `transform` i `opacity`. `clip-path`, `filter`, `mask`, wymiarów, easingu `linear(…)` z punktami, `steps()` i dodawania animacji telefon nie poprowadzi bez skryptu. Niczego, co ma w środku słowa albo zdjęcia, nie przycinamy w ruchu: telefon malowałby wtedy cały ekran od nowa w każdej klatce. Nie czytamy układu w trakcie ruchu.
 - **Zakładka** wjeżdża od strony, po której leżą jej drzwi, a stara lekko się odsuwa. Menu odpowiada w klatce dotknięcia, nowy ekran maluje się w następnej, zakryty, i dopiero gotowy rusza z miejsca (`#openTab` w `shell/stage.ts`).
 - **Ekran i arkusz** wyrastają z dotkniętej rzeczy: jedna płaska plama w jej kolorze i kształcie (`Spot` w `shell/morph.ts`) rozciąga się na szkło, w niej pojawia się gotowy ekran, a wspólne zdjęcie i nazwa przelatują na swoje miejsca.
 - **Schowana zakładka nic nie kosztuje**: nie ma warstw i się nie maluje, a zostaje przewinięta tam, gdzie była. Pod aparatem stoi cały widok.
