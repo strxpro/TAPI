@@ -7,6 +7,7 @@ import { HOUR, MINUTE, iso, ms } from '../time';
 import { notify } from '../rules/notify';
 import { balanceOf, earnedBy, isIn, levelFor, memberOf, streakBonus, streakOf, visitsOf } from '../rules/people';
 import { TAP_WINDOW, distanceM, firstOffer, isPublic, nextTapAt, offerView, publicVenues, refById, tapHours, venueCard } from '../rules/venues';
+import { doubleOf } from '../rules/daily';
 import { openState } from '../rules/hours';
 import { checkTown } from '../towns';
 
@@ -43,9 +44,13 @@ function pointsFor(ctx: Ctx, venue: VenueRow): TapResult['parts'] {
   if (!visits.some((tap) => tap.venueId === venue.id)) parts.push({ reason: 'first_visit', points: POINTS.firstVisit });
   const bonus = streakBonus(streakOf(visits, ctx.now));
   if (bonus) parts.push({ reason: 'streak', points: bonus });
+  const double = doubleOf(ctx);
+  if (double) parts.push({ reason: 'daily', points: double.points });
   return parts;
 }
 const total = (parts: TapResult['parts']): number => parts.reduce((sum, { points }) => sum + points, 0);
+/** The surprise of the day raises the balance and not the level. */
+const forLevel = (parts: TapResult['parts']): number => total(parts.filter(({ reason }) => reason !== 'daily'));
 
 export const tap: Handlers = {
   'tap.preview'(ctx, { code }): TapPreview {
@@ -95,11 +100,13 @@ export const tap: Handlers = {
 
       const parts = team ? [] : pointsFor(ctx, venue);
       const earned = total(parts);
+      const double = parts.some(({ reason }) => reason === 'daily') ? doubleOf(ctx) : null;
+      if (double) ctx.db.patch('daily', double.id, { usedAt: ctx.at });
       const before = levelFor(earnedBy(ctx, ctx.me.id));
       const cell = fogCell(venue.lat, venue.lng);
       const row = ctx.db.put('taps', {
         id: newId(ctx), personId: ctx.me.id, venueId: venue.id, at: ctx.at, test: team, earned, parts, visitNo: here.length + 1, cell,
-        cellIsNew: !all.some((one) => one.cell === cell), levelUp: levelFor(before.earned + earned).level > before.level,
+        cellIsNew: !all.some((one) => one.cell === cell), levelUp: levelFor(before.earned + forLevel(parts)).level > before.level,
       });
       for (const { reason, points } of parts) {
         ctx.db.put('ledger', { id: newId(ctx), personId: ctx.me.id, at: ctx.at, points, reason, venueId: venue.id, note: null });

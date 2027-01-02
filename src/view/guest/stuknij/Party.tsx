@@ -98,7 +98,9 @@ export function Party({ result, was }: { result: TapResult; was?: Barwa }) {
   };
   const { level: progress } = result;
   const share = levelShare(progress);
-  const before = result.levelUp ? 0 : levelShare({ level: progress.level, earned: progress.earned - result.earned, toNext: progress.toNext === null ? null : progress.toNext + result.earned });
+  // The surprise of the day raises the balance and not the level.
+  const climbed = result.parts.reduce((sum, { reason, points }) => (reason === 'daily' ? sum : sum + points), 0);
+  const before = result.levelUp ? 0 : levelShare({ level: progress.level, earned: progress.earned - climbed, toNext: progress.toNext === null ? null : progress.toNext + climbed });
   const parts = result.parts.map((part) => ({ ...part, word: part.reason === 'streak' ? t('streak', { count: result.streak.weeks }) : t(part.reason) }));
   const lacks = offer ? offer.cost - result.balance : 0;
 

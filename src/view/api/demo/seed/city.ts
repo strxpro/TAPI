@@ -57,7 +57,7 @@ export function venueRows({ now, today }: Calendar, places: SampleVenue[], town:
     stands: places.map((v) => ({ id: `stand-${v.key}`, demo: true, venueId: venueId(v.key), type: v.plan === 'base' ? 'qr' : 'stand', code: v.code, active: true, lastTapAt: null, orderId: null })),
     offers: places.flatMap((v) => v.offers.map((offer, n) => ({
       id: `o-${offer.id}`, demo: true as const, venueId: venueId(v.key), title: offer.title, terms: offer.terms, reward: offer.reward,
-      photo: offer.photo ? samplePhoto(offer.photo) : null, cost: offer.cost, stock: offer.stock ?? null, perGuest: offer.perGuest ?? null, validFrom: null,
+      photo: offer.photo ? samplePhoto(offer.photo) : null, cost: offer.cost, stock: offer.stock ?? null, perGuest: offer.perGuest ?? null, daily: offer.daily ?? null, validFrom: null,
       validTo: n === 0 ? null : iso(instant(addDays(today, 21), '23:59')), window: offer.window ?? null, published: true, paused: false,
       createdAt: iso(now - (20 + n) * DAY), removedAt: null,
     }))),

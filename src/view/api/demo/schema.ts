@@ -1,7 +1,7 @@
 /** What the demo engine keeps. One interface = one table; the database has the same facts in its own shape. */
 import type {
   CityId, WishKind,
-  Audience, BizNotifyPrefs, BookingSettings, BookingStatus, BroadcastLink, Broadcast, ClaimStatus, DateKey, DecisionReason, EventCard,
+  Audience, BizNotifyPrefs, BookingSettings, BookingStatus, BroadcastLink, Broadcast, ClaimStatus, DailyPrize, DateKey, DecisionReason, EventCard,
   EventKind, FlagKey, Grosze, HeardFrom, HHmm, HoursException, Id, InterestId, InvoiceData, Iso, L10n, LedgerReason, Locale, MediaRef, MenuSection,
   GroupTopic, LatLng, Mood, Notification, NotifyPrefs, OfferAudience, OfferKeep, OfferReward, OfferWindow, Period, Photo, PlanId, PlanPlaceRef, PlanRequest, Points, Privacy, Provider, QueueKind,
   ReactionKey, ReportReason, ReportTarget, SocialTarget, Spot, StandDesign, StandOrderStatus, StickerKey, Address, Statement, TalkEffect, TalkInfo, TalkKind,
@@ -276,12 +276,27 @@ export interface OfferRow extends Row {
   /** Left out: ask `audienceOf()` and `keepOf()`. */
   audience?: OfferAudience;
   keep?: OfferKeep;
+  /** Pieces a day for the scratch card. */
+  daily?: number | null;
   published: boolean;
   /** Left out = since it was created. */
   publishedAt?: Iso | null;
   paused: boolean;
   createdAt: Iso;
   removedAt: Iso | null;
+}
+/** `id` is `person:date`, so that two phones meet in one row. */
+export interface DailyRow extends Row {
+  personId: Id;
+  date: DateKey;
+  at: Iso;
+  /** Which day in a row it is, counted on past seven. */
+  run: number;
+  kind: DailyPrize['kind'];
+  points: Points;
+  claimId: Id | null;
+  /** `double`: when the visit came. */
+  usedAt: Iso | null;
 }
 export interface ClaimRow extends Row {
   personId: Id | null;
@@ -295,6 +310,8 @@ export interface ClaimRow extends Row {
   keep?: OfferKeep;
   window?: OfferWindow | null;
   crew?: number | null;
+  /** The day on which it came out of the scratch card. */
+  daily?: DateKey;
   token: string;
   code: string;
   status: ClaimStatus;
@@ -802,6 +819,7 @@ export interface Tables {
   ledger: LedgerRow;
   offers: OfferRow;
   claims: ClaimRow;
+  daily: DailyRow;
   bookings: BookingRow;
   events: EventRow;
   stories: StoryRow;
@@ -855,7 +873,7 @@ export const TABLES = [
   'taps', 'views', 'ledger', 'offers', 'claims', 'bookings', 'events', 'stories', 'storySeen', 'saves', 'plans', 'friends', 'friendInvites', 'blocks', 'friendAsks', 'handles', 'collections', 'wishes',
   'rooms', 'roomMembers', 'roomMessages', 'roomPhotos', 'talks', 'talkLeavers', 'acts', 'moments', 'momentSeen', 'momentHidden', 'capsules', 'capsulePeople', 'capsuleThings', 'groups', 'groupAsks', 'reviews', 'letterThreads', 'letters', 'reports', 'queue', 'spots', 'flags', 'broadcasts',
   'audit', 'goal', 'once', 'attempts', 'uploads', 'decisions',
-  'follows', 'recommendations', 'newsSent',
+  'follows', 'recommendations', 'newsSent', 'daily',
 ] as const satisfies readonly TableName[];
 type Missing = Exclude<TableName, (typeof TABLES)[number]>;
 const complete: Missing extends never ? true : Missing = true;

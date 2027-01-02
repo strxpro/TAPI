@@ -1179,7 +1179,7 @@ export interface TapResult {
   at: Iso;
   venue: VenueCard;
   /** Adds up to `earned`. */
-  parts: { reason: 'visit' | 'first_visit' | 'streak'; points: Points }[];
+  parts: { reason: 'visit' | 'first_visit' | 'streak' | 'daily'; points: Points }[];
   earned: Points;
   balance: Points;
   level: LevelProgress;
@@ -1240,7 +1240,8 @@ export interface PointsSummary {
   visits: number;
   places: number;
 }
-export type LedgerReason = 'visit' | 'first_visit' | 'streak' | 'claim' | 'refund' | 'adjust';
+/** `daily`: the surprise of the day. Like `adjust` it raises the balance, never the level or the ranking. */
+export type LedgerReason = 'visit' | 'first_visit' | 'streak' | 'claim' | 'refund' | 'adjust' | 'daily';
 export interface LedgerEntry {
   id: Id;
   at: Iso;
@@ -1335,6 +1336,29 @@ export interface Claim {
   usedAt: Iso | null;
   /** The points came back. */
   refunded: boolean;
+}
+
+/**
+ * „Niespodzianka dnia”: everybody gets something every day, free of charge. The server decides it once per person and day,
+ * at the first touch of the scratch card; scratching only shows it, so nothing is staked and nothing can be lost.
+ */
+export type DailyPrize =
+  | { kind: 'points'; points: Points }
+  /** The next visit of today gives `points` more. `usedAt`: that visit has happened. */
+  | { kind: 'double'; points: Points; usedAt: Iso | null }
+  /** A coupon of a venue that put this offer into the scratch card itself. It costs no points. */
+  | { kind: 'offer'; claim: Claim };
+export interface Daily {
+  /** The day in our one clock, also for who travels: nobody gets two by crossing a border. */
+  date: DateKey;
+  /** `null` = not opened yet. Nobody learns here what is inside. */
+  prize: DailyPrize | null;
+  /** Without an account nothing is written down: the prize waits for one until `nextAt`. */
+  waits: boolean;
+  /** How many of the seven days in a row are open, today's included once it is. The seventh is bigger. */
+  done: number;
+  /** When the next one comes: midnight. */
+  nextAt: Iso;
 }
 
 /* ═════════════════════════════════════════════════════════════════ bookings ═══ */
@@ -2356,6 +2380,11 @@ export interface OfferInput {
   audience?: OfferAudience;
   /** Left out: `short`. */
   keep?: OfferKeep;
+  /**
+   * „Dorzuć do zdrapki”: at most this many pieces a day go out as surprises of the day, free of points and out of the same
+   * `stock`. Only for offers `points` and `every_tap`. `null` or left out = none.
+   */
+  daily?: number | null;
 }
 export interface BizOffer extends Omit<OfferInput, 'photo'> {
   id: Id;
@@ -2367,6 +2396,8 @@ export interface BizOffer extends Omit<OfferInput, 'photo'> {
   used: number;
   /** Coupons in guests' hands now: they stay valid also when the offer is paused or removed. `null` = none. */
   out?: { count: number; lastUntil: Iso } | null;
+  /** From the scratch card: today, altogether, and how many of those the staff confirmed. */
+  dailyOut?: { today: number; given: number; used: number };
   createdAt: Iso;
 }
 
@@ -3068,6 +3099,14 @@ export interface Methods {
   /** Gives the points back at once. Only an active coupon. */
   'coupons.cancel': W<'user', { claimId: Id }, Claim>;
   'coupons.mine': R<'user', Paged & { status?: ClaimStatus }, Page<Claim>>;
+  /** The scratch card of today. Without `town` the town of the account. */
+  'daily.get': R<'public', { town?: TownId }, Daily>;
+  /**
+   * Opens it: call it at the first touch, show the prize when the paint is off. Asked again, also from another phone, it
+   * answers the same. Without an account it gives the small prize everybody without an account has today and remembers
+   * nothing; `guest: true` after signing in the same day hands over exactly that one, unless today's is open already.
+   */
+  'daily.open': W<'public', { town?: TownId; guest?: boolean }, Daily>;
 
   /* ─── bookings ─── */
   /**
@@ -3738,6 +3777,8 @@ export const METHODS = {
     invalidates: [...POINTS, 'coupons.status', 'coupons.mine', 'venues.get', 'biz.offers.list', 'biz.today.get'],
   },
   'coupons.mine': { auth: 'user', kind: 'read', errors: [] },
+  'daily.get': { auth: 'public', kind: 'read', errors: [] },
+  'daily.open': { auth: 'public', kind: 'write', errors: [], invalidates: [...POINTS, 'daily.get', 'coupons.mine', 'tap.preview', 'venues.get', 'biz.offers.list'] },
 
   'bookings.slots': { auth: 'public', kind: 'read', errors: ['not_found'] },
   'bookings.create': { auth: 'user', kind: 'write', once: true, errors: ['not_found', 'full', 'closed', 'limit', 'conflict'], invalidates: BOOKINGS },

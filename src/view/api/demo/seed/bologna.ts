@@ -33,7 +33,7 @@ const PLACES: SampleVenue[] = [
       ] },
     ],
     offers: [
-      { id: 'bruciapelo-1', title: l('Lemoniada do pizzy gratis', 'Free lemonade with your pizza', 'Limonata gratis con la pizza'), terms: ONE, reward: { type: 'gift' }, cost: 200 },
+      { id: 'bruciapelo-1', title: l('Lemoniada do pizzy gratis', 'Free lemonade with your pizza', 'Limonata gratis con la pizza'), terms: ONE, reward: { type: 'gift' }, cost: 200, daily: 5 },
     ],
   },
   {

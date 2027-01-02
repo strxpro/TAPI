@@ -2,7 +2,7 @@
 
 **Wersja 1, zamrożona.** Od teraz zmienia ją tylko lider, z wpisem na końcu tego dokumentu.
 
-Każda rzecz, którą aplikacja może przeczytać albo zmienić, ma jedną nazwę i jest na liście poniżej. Jest ich 288. Czego tu nie ma, tego aplikacja nie potrafi.
+Każda rzecz, którą aplikacja może przeczytać albo zmienić, ma jedną nazwę i jest na liście poniżej. Jest ich 290. Czego tu nie ma, tego aplikacja nie potrafi.
 
 | Plik | Co w nim jest |
 |---|---|
@@ -90,6 +90,8 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 | `tap.fog` | konto | czyta | Odsłonięte pola mapy. |
 | `points.get` | konto | czyta | Stan punktów, poziom, seria. |
 | `points.ledger` | konto | czyta | Historia punktów, wpis po wpisie. |
+| `daily.get` | każdy | czyta | Niespodzianka dnia: czy już odsłonięta, który dzień z siedmiu. |
+| `daily.open` | każdy | zmienia | Odsłania dzisiejszą. Powtórka i drugi telefon oddają to samo. |
 | `coupons.list` | każdy | czyta | Oferty, które można odebrać. |
 | `coupons.claim` | konto | zmienia | Zamienia punkty na kupon ważny 10 minut. |
 | `coupons.status` | konto | czyta | Czy obsługa już potwierdziła kupon. |
@@ -1036,3 +1038,8 @@ Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Nie
 - **Dopisek** (31.12.2026): plan zawsze na widoku. `PlanState.since` (początek okresu, który działa; z `until` daje „ile zostało”), `AdminVenueRow.planUntil` i `planRenew`, a `admin.venues.list` z `ending: true` pokazuje tylko próby i opłacone plany, które kończą się w ciągu 7 dni, najbliższe na górze. Obsługa lokalu dalej zna tylko nazwę planu (`BizVenueRef.plan`), bez terminu i kwot. Migracja `0049_plan_firmy`.
 - **Dopisek** (1.01.2027): relacje. Guzik relacji może prowadzić do karty dań (`StoryAction` `menu`; gdy menu zniknie, `works` jest `false` i guzik prowadzi do wizytówki), migracja `0058_relacja_menu`. `ReportCase.video` (film zgłoszonej relacji, obok `photo`; admin ogląda go z dźwiękiem, dopóki sprawa jest otwarta), migracja `0059_zgloszony_film`.
 - **Dopisek** (2.01.2027): plan i słowa, bez nowych metod i pól. Zasada kwoty działa także na wyjeździe i w `plans.refill` (migracja `0064_plan_na_kilka_dni`, opis: „Plan dnia”), a pytanie o plan w dużym mieście jest o jedną czwartą szybsze (`0069_plan_szybciej`). Powiadomienia i raporty dla lokalu liczą „wizyty”, nie „stuknięcia” (`0066_liczby`); w panelu TAPI „stuknięć dziś” zostaje, bo to liczba zbliżeń telefonu. Liczba metod wcześniej mówiła 277, jest 288.
+- **Dopisek** (2.01.2027): niespodzianka dnia, 2 metody, razem 290. `daily.get` (co już odsłonięte, który dzień z siedmiu, kiedy następna) i `daily.open` (ustala dzisiejszą przy pierwszym dotknięciu, powtórka i drugi telefon oddają to samo). Migracje `0070_niespodzianka` i `0071_liczby`, liczby `DAILY`.
+  - Każdy dostaje coś co dzień, za darmo, bez zakupu i bez stawki: kilka punktów, „dziś wizyta liczy się podwójnie” albo kupon lokalu, który sam włączył „Dorzuć do zdrapki”. Siódmy dzień z rzędu daje więcej. Dzień zmienia się o północy w Warszawie, dla wszystkich tak samo.
+  - Bez konta `daily.open` pokazuje punkty tego dnia i nic nie zapisuje. Po założeniu konta aplikacja woła je z `guest: true` i te same punkty trafiają na konto, do końca dnia.
+  - Oferta ma pole `daily` (ile sztuk dziennie, 1–50, tylko oferty za punkty i „przy każdej wizycie”), a w panelu `dailyOut` (dziś, razem, odebrane). Kupon ze zdrapki schodzi z zapasu oferty jak każdy inny i nigdy poniżej zera; gdy sztuk nie ma, zostają punkty.
+  - Nowy powód punktów `daily`. Podnosi stan punktów, nie poziom. W paczce z danymi: `surprises`, znika razem z kontem.

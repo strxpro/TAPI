@@ -23,6 +23,8 @@ export interface SampleOffer {
   cost: number;
   stock?: number;
   perGuest?: number;
+  /** Pieces a day in the scratch card. */
+  daily?: number;
   window?: OfferWindow;
   photo?: SampleId;
 }
@@ -88,7 +90,7 @@ export const VENUES: SampleVenue[] = [
       ] },
     ],
     offers: [
-      { id: 'zorzyk-kawa', title: l('Przelew za darmo', 'Free filter coffee', 'Caffè filtro gratis'), terms: ONE, reward: { type: 'gift' }, cost: 300, stock: 40 },
+      { id: 'zorzyk-kawa', title: l('Przelew za darmo', 'Free filter coffee', 'Caffè filtro gratis'), terms: ONE, reward: { type: 'gift' }, cost: 300, stock: 40, daily: 5 },
       { id: 'zorzyk-sernik', title: l('Sernik za pół ceny', 'Half-price cheesecake', 'Cheesecake a metà prezzo'), terms: l('Do każdej kawy.', 'With any coffee.', 'Con qualsiasi caffè.'), reward: { type: 'percent', percent: 50 }, cost: 200, photo: 'oferta-ciasto' },
     ],
   },
@@ -182,7 +184,7 @@ export const VENUES: SampleVenue[] = [
       ] },
       { name: DRINKS, items: [dish(LEMONADE, 14, [], { diet: vegan, photo: 'oferta-lemoniada' }), dish(l('Woda z dzbanka', 'Jug of water', 'Acqua in caraffa'), 6, [], { diet: vegan })] },
     ],
-    offers: [{ id: 'zarko-lemoniada', title: l('Lemoniada do pizzy gratis', 'Free lemonade with your pizza', 'Limonata gratis con la pizza'), terms: ONE, reward: { type: 'gift' }, cost: 200, photo: 'oferta-lemoniada' }],
+    offers: [{ id: 'zarko-lemoniada', title: l('Lemoniada do pizzy gratis', 'Free lemonade with your pizza', 'Limonata gratis con la pizza'), terms: ONE, reward: { type: 'gift' }, cost: 200, daily: 5, photo: 'oferta-lemoniada' }],
   },
   {
     key: 'galgan', name: 'Gałgan', kind: 'sweets', plan: 'base', street: 'ul. Brodzińskiego 41', district: 'Podgórze', lat: 50.04581, lng: 19.94838, price: 1,
@@ -199,7 +201,7 @@ export const VENUES: SampleVenue[] = [
       dish(l('Orzech laskowy', 'Hazelnut', 'Nocciola'), 9, ['milk', 'nuts'], { diet: veg }),
       dish(l('Smak-niespodzianka', 'Mystery flavour', 'Gusto a sorpresa'), 9, ['milk', 'eggs', 'nuts'], { note: l('Alergeny powiemy na ucho', 'We will whisper the allergens', 'Gli allergeni te li diciamo all’orecchio'), diet: veg }),
     ] }],
-    offers: [{ id: 'galgan-galka', title: l('Druga gałka gratis', 'Second scoop free', 'Seconda pallina gratis'), terms: ONE, reward: { type: 'gift' }, cost: 150 }],
+    offers: [{ id: 'galgan-galka', title: l('Druga gałka gratis', 'Second scoop free', 'Seconda pallina gratis'), terms: ONE, reward: { type: 'gift' }, cost: 150, daily: 5 }],
   },
   {
     key: 'trzask', name: 'Trzask', kind: 'shop', plan: 'base', street: 'ul. Krakowska 141', district: 'Kazimierz', lat: 50.04912, lng: 19.94403, price: 2,
@@ -231,7 +233,7 @@ export const VENUES: SampleVenue[] = [
       dish(l('Gorąca czekolada', 'Hot chocolate', 'Cioccolata calda'), 17, ['milk'], { diet: veg }),
       dish(l('Szarlotka', 'Apple pie', 'Torta di mele'), 18, ['gluten', 'milk', 'eggs'], { diet: veg }),
     ] }],
-    offers: [{ id: 'wieloryb-herbata', title: l('Dzbanek herbaty do książki', 'Pot of tea with any book', 'Una teiera con ogni libro'), terms: l('Przy zakupie dowolnej książki.', 'When you buy any book.', 'Con l’acquisto di un libro.'), reward: { type: 'gift' }, cost: 150, photo: 'ksiazki-2' }],
+    offers: [{ id: 'wieloryb-herbata', title: l('Dzbanek herbaty do książki', 'Pot of tea with any book', 'Una teiera con ogni libro'), terms: l('Przy zakupie dowolnej książki.', 'When you buy any book.', 'Con l’acquisto di un libro.'), reward: { type: 'gift' }, cost: 150, daily: 3, photo: 'ksiazki-2' }],
   },
   {
     key: 'mlask', name: 'Mlask', kind: 'restaurant', plan: 'pro', street: 'ul. Limanowskiego 119', district: 'Podgórze', lat: 50.04437, lng: 19.95312, price: 2,

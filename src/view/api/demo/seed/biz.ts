@@ -6,7 +6,7 @@ import type { DateKey, HHmm, Id, Weekday } from '../../contract';
 import { BOOKING, COUPON, POINTS, PRICES, TAP, TERMS, TRIAL, fogCell } from '../../../config/business';
 import type { BookingRow, ClaimRow, MemberRow, OfferRow, PersonRow, TapRow, ViewRow } from '../schema';
 import type { BaseRows } from '../store';
-import { DAY, HOUR, MINUTE, addDays, instant, iso, minutesOf, ms, timeOf, weekdayOf, workDayOf } from '../time';
+import { DAY, HOUR, MINUTE, addDays, dateOf, instant, iso, minutesOf, ms, timeOf, weekdayOf, workDayOf } from '../time';
 import { venueId, type Calendar } from './city';
 import { faceOf } from './faces';
 import { OPENED } from './known';
@@ -147,8 +147,10 @@ function claimsOn(offers: readonly OfferRow[], taps: readonly TapRow[], usedBy: 
       had.add(tap.personId);
       taken += 1;
       const used = next() < 0.82;
+      // Some of them came out of the scratch card, without points.
+      const daily = offer.daily && draw(`daily ${offer.id} ${tap.id}`)() < 0.35 ? dateOf(at) : null;
       rows.push({
-        id: `c-${offer.id}-${tap.id}`, demo: true, personId: tap.personId, offerId: offer.id, venueId: offer.venueId, title: offer.title, terms: offer.terms, reward: offer.reward, cost: offer.cost,
+        id: `c-${offer.id}-${tap.id}`, demo: true, personId: tap.personId, offerId: offer.id, venueId: offer.venueId, title: offer.title, terms: offer.terms, reward: offer.reward, cost: daily ? 0 : offer.cost, ...(daily && { daily }),
         token: `sample-${offer.id}-${tap.id}`, code: '', status: used ? 'used' : 'expired', createdAt: iso(at), expiresAt: iso(at + COUPON_LIFE), extended: false,
         usedAt: used ? iso(at + Math.ceil(next() * 6) * MINUTE) : null, usedBy: used ? usedBy : null,
       });
@@ -250,7 +252,7 @@ export function* bizSeed(calendar: Calendar): Generator<undefined, BaseRows> {
     const sample = VENUES.flatMap(({ offers }) => offers).find((one) => one.id === id);
     if (!sample) throw new Error(`no sample offer ${id}`);
     return {
-      id: `o-${id}`, venueId: venueId(venue), title: sample.title, terms: sample.terms, reward: sample.reward, photo: null, cost: sample.cost, stock: sample.stock ?? null, perGuest: 1,
+      id: `o-${id}`, venueId: venueId(venue), title: sample.title, terms: sample.terms, reward: sample.reward, photo: null, cost: sample.cost, stock: sample.stock ?? null, perGuest: 1, daily: sample.daily ?? null,
       validFrom: null, validTo: null, window: null, published: true, paused: false, createdAt: iso(now - days * DAY), removedAt: null,
     };
   };

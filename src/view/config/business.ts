@@ -111,7 +111,7 @@ export const TAP = {
   closedMarginMinutes: 60,
 } as const;
 
-/** Points come from taps alone, never from a review, here or in Google. They do not expire. */
+/** Points come from taps and from the surprise of the day (`DAILY`), never from a review, here or in Google. They do not expire. */
 export const POINTS = {
   visit: 50,
   /** On top of `visit`, once per venue. */
@@ -159,6 +159,24 @@ export const OFFER = {
   suggestedVisits: 3,
   crew: [2, 20],
   suggestedCrew: 4,
+} as const;
+
+/**
+ * „Niespodzianka dnia”. Everybody gets something every day and never pays or risks anything for it.
+ * A whole week without a break is worth about one first visit, so that walking into a place stays the way to points.
+ */
+export const DAILY = {
+  /** One of these, each as likely. Without an account always one of these. */
+  points: [5, 10, 10, 15],
+  /** The seventh day in a row. */
+  seventh: 40,
+  days: 7,
+  /** Of a hundred days: with a coupon of a venue (when one has put any in), and with a visit that counts twice. */
+  offerShare: 25,
+  doubleShare: 15,
+  /** Pieces a day one offer may give: [least, most], and what stands there first. */
+  perDay: [1, 50],
+  suggestedPerDay: 5,
 } as const;
 
 export const COUPON = {
@@ -1451,6 +1469,7 @@ export const APP_CONFIG = {
   fog: FOG,
   offer: OFFER,
   coupon: COUPON,
+  daily: DAILY,
   booking: BOOKING,
   planner: PLANNER,
   fresh: FRESH,

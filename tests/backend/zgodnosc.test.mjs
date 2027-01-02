@@ -36,10 +36,10 @@ const MOMENTS = process.env.TAPI_CLOCKS === 'all'
   ? ['2026-12-31T22:50:00Z', '2027-01-04T23:30:00Z', '2027-02-01T03:55:00Z', '2027-03-28T00:30:00Z', '2027-03-28T01:10:00Z', '2027-10-31T00:20:00Z', '2027-10-31T01:20:00Z']
   : ['2027-01-04T23:30:00Z'];
 
-/** Compared on evenings of their own: `firma-zgodnosc`, `wyglad-zgodnosc` and `miasto-zgodnosc`. */
+/** Compared on evenings of their own: `firma-zgodnosc`, `wyglad-zgodnosc`, `miasto-zgodnosc` and `niespodzianka-zgodnosc`. */
 const ELSEWHERE = new Set([
   'venues.cards', 'venues.viewed', 'biz.photos.setLook', 'biz.results.setBill', 'biz.redeem.recent', 'biz.stickers.order', 'biz.plan.setRenewal',
-  'biz.invoices.list', 'biz.invoices.data', 'biz.invoices.saveData',
+  'biz.invoices.list', 'biz.invoices.data', 'biz.invoices.saveData', 'daily.get', 'daily.open',
 ]);
 
 describe('the same evening at another hour', { skip: ready ? false : 'no PostgreSQL to test on' }, () => {

@@ -250,7 +250,7 @@ declare
 begin
   v := pg_temp.good('owner', 'biz.offers.save', jsonb_build_object('offer', offer, 'publish', true));
   o := v ->> 'id';
-  perform pg_temp.yes('kształt BizOffer', pg_temp.keys(v) = 'audience claimed cost createdAt id keep left out perGuest photo reward status stock terms title used validFrom validTo window');
+  perform pg_temp.yes('kształt BizOffer', pg_temp.keys(v) = 'audience claimed cost createdAt daily dailyOut id keep left out perGuest photo reward status stock terms title used validFrom validTo window');
   perform pg_temp.yes('oferta działa', v ->> 'status' = 'live' and v ->> 'left' = '10' and v #> '{window,days}' = '[1,5]');
   perform pg_temp.bad('owner', 'biz.offers.save', jsonb_build_object('offer', offer, 'publish', true), 'limit', '"max": 1');
   v := pg_temp.good('owner', 'biz.offers.save', jsonb_build_object('offer', offer || '{"reward":{"type":"price","regularGrosze":2000,"priceGrosze":1500,"lowest30Grosze":1800}}', 'publish', false));

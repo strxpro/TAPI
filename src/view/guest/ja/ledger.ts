@@ -19,4 +19,4 @@ export function together(entries: readonly LedgerEntry[]): Visit[] {
   }
   return rows;
 }
-const ORDER: readonly Why[] = ['first', 'first_visit', 'visit', 'streak', 'claim', 'refund', 'adjust'];
+const ORDER: readonly Why[] = ['first', 'first_visit', 'visit', 'streak', 'daily', 'claim', 'refund', 'adjust'];

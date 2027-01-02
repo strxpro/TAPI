@@ -1,10 +1,11 @@
 /** What the venue tells its guests: offers, stories and answers to reviews. */
 import type { BizOffer, BizStory, OfferAudience, OfferInput, OfferReward, OfferWindow } from '../../contract';
-import { LIMITS, OFFER, TEXT } from '../../../config/business';
+import { DAILY, LIMITS, OFFER, TEXT } from '../../../config/business';
 import { Check, forUsers, newId, newest, notAllowed, notFound, overLimit, page, uniq, type Ctx, type Handlers } from '../context';
 import type { OfferRow, StoryRow, VenueRow } from '../schema';
-import { DAY, HOUR, isIso, isTime, iso, ms } from '../time';
+import { DAY, HOUR, dateOf, isIso, isTime, iso, ms } from '../time';
 import { audienceOf, keepOf } from '../rules/audience';
+import { dailyOut } from '../rules/daily';
 import { attachFilm } from '../rules/files';
 import { notify } from '../rules/notify';
 import { needFlag } from '../rules/people';
@@ -26,7 +27,7 @@ export function bizOffer(ctx: Ctx, offer: OfferRow): BizOffer {
   const { claimed, used } = claimsOf(ctx, offer.id);
   return {
     id: offer.id, title: offer.title, terms: offer.terms, reward: offer.reward, photo: offer.photo, cost: offer.cost, stock: offer.stock, perGuest: offer.perGuest,
-    validFrom: offer.validFrom, validTo: offer.validTo, window: offer.window, audience: audienceOf(offer), keep: keepOf(offer), out: outOf(ctx, offer.id), status: offerStatus(ctx, offer), left: leftOf(ctx, offer), claimed, used, createdAt: offer.createdAt,
+    validFrom: offer.validFrom, validTo: offer.validTo, window: offer.window, audience: audienceOf(offer), keep: keepOf(offer), out: outOf(ctx, offer.id), status: offerStatus(ctx, offer), left: leftOf(ctx, offer), claimed, used, daily: offer.daily ?? null, dailyOut: dailyOut(ctx, offer.id, dateOf(ctx.now)), createdAt: offer.createdAt,
   };
 }
 
@@ -88,9 +89,12 @@ function checkOffer(ctx: Ctx, input: Omit<OfferInput, 'photo'>, old: OfferRow | 
   const audience = checkAudience(check, input.audience, cost);
   const keep = input.keep ?? 'short';
   check.oneOf('keep', keep, ['short', 'today', 'week']);
+  const daily = input.daily === null || input.daily === undefined ? null : check.int('daily', input.daily, DAILY.perDay[0], DAILY.perDay[1]);
+  // A reward for the third visit or for a whole table is not one to hand to anybody.
+  if (daily !== null && audience.type !== 'points' && audience.type !== 'every_tap') check.add('daily', 'unknown');
   check.done();
   refuseAlcohol({ title, terms });
-  return { title, terms, reward, cost, stock, perGuest, validFrom, validTo, window, audience, keep };
+  return { title, terms, reward, cost, stock, perGuest, validFrom, validTo, window, audience, keep, daily };
 }
 
 function ensurePlace(ctx: Ctx, venue: VenueRow, offer: OfferRow): void {
