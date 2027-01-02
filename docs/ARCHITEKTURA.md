@@ -62,6 +62,6 @@ Paczkę otwiera `DecompressionStream`, a gdzie go nie ma, zwykły kod w `packs-l
 - **Obwódka w natywnym widoku ma zawsze `overflow: 'hidden'`.** Bez tego React Native maluje ją procesorem do obrazka tak dużego jak cały widok.
 - Zakładka „Skanuj” prosi o aparat już w dotknięciu (`guest/stuknij/early.ts`), zanim React narysuje ekran pod spodem.
 - `on('covered', …)`, `covered()` i `<html data-covered>`: aparat leży na całym widoku. Kto rysuje, ten staje i oddaje ciężkie płótna.
-- `motion.watch({ on })` i `on('shake', ({ force }) => …)`: potrząśnięcie telefonem. Czujnik działa tylko, gdy ktoś czeka i aplikacja jest na ekranie. W Expo Go potrząśnięcie otwiera też menu Expo (Settings → Tool Menu Gestures → Shake device), więc palec zawsze musi wystarczyć.
+- `motion.watch({ on })` i `on('shake', ({ force }) => …)`: potrząśnięcie telefonem. Czujnik działa tylko, gdy ktoś czeka i aplikacja jest na ekranie. W `app.json` wtyczka `expo-sensors` stoi przed `expo-location`, bo ta druga kasuje opis zgody na ruch wszystkiemu, co stoi za nią. W Expo Go potrząśnięcie otwiera też menu Expo (Settings → Tool Menu Gestures → Shake device), więc palec zawsze musi wystarczyć.
 - `feel` puszcza przez most najwyżej jeden wzór na 60 ms; z kilku naraz zostaje ten, który mówi więcej.
 - `app.probe()` mówi, ile trwał start i otwarcie aparatu na tym telefonie. `null` znaczy, że telefon tego nie podaje.
