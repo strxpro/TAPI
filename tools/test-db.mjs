@@ -74,7 +74,8 @@ const checks = [
       await must(file.endsWith('.sql') ? psql(name, '-f', file) : run(process.execPath, ['--no-warnings', file, name]));
       await drop(name);
     }]),
-  ['tests/backend', () => must(run(process.execPath, ['tools/run-tests.mjs', 'tests/backend']))],
+  // One by one: each has a database and a time limit of its own.
+  ...globSync('tests/backend/*.test.mjs', { cwd: ROOT }).sort().map((file) => [file, () => must(run(process.execPath, ['tools/run-tests.mjs', file.replaceAll('\\', '/')]))]),
 ].filter(([name]) => !words.length || words.some((word) => name.includes(word)));
 
 let failed = 0;

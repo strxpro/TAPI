@@ -239,8 +239,9 @@ begin
   perform pg_temp.eq('te same ręce, nowy klucz', pg_temp.call('celina', 'biz.redeem.confirm', pg_temp.at('zorza', jsonb_build_object('claimId', c))) -> 'ok', 'true');
   perform pg_temp.eq('inne ręce', pg_temp.call('ania', 'biz.redeem.confirm', pg_temp.at('zorza', jsonb_build_object('claimId', c))) - 'at', '{"ok":false,"why":"used"}');
   perform pg_temp.eq('drugi raz NIE', pg_temp.call('celina', 'biz.redeem.preview', pg_temp.at('zorza', '{"code":"KAWA23"}')) - 'at', '{"ok":false,"why":"used"}');
+  -- dzień zaczyna się o 5:00: tuż po piątej „godzinę temu” byłoby jeszcze wczoraj
   insert into public.claims (user_id, offer_id, venue_id, title, terms, reward, cost, token, code, status, created_at, expires_at)
-  select u.id, offer, v, '{"pl":"Kawa","en":"","it":""}', '{"pl":"","en":"","it":""}', '{"type":"gift"}', 100, repeat('cd34', 10), 'STARY2', 'active', now() - interval '1 hour', now() - interval '1 minute'
+  select u.id, offer, v, '{"pl":"Kawa","en":"","it":""}', '{"pl":"","en":"","it":""}', '{"type":"gift"}', 100, repeat('cd34', 10), 'STARY2', 'active', greatest(now() - interval '1 hour', private.wall(today, '05:00', 'Europe/Warsaw')), now() - interval '1 minute'
     from auth.users u where u.email = 'bartek@test.pl' returning claims.id into c;
   perform pg_temp.eq('po czasie', pg_temp.call('celina', 'biz.redeem.confirm', pg_temp.at('zorza', jsonb_build_object('claimId', c))), jsonb_build_object('ok', false, 'why', 'expired', 'at', private.iso(now() - interval '1 minute')));
   update public.rate_counters set n = 30 where bucket = 'wrong_coupon';
