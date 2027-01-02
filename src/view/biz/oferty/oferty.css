@@ -60,3 +60,4 @@
 .su .of-more .b-card { padding: 0; background: none; }
 .b-look { border-radius: var(--r-card); }
 .k-line > .b-ask { flex: 1 1 0; }
+.of-choice > .k-switchrow { background: none; }

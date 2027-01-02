@@ -162,6 +162,7 @@ function OfferCard({ offer, turn, owner, busy, onLive }: { offer: BizOffer; turn
         <b className="of-name">{title}</b>
         <span className="of-who">{offer.status === 'live' ? who(audienceOf(offer), offer.cost) : w.offer[offer.status]}</span>
         <span className="of-data"><span>{taken}</span><span>{t('used', { count: offer.used })}</span></span>
+        {offer.daily ? <span className="of-data"><span>{t('surpriseShort', { today: f.number(offer.dailyOut?.today ?? 0), daily: f.number(offer.daily) })}</span></span> : null}
       </button>
       {owner && offer.status !== 'sold_out' ? <span className="of-switch"><Switch label={`${t('work')}: ${title}`} value={offer.status === 'live'} disabled={busy} onChange={onLive} /></span> : null}
     </div>

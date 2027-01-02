@@ -2,10 +2,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { data, isApiError, useMutation, useProblem, useQuery, venueToday } from '../../api';
 import type { BizOffer, BizVenue, Locale, OfferAudience, PlanState, Weekday } from '../../api/contract';
-import { COUPON, findAlcohol, OFFER, TEXT } from '../../config/business';
+import { COUPON, DAILY, findAlcohol, OFFER, TEXT } from '../../config/business';
 import { storage } from '../../feel/bridge';
 import { LOCALES, useFormat, useLocale, useT } from '../../i18n/core';
-import { Button, Chip, Chips, Empty, feel, Hold, Icon, Line, Photo, say, Segments, TextButton, Wait } from '../../kit';
+import { Button, Chip, Chips, Empty, feel, Hold, Icon, Line, Photo, say, Segments, SwitchRow, TextButton, Wait } from '../../kit';
 import { calm } from '../../motion';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
@@ -17,7 +17,7 @@ import { Dial } from '../rezerwacje/Dial';
 import { OwnerOnly } from '../wyniki/Trouble';
 import { copy } from './copy';
 import { REWARD_HUE, Sign, useWho } from './parts';
-import { check, dateIn, draftKey, formOf, inputOf, type OfferForm, type Wrong } from './state';
+import { canSurprise, check, dateIn, draftKey, formOf, inputOf, type OfferForm, type Wrong } from './state';
 import './oferty.css';
 
 const STOCKS: readonly (number | null)[] = [null, 50, 100, 250];
@@ -213,6 +213,16 @@ function Editor({ venue, offer, offers, plan, owner, entryKey }: EditorProps) {
           })}
         </div>
       </Part>
+
+      {canSurprise(form) ? (
+        <Part title={t('surprise')}>
+          <div className="of-choice" data-on={form.daily !== null || undefined} {...barwa(HUE.coupons)}>
+            <SwitchRow value={form.daily !== null} onChange={(on) => put('daily', on ? (offer?.daily ?? DAILY.suggestedPerDay) : null)} sub={t('surpriseText')}>{t('surpriseIn')}</SwitchRow>
+            {form.daily !== null ? <div className="of-more k-rise"><div className="rz-dials"><Dial name={t('perDay')} value={form.daily} min={DAILY.perDay[0]} max={DAILY.perDay[1]} onChange={(value) => put('daily', value)} text={t('persons', { count: form.daily })} /></div></div> : null}
+          </div>
+          {offer?.dailyOut && (offer.daily || offer.dailyOut.given) ? <p className="su-text">{t('surpriseOut', { today: f.number(offer.dailyOut.today), given: f.number(offer.dailyOut.given), used: f.number(offer.dailyOut.used) })}</p> : null}
+        </Part>
+      ) : null}
 
       <Part title={t('keep')}>
         <Picks label={t('keep')} value={form.keep} onChange={(keep) => put('keep', keep)} options={[{ id: 'short', name: t('keepShort', { count: COUPON.minutes }) }, { id: 'today', name: t('keepToday') }, { id: 'week', name: t('keepWeek', { count: COUPON.weekDays }) }]} />

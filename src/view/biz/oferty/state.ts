@@ -1,7 +1,7 @@
 /** What the editor keeps, and how it becomes what the server takes. */
 import { toUtc, toVenueTime } from '../../api';
 import type { BizOffer, DateKey, HHmm, Id, L10n, OfferAudience, OfferInput, OfferKeep, OfferReward, Weekday } from '../../api/contract';
-import { OFFER } from '../../config/business';
+import { DAILY, OFFER } from '../../config/business';
 import { readMoney, writeMoney } from '../lokal/money';
 
 export interface OfferForm {
@@ -25,10 +25,15 @@ export interface OfferForm {
   weekdays: Weekday[];
   from: HHmm;
   to: HHmm;
+  /** So many a day go into the surprise of the day, `null` = none. */
+  daily: number | null;
 }
 const DAY = 86_400_000;
 export const daysTo = (today: DateKey, date: DateKey): number => Math.round((Date.parse(`${date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / DAY);
 export const dateIn = (today: DateKey, days: number): DateKey => new Date(Date.parse(`${today}T12:00:00Z`) + days * DAY).toISOString().slice(0, 10);
+
+/** Who finds it under the paint is not asked for a visit, a number or a group: only these two go in. */
+export const canSurprise = (form: Pick<OfferForm, 'who'>): boolean => form.who === 'points' || form.who === 'every_tap';
 
 /** What a coupon from before the choice means: a price in points, or a gift for a tap. */
 export const audienceOf = (offer: Pick<BizOffer, 'audience' | 'cost'>): OfferAudience => offer.audience ?? { type: offer.cost ? 'points' : 'every_tap' };
@@ -57,6 +62,7 @@ export function formOf(offer: BizOffer | null, today: DateKey, zone: string, com
     weekdays: offer?.window?.days ?? [1, 2, 3, 4, 5],
     from: offer?.window?.from ?? '12:00',
     to: offer?.window?.to ?? '16:00',
+    daily: offer?.daily ?? null,
   };
 }
 
@@ -87,6 +93,7 @@ export function inputOf(form: OfferForm, old: BizOffer | null, today: DateKey, z
     cost: form.who === 'points' ? Math.max(OFFER.costStep, form.cost) : 0,
     audience: form.who === 'visits' ? { type: 'visits', from: form.visits } : form.who === 'crew' ? { type: 'crew', people: form.crew } : { type: form.who },
     keep: form.keep,
+    daily: canSurprise(form) && form.daily !== null ? Math.min(DAILY.perDay[1], Math.max(DAILY.perDay[0], form.daily)) : null,
     stock: form.stock,
     perGuest: form.perGuest,
     validFrom: old?.validFrom ?? null,

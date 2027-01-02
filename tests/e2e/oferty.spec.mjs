@@ -162,3 +162,36 @@ test('[B-OFERTY-07] dla kogo i na jak długo: kupon od trzeciej wizyty na siedem
   expect(h.errors).toEqual([]);
   await h.close();
 });
+
+test('[B-OFERTY-07] „Dorzuć do zdrapki”: dzienny limit, jedno zdanie i liczby; nie przy kuponie na pierwszą wizytę', async () => {
+  const h = await phone();
+  await tab(h, 'Oferty');
+  await part(h, 'offer-new');
+  await write(h, TITLE, 'Precel na drogę');
+  const into = h.page.getByRole('switch', { name: /^Dorzuć do zdrapki/ });
+  await expect(into).not.toBeChecked();
+  await into.evaluate((one) => one.scrollIntoView({ block: 'center' }));
+  await h.tap(into);
+  await expect(into).toBeChecked();
+  await expect(into).toContainText('bez punktów, z Twojego zapasu');
+  await expect(h.page.getByRole('group', { name: 'Najwyżej co dzień: 5 osób' })).toBeVisible();
+  await press(h, '+ Najwyżej co dzień');
+  await expect(h.page.getByRole('group', { name: 'Najwyżej co dzień: 6 osób' })).toBeVisible();
+  // Only for everybody: a coupon for a first visit is not found under the paint.
+  await press(h, 'Za pierwsze stuknięcie');
+  await expect(into).toHaveCount(0);
+  await press(h, 'Za punkty');
+  await expect(into).toBeChecked();
+  await publish(h);
+  const row = h.page.getByRole('button', { name: /^Precel na drogę\. Działa/ });
+  await expect(row).toContainText('Zdrapka: dziś 0 z 6');
+  await row.evaluate((one) => one.scrollIntoView({ block: 'center' }));
+  await h.tap(row);
+  await h.wait(900);
+  await expect(h.page.getByText('Dziś odsłonięte: 0. Od początku: 0, odebrane w lokalu: 0.')).toBeAttached();
+  await h.tap(into);
+  await press(h, 'Zapisz', 1300);
+  await expect(h.page.getByRole('button', { name: /^Precel na drogę\. Działa/ })).not.toContainText('Zdrapka');
+  expect(h.errors).toEqual([]);
+  await h.close();
+});
