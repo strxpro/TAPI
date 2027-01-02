@@ -5,7 +5,7 @@ import { BOOKING, TEXT } from '../../config/business';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { open } from '../../feel/bridge';
-import { Area, Button, Empty, feel, Line, say, SheetHead, Stack, Text, Wait, Word } from '../../kit';
+import { Area, Button, Empty, feel, Line, Person, say, SheetHead, Stack, Text, Wait, Word } from '../../kit';
 import type { SheetProps } from '../../shell/sheets';
 import { Trouble, useHere } from '../dzis/venue';
 import { useAnswers } from './answer';
@@ -43,7 +43,7 @@ function One({ venueId, booking, close }: { venueId: Id; booking: BizBooking; cl
 
   return (
     <Stack gap={14}>
-      <SheetHead eyebrow={words.bizBooking[booking.status]} title={booking.name} />
+      <SheetHead eyebrow={words.bizBooking[booking.status]} title={booking.name} action={booking.avatar ? <Person name={booking.name} avatar={booking.avatar} size={64} silent /> : undefined} />
       <div className="rz-when">
         <Word>{booking.time}</Word>
         <div>{t('people', { count: booking.party })}<small>{f.date(booking.date, 'weekday', { now: data.serverNow() })}{booking.source === 'manual' ? ` · ${t('manual').toLocaleLowerCase()}` : ''}</small></div>

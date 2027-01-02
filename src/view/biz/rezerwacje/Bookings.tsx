@@ -4,7 +4,7 @@ import type { BizBooking, Id } from '../../api/contract';
 import { data, useQuery } from '../../api';
 import { BOOKING, DAY_STARTS } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
-import { Button, Days, feel, Icon, IconButton, Wait } from '../../kit';
+import { Button, Days, feel, Icon, IconButton, Person, Wait } from '../../kit';
 import { calm } from '../../motion';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
@@ -171,6 +171,7 @@ function Guests({ venueId, title, bookings }: { venueId: Id; title: string; book
             <li key={id} className="k-rise" data-over={over || undefined} data-here={status === 'arrived' || undefined} style={{ '--turn': Math.min(i, 8) } as object} {...barwa(HUE.bookings)}>
               <button type="button" className="rz-guest" data-press="" aria-label={t('show', { time, name, people: t('people', { count: party }) })} onPointerDown={() => feel('dotyk')} onClick={() => sheets.open('biz-booking', { bookingId: id, date })}>
                 <b className="rz-time">{time}</b>
+                {booking.avatar && !over ? <Person name={name} avatar={booking.avatar} size={44} silent /> : null}
                 <span><b>{name}</b><small>{over ? (status === 'no_show' ? t('missed') : t('cancelled')) : t('people', { count: party })}</small>{words && !over ? <small className="rz-words">{words}</small> : null}</span>
               </button>
               {status === 'arrived' ? <span className="rz-here"><Icon name="check" size={18} weight={2.8} />{t('here')}</span>

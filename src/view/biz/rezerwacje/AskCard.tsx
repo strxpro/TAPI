@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import type { BizBooking, Id } from '../../api/contract';
-import { Decide, Text, Word, type Tone } from '../../kit';
+import { Decide, Person, Text, Word, type Tone } from '../../kit';
 import { useT } from '../../i18n/core';
 import { sheets } from '../../shell/app';
 import './rezerwacje.css';
@@ -47,6 +47,7 @@ export function AskCard({ venueId, booking, behind = 0, day }: Props) {
             {day ? <span className="k-tag rz-ask-day">{day}</span> : null}
             <Word maxSize={34}>{time}</Word>
           </span>
+          {booking.avatar ? <Person name={name} avatar={booking.avatar} size={48} silent /> : null}
           <span className="rz-ask-who">
             <b>{name}</b>
             <span>{t('people', { count: party })}</span>
