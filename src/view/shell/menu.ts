@@ -59,6 +59,7 @@ export class Menu {
    */
   #size: { width: number; height: number; mids: number[]; halves: number[] } = { width: 0, height: 0, mids: [], halves: [] };
   #drawn = '';
+  #moves = false;
 
   constructor() {
     onDraw(() => this.#draw());
@@ -247,6 +248,8 @@ export class Menu {
       this.#land();
     }
     const [x, out, high, held, sag, press] = [this.#x.p, this.#out.p, this.#high.p, this.#held.p, this.#sag.p, this.#press.p];
+    const moves = held > 0 || out > 0.01 || ![this.#x, this.#out, this.#high, this.#held, this.#sag, this.#press, ...this.#open].every(({ still }) => still);
+    if (moves !== this.#moves) parts.bar.toggleAttribute('data-moves', (this.#moves = moves));
     const key = [x, out, high, held, sag, press, this.#x.v, ...this.#open.map((door) => door.p)].map((v) => v.toFixed(3)).join();
     if (key === this.#drawn) return;
     this.#drawn = key;
@@ -260,9 +263,10 @@ export class Menu {
       const give = i === this.#pressed ? press : 0;
       const shown = open > 0.004;
       door.style.visibility = shown ? 'visible' : 'hidden';
+      door.toggleAttribute('data-seen', shown);
       const top = lerp(height + 4, -RISE, open) + give * PRESS;
       if (shown) {
-        door.style.transform = `translate3d(0,${top.toFixed(2)}px,0)`;
+        door.style.transform = `translateY(${top.toFixed(2)}px)`;
         if (top - RIM < 0) hills.push({ x: this.#mid(i), h: RIM - top, r: (halves[i] ?? 0) + RIM, foot: FOOT });
       }
       // The words stand still and are only dyed; a chosen one stands a little higher, one under the ball gives way with the edge.
@@ -270,7 +274,7 @@ export class Menu {
       const tab = parts.tabs[i];
       if (tab) (tab.firstElementChild as HTMLElement).style.transform = lift ? `translateY(${lift.toFixed(2)}px)` : '';
       const word = parts.words[i];
-      if (word && shown) word.style.transform = `translate3d(0,${(lift - top).toFixed(2)}px,0)`;
+      if (word && shown) word.style.transform = `translateY(${(lift - top).toFixed(2)}px)`;
       if (give > 0 && !shown) hills.push({ x: this.#mid(i), h: -PRESS * 1.4 * give, r: 46, foot: 30 });
     });
 
@@ -290,7 +294,7 @@ export class Menu {
       const y = Math.max(0, sunk) - (tip + 3) * lerp(-0.4, 1, seen) - high - 5 * held;
       const long = 1 + Math.abs(squeeze) + Math.min(0.08, Math.abs(this.#high.v) / 14000);
       const flat = high > 0.5 ? place(0, 0, 1 / long, long) : place(0, 0, long, 1 / long);
-      parts.ball.style.transform = `translate3d(${this.#mid(x).toFixed(2)}px,${y.toFixed(2)}px,0)`;
+      parts.ball.style.transform = `translate(${this.#mid(x).toFixed(2)}px,${y.toFixed(2)}px)`;
       parts.skin.setAttribute('d', drop(r - 2.6, pin, flat));
       parts.rim.setAttribute('d', drop(r, pin, flat));
       // One turn between two tabs: over a tab the letter always stands.

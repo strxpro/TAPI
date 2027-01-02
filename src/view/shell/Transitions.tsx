@@ -95,6 +95,8 @@ export const Layer = memo(function Layer({ entry, active, deep, face, full }: La
   const Screen = screenOf(entry.name) as ComponentType<Record<string, unknown>> | null;
   // A tab opened for the first time is built between the frames of its own door, not in place of them.
   const built = useDeferredValue(true, deep || !started);
+  // First the menu and the door, then the two screens hear that one has come and the other has gone.
+  const lively = useDeferredValue(active);
   useEffect(() => void (started = true), []);
   return (
     <section ref={stage.layer(entry.key)} className={deep ? 'layer deep' : 'layer'} data-screen={entry.name} data-key={entry.key} data-face={(!deep && face) || undefined} data-full={full || undefined} data-bare={!face || undefined}>
@@ -102,7 +104,7 @@ export const Layer = memo(function Layer({ entry, active, deep, face, full }: La
       <div className="layer-body">
         <ErrorBoundary resetKey={entry.key} {...(deep ? { onBack: () => router.back() } : {})} onRestart={app.restart} render={(props) => <Stuck {...props} />}>
           <Suspense fallback={<Waiting {...(deep && { light: hueOfTab(router.tab) })} />}>
-            {!built ? null : Screen ? createElement(Screen, { params: entry.params, entryKey: entry.key, active }) : <NotReady name={entry.name} {...(deep ? { onBack: () => router.back() } : {})} />}
+            {!built ? null : Screen ? createElement(Screen, { params: entry.params, entryKey: entry.key, active: lively }) : <NotReady name={entry.name} {...(deep ? { onBack: () => router.back() } : {})} />}
           </Suspense>
         </ErrorBoundary>
       </div>

@@ -144,6 +144,16 @@ describe('router', () => {
     assert.equal(router.screen.name, 'biz.today');
   });
 
+  test('a screen that takes the place of one opened from the panel leads back to the panel too', () => {
+    const router = new Router();
+    router.openSheet('me', {}, { restore: true });
+    router.push('guest.inbox');
+    router.replace('guest.plan', { planId: '2' });
+    assert.deepEqual([names(router), router.nav.sheets.length], [['guest.city', 'guest.plan'], 0]);
+    router.back();
+    assert.deepEqual([names(router), router.nav.sheets.map(({ sheet }) => sheet)], [['guest.city'], ['me']]);
+  });
+
   test('a tab of the city is reached from the panel over a venue as well', () => {
     const router = new Router({ world: 'biz' });
     router.openSheet('me', {}, { restore: true });
@@ -237,6 +247,29 @@ describe('transitions', () => {
     assert.equal(flick?.release({ velocity: 3 }), 1);
     assert.equal(router.screen.name, 'guest.city');
     assert.equal(router.beginBack('screen'), null);
+  });
+
+  test('a screen pushed aside asks the same question as the arrow, and only when it is let go far enough', () => {
+    const router = new Router();
+    router.push('guest.venue', { venueId: 'a' });
+    router.settle(router.snapshot().transition?.id ?? 0);
+    let asked = 0;
+    let lost = true;
+    router.block(router.screen.key, () => (asked += 1) > 0 && lost);
+    assert.equal(router.beginBack('screen'), null);
+    const near = router.beginBack('screen', true);
+    assert.equal(near?.motion.kind, 'slide');
+    assert.equal(near?.release({ to: 0 }), 0);
+    assert.equal(asked, 0);
+    router.settle(near?.id ?? 0);
+    const far = router.beginBack('screen', true);
+    assert.equal(far?.release({ to: 1 }), 0);
+    assert.equal(asked, 1);
+    assert.equal(router.screen.name, 'guest.venue');
+    router.settle(far?.id ?? 0);
+    lost = false;
+    assert.equal(router.beginBack('screen', true)?.release({ to: 1 }), 1);
+    assert.equal(router.screen.name, 'guest.city');
   });
 
   test('a moving screen can be caught and sent the other way', () => {

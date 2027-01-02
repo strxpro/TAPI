@@ -18,10 +18,9 @@
   transform: translateY(min(0px, calc(var(--low) - 8px - var(--kb, 0px))));
   transition: transform var(--kb-ms, 250ms) cubic-bezier(0.17, 0.59, 0.4, 0.77);
 }
-/* The colour it is born in lies over the paper and under the finger of nobody. */
-.sheet-dye { z-index: 2; inset: -200px -10px; }
-/* While it moves its outline is cut out of a paper as big as the screen. */
-.sheet-lift[data-moves]::before { content: ''; position: absolute; inset: -200px -10px; background: var(--paper); }
+/* Layers of their own only on the way. */
+.sheet-lift[data-moves], .sheet-lift[data-moves] > .sheet { will-change: transform, opacity; }
+.sheet-lift > .air-spot { z-index: 0; }
 .sheet {
   --avatar-room: 0px;
   --safe-bottom: 0px;
@@ -69,7 +68,6 @@ html[data-typing] .sheet > .sheet-body { --end: 20px; }
 /* The panel of the person is a screen of its own: from the top of the glass, with the menu lying over its lower edge. */
 .sheet-room:has(> .sheet-lift > [data-sheet=me]) { --edge-top: calc(var(--safe-top, 0px) + var(--strip-row, 0px) + var(--mark-row, 0px)); }
 .sheet-lift:has(> [data-sheet=me]) { inset: 0; transform: none; }
-.sheet-lift[data-moves]:has(> [data-sheet=me])::before { background: var(--full); }
 .sheet[data-sheet=me] { height: 100%; max-height: none; border-radius: 0; background: var(--full); }
 .sheet[data-sheet=me] > .sheet-body { display: flex; margin: 0; padding: 0; overflow: hidden; }
 .sheet[data-sheet=me] > .sheet-x { z-index: 1; top: var(--edge-top); height: 24px; }

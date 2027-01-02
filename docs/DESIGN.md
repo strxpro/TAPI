@@ -62,11 +62,13 @@ Jeden krój, **TAPI Sans** (Mona Sans, OFL), cztery stałe pliki: 560, 700, 800,
 | cel dotyku | co najmniej 44 px |
 | miejsce pod treścią na pasek | `--nav-room` |
 
-**Lupa ma prawy górny róg i nikomu go nie oddaje** (`Find` w `shell/Corner.tsx`): na zakładce, na ekranie otwartym z boku i nad arkuszem stoi w tym samym punkcie, nie rusza się przy przewijaniu, a szukanie wyrasta z niej i do niej wraca. Awatar stoi obok na każdej zakładce, także w Znajomych; na Profilu jest wielki w treści.
+**Prawy górny róg ma dwa stałe miejsca** (`shell/Corner.tsx`): twarz przy krawędzi, lupa obok niej. Od lewej jest więc miejscowość, lupa, awatar, tak samo na każdej zakładce. Tam, gdzie twarzy nie ma (ekran otwarty z boku, otwarty Profil), lupa zjeżdża do krawędzi. Nad arkuszem zostaje, przy przewijaniu się nie rusza, a szukanie wyrasta z niej i do niej wraca. Dotknięty awatar od razu rozwija cały Profil.
 
 - Nagłówek ekranu zostawia jej miejsce: `padding-right: var(--avatar-room, 0px)`. Rama sama liczy, ile to jest. Guziki ekranu stoją przed lupą.
 - Arkusz kończy się pod jej linią. U dołu wchodzi dolnymi rogami pod menu, więc między nimi nie widać paska strony.
-- Ustępuje tylko wtedy, gdy zasłaniałaby coś ważniejszego: aparat (`useFullScreen`), relację na cały ekran (`useNoAvatar`), powitanie i logowanie, własne szukanie, arkusz z klawiaturą. Firma i Panel jej nie mają: szuka się w nich lokali i gości we własnych listach.
+- Ustępuje tylko wtedy, gdy zasłaniałaby coś ważniejszego: aparat (`useFullScreen`), relację na cały ekran (`useNoAvatar`), powitanie i logowanie, własne szukanie, arkusz z klawiaturą.
+- W Firmie i w Panelu obok „Na miasto” stoi ta sama lupa, ale szuka rzeczy tamtego świata (`guest/szukaj/Here.tsx`): działów, rezerwacji, dań, ofert, wydarzeń i zespołu, a w Panelu lokali i osób. Pusta pokazuje spis wszystkich działów.
+- Nowy dział aplikacji dopisuje się do lupy: wiersz w `DOORS` i słowa `door_…`, `say_…` w trzech językach. Pilnuje tego `szukaj/doors.test.ts`.
 
 ## Menu
 
@@ -210,7 +212,11 @@ Sprężyny z `motion/spring.ts`, wszystkie na jednym zegarze, który staje, gdy 
 | `choose`, `tab` | 320 / 22, 230 / 25 | wybór w pasku, zmiana zakładki |
 | `fling`, `flood`, `recoil` | 270 / 25, 185 / 23, 420 / 20 | rzut palcem, zalanie kolorem, odbicie |
 
-- Ruszamy tylko `transform`, `translate`, `scale`, `opacity` i `clip-path`. Nie czytamy układu w trakcie ruchu.
+- Ruszamy tylko `transform`, `translate`, `scale` i `opacity`. Niczego, co ma w środku słowa albo zdjęcia, nie przycinamy w ruchu: telefon malowałby wtedy cały ekran od nowa w każdej klatce. Nie czytamy układu w trakcie ruchu.
+- **Zakładka** wjeżdża od strony, po której leżą jej drzwi, a stara lekko się odsuwa. Menu odpowiada w klatce dotknięcia, nowy ekran maluje się w następnej, zakryty, i dopiero gotowy rusza z miejsca (`#openTab` w `shell/stage.ts`).
+- **Ekran i arkusz** wyrastają z dotkniętej rzeczy: jedna płaska plama w jej kolorze i kształcie (`Spot` w `shell/morph.ts`) rozciąga się na szkło, w niej pojawia się gotowy ekran, a wspólne zdjęcie i nazwa przelatują na swoje miejsca.
+- **Schowana zakładka nic nie kosztuje**: nie ma warstw i się nie maluje, a zostaje przewinięta tam, gdzie była. Pod aparatem stoi cały widok.
+- **Cofanie palcem** działa na każdym otwartym ekranie, z dowolnego miejsca: ekran idzie za palcem, pod nim widać poprzedni, jedna trzecia szerokości albo rozpęd cofa. Robi to rama, nie ekrany. Strona w środku ekranu (krok, pokój) mówi o sobie `useBackPage` (`shell/pages.ts`). Rzecz, która sama jedzie na boki, ma pierwszeństwo, dopóki nie stoi na początku; od samej krawędzi cofanie działa nad wszystkim. Niezapisane zmiany pytają tak samo jak przy strzałce.
 - Obraz jest zdekodowany, zanim zacznie rosnąć. Pętle stoją poza ekranem. Najwyżej jedno rozmycie tła naraz.
 - `prefers-reduced-motion`: nic nie jeździ i nic się nie ugina, zostaje łagodne przenikanie.
 - Arkusz nie zamyka się tym samym dotknięciem, które go otworzyło. Dwa szybkie stuknięcia nie robią dwóch rzeczy.

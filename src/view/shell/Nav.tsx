@@ -37,6 +37,8 @@ interface Props {
   frameRef: (element: HTMLElement | null) => void;
   /** The tab under a finger that slides along the bar, `null` when it is the open one or the finger is gone. */
   onHeld?: (tab: Tab | null, chosen?: boolean) => void;
+  /** A finger has come down on a tab: its screen is built before the finger is up. */
+  onPress?: (tab: Tab) => void;
 }
 
 /** The orange of everything that is new. */
@@ -57,7 +59,7 @@ function lengthOf(words: readonly string[]): number {
 
 const amount = (count: number): string => (count > 99 ? '99+' : String(count));
 
-export const Nav = memo(function Nav({ world, tab, screen, badges, frameRef, onHeld }: Props) {
+export const Nav = memo(function Nav({ world, tab, screen, badges, frameRef, onHeld, onPress }: Props) {
   const locale = useLocale();
   const light = useLightOf(screen);
   const bar = useRef<HTMLDivElement>(null);
@@ -148,7 +150,7 @@ export const Nav = memo(function Nav({ world, tab, screen, badges, frameRef, onH
           const count = badges[name] ?? 0;
           return (
             <button key={name} type="button" className="nav-tab" data-tab={name} aria-current={name === tab ? 'page' : undefined}
-              onPointerDown={() => void preload(name).catch(() => {})}
+              onPointerDown={() => void preload(name).then(() => onPress?.(name), () => {})}
               onClick={() => {
                 feel(name === tab ? 'dotyk' : 'zatrzask');
                 router.select(name);

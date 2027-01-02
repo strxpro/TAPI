@@ -1,5 +1,5 @@
 /** The living frame: layers of screens, the bottom bar, sheets, the flood between worlds. */
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
+import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import type { Session } from '../api/contract';
 import { leftByChoice, useQuery } from '../api';
 import { app, boot, keyboard, notify, on } from '../feel/bridge';
@@ -18,7 +18,7 @@ import { Nav } from './Nav';
 import { Near } from './Near';
 import { hasAvatar, isFull, navStands, navVersion, subscribeNav } from './bar';
 import { isTab, preload, preloadRest, TABS, type Tab } from './routes';
-import { PANEL, PANEL_TAB, screenOn, tabShown } from './router';
+import { PANEL, PANEL_TAB, screenOn, stackOf, tabShown } from './router';
 import { SheetRoom } from './SheetRoom';
 import type { SheetName } from './sheets';
 import { watchTouches } from './source';
@@ -107,6 +107,7 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
   const [visited, setVisited] = useState<ReadonlySet<Tab>>(() => new Set<Tab>());
   const tab = nav.tabs[nav.world];
   useEffect(() => setVisited((seen) => new Set([...seen].filter((name) => (TABS[world] as readonly Tab[]).includes(name)).concat(tab))), [world, tab]);
+  const buildTab = useCallback((name: Tab) => startTransition(() => setVisited((seen) => (seen.has(name) || name === PANEL_TAB ? seen : new Set(seen).add(name)))), []);
   const shown = useMemo(() => (world === nav.world ? snapshot : { nav: flooding?.before ?? nav, transition: null }), [world, nav, snapshot, flooding]);
   const layers = layersOf(shown, world, visited);
   const top = screenOn(shown.nav).key;
@@ -174,10 +175,15 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
   }, [opening]);
   useEffect(() => afterCalm(() => void preloadRest(world), 1200), [world]);
 
-  const sheets = transition?.motion.kind === 'sheet' || transition?.direction === 'forward' ? unique([...transition.before.sheets, ...nav.sheets, ...transition.after.sheets]) : nav.sheets;
+  // A screen that a finger pushes aside uncovers the panel it was opened from.
+  const aside = transition?.motion.kind === 'slide';
+  const sheets = aside ? unique([...nav.sheets, ...transition.after.sheets]) : transition?.motion.kind === 'sheet' || transition?.direction === 'forward' ? unique([...transition.before.sheets, ...nav.sheets, ...transition.after.sheets]) : nav.sheets;
   const stands = navStands(nav, starting);
   const badges = useMemo(() => ({ 'guest.crew': waiting, 'guest.me': unread, 'biz.bookings': asked, 'admin.queue': queue }) satisfies Partial<Record<Tab, number>>, [waiting, unread, asked, queue]);
   const panel = world === 'guest' && nav.sheets.some(({ sheet }) => sheet === PANEL);
+  // Search goes to the edge with the screen that has no face, and waits while a finger has not decided.
+  const towards = transition && transition.motion.kind !== 'flood' ? (transition.phase === 'run' && transition.target === 1 ? transition.after : transition.before) : nav;
+  const alone = stackOf(towards).length > 1 || towards.sheets.some(({ sheet }) => sheet === PANEL);
   return (
     <div ref={frame} className="frame" data-frame={world} data-demo={demo || undefined} data-offline={(!online && !demo) || undefined} data-opening={opening || undefined}>
       <main className="layers" inert={door !== false} onPointerDownCapture={warm}>
@@ -185,9 +191,9 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
           <Layer key={entry.key} entry={entry} deep={!isTab(entry.name)} face={hasAvatar(entry.key)} full={starting || isFull(entry.key)} active={entry.key === top && !nav.sheets.length} />
         ))}
       </main>
-      <Nav world={world} tab={tabShown(shown.nav)} screen={panel ? null : top} badges={badges} frameRef={stage.nav} onHeld={glance} />
+      <Nav world={world} tab={tabShown(shown.nav)} screen={panel ? null : top} badges={badges} frameRef={stage.nav} onHeld={glance} onPress={buildTab} />
       <Corner world={world} session={session} frameRef={stage.corner} away={!stands || !hasAvatar(top)} />
-      {world === 'guest' && <Find gone={door !== false || !stands || !hasAvatar(top) || nav.sheets.some(({ sheet }) => ASKS.has(sheet))} />}
+      {world === 'guest' && <Find alone={alone} gone={door !== false || !stands || !hasAvatar(top) || nav.sheets.some(({ sheet }) => ASKS.has(sheet))} />}
       <Near shown={world === 'guest' && stands && !nav.sheets.length && !transition} />
       {door && <Welcome session={session} after={door === true ? undefined : door} onEnd={closeDoor} />}
       {demo && !door && <DemoBadge shown={stands && !transition} screen={top} world={world} night={night} />}
@@ -198,7 +204,7 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
         </p>
       )}
       {sheets.map((entry) => (
-        <SheetRoom key={entry.key} entry={entry} asks={ASKS.has(entry.sheet)} active={entry.key === nav.sheets.at(-1)?.key} leaving={!nav.sheets.includes(entry)} />
+        <SheetRoom key={entry.key} entry={entry} asks={ASKS.has(entry.sheet)} active={entry.key === nav.sheets.at(-1)?.key} leaving={!aside && !nav.sheets.includes(entry)} below={aside} />
       ))}
       {world === 'guest' && !door && !starting && <Suspense fallback={null}><HeldVenue frame={frame} /></Suspense>}
       <Messages screen={top} sheets={nav.sheets.length} above={stands && !nav.sheets.length ? 'nav' : 'edge'} />

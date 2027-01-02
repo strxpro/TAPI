@@ -27,7 +27,7 @@ function Arrived({ tell }: { tell: () => void }) {
   return null;
 }
 
-export const SheetRoom = memo(function SheetRoom({ entry, active, leaving, asks }: { entry: SheetEntry; /** It has the corner of search as well. */ asks: boolean; active: boolean; /** Closed already, only still on its way out. */ leaving: boolean }) {
+export const SheetRoom = memo(function SheetRoom({ entry, active, leaving, asks, below }: { entry: SheetEntry; /** It has the corner of search as well. */ asks: boolean; active: boolean; /** Closed already, only still on its way out. */ leaving: boolean; /** A screen is being pushed aside over it. */ below: boolean }) {
   const box = useRef<HTMLElement | null>(null);
   const opened = useRef(0);
   /** A sheet that gets shorter under the finger leaves the scrim there, and the click falls on it. Only a press that began on the scrim closes. */
@@ -55,7 +55,7 @@ export const SheetRoom = memo(function SheetRoom({ entry, active, leaving, asks 
   }, []);
 
   return (
-    <div className="sheet-room" onPointerDownCapture={(event) => { pressed.current = event.target; }} data-leaving={leaving || undefined} data-asks={asks || undefined}>
+    <div className="sheet-room" onPointerDownCapture={(event) => { pressed.current = event.target; }} data-leaving={leaving || undefined} data-asks={asks || undefined} data-below={below || undefined}>
       <div className="scrim" onClick={(event) => pressed.current === event.target && performance.now() - opened.current > EAGER_MS && dismiss(entry.key)} aria-hidden="true" />
       <div className="sheet-lift">
         <section

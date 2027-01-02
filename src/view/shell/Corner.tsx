@@ -1,6 +1,7 @@
 /**
- * Search has the top right corner of the glass, on every screen and over every sheet: always the same place, a page
- * scrolls under it. The face stands beside it on the tabs. The ring is the way to the next level.
+ * The top right corner of the glass. On the tabs the face stands at the edge and search beside it; where there is no
+ * face, search glides to the edge. Always the same two places, a page scrolls under them. The ring is the way to the next
+ * level.
  */
 import { memo, useRef } from 'react';
 import { useQuery } from '../api';
@@ -12,7 +13,7 @@ import { defineCopy, useT } from '../i18n/core';
 import { Icon } from '../kit/icons';
 import { barwa } from '../theme';
 import { openPanel, sheets, worlds } from './app';
-import type { World } from './routes';
+import { preloadCard, preloadSheet, type World } from './routes';
 import './corner.css';
 
 const copy = defineCopy({
@@ -47,6 +48,9 @@ export function Face({ session, share }: { session: Session | undefined; share: 
   );
 }
 
+/** The list is on its way before the finger is up. */
+const warmPanel = (): void => void Promise.all([preloadSheet('me'), preloadCard('points')]).catch(() => {});
+
 interface Props {
   world: World;
   session: Session | undefined;
@@ -55,19 +59,19 @@ interface Props {
   away: boolean;
 }
 
-/** `gone`: its own sheet has grown out of it, a sheet asks who the person is, or something fills the whole glass. */
-export const Find = memo(function Find({ gone }: { gone: boolean }) {
+/** `gone`: its own sheet has grown out of it, a sheet asks who the person is, or something fills the whole glass. `alone`: no face stands beside it. */
+export const Find = memo(function Find({ gone, alone }: { gone: boolean; alone: boolean }) {
   const t = useT(copy);
   const left = useRef(false);
   if (gone) left.current = true;
   return (
-    <button type="button" className="find" aria-label={t('search')} inert={gone} data-gone={gone || undefined} data-back={(!gone && left.current) || undefined} onClick={() => { feel('dotyk'); sheets.open('search'); }}>
+    <button type="button" className="find" aria-label={t('search')} inert={gone} data-gone={gone || undefined} data-alone={alone || undefined} data-back={(!gone && left.current) || undefined} onClick={() => { feel('dotyk'); sheets.open('search'); }}>
       <Icon name="search" size={22} weight={2.4} />
     </button>
   );
 });
 
-/** In the town it is the face. In the firm and in the panel of TAPI the same place is the way back to the town: the menu below always belongs to the world one is in. */
+/** In the town it is the face. In the firm and in the panel of TAPI the same place is the way back to the town, and a magnifier for the things of that world: the menu below always belongs to the world one is in. */
 export const Corner = memo(function Corner({ world, session, frameRef, away }: Props) {
   const t = useT(copy);
   const points = usePoints(session);
@@ -75,13 +79,14 @@ export const Corner = memo(function Corner({ world, session, frameRef, away }: P
   if (world !== 'guest') {
     return (
       <div ref={frameRef} className="corner" hidden={away}>
+        <button type="button" className="find" aria-label={t('search')} onClick={() => { feel('dotyk'); sheets.open('here'); }}><Icon name="search" size={22} weight={2.4} /></button>
         <button type="button" className="to-city" data-press="" onClick={(event) => { feel('dotyk'); void worlds.enter('guest', { origin: { x: event.clientX, y: event.clientY } }); }}><Icon name="city" size={22} weight={2} /><b>{t('city')}</b></button>
       </div>
     );
   }
   return (
     <div ref={frameRef} className="corner" hidden={away}>
-      <button type="button" className="ava" aria-haspopup="dialog" aria-label={unread ? `${t('open')}. ${t('unread')}` : t('open')} onClick={() => { feel('dotyk'); openPanel(); }}>
+      <button type="button" className="ava" aria-haspopup="dialog" aria-label={unread ? `${t('open')}. ${t('unread')}` : t('open')} onPointerDown={warmPanel} onClick={() => { feel('dotyk'); openPanel('points'); }}>
         <Face session={session} share={points ? levelShare(points.level) : 0} />
         {unread > 0 && <i className="ava-dot" {...barwa(37)} />}
       </button>

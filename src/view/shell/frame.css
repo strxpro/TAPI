@@ -14,18 +14,33 @@
 .layer { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
 /* A full screen lies on whatever was below it; a tab lies on the ground of its world. */
 .layer.deep { background: var(--ground); z-index: 3; }
-/* A tab that grows out of its icon covers the one that was open. */
-.layer[data-under] { z-index: 0; }
-.layer[data-grows] { background: var(--ground); }
+/* Layers of their own only while they are in the air: what is in them is then drawn once and not in every frame. */
+.layer[data-flies] { will-change: transform, opacity; transform-origin: 0 0; }
+.layer.deep[data-flies] { border-radius: var(--r-sheet); }
+/* Pushed aside by a finger: its edge stands over what it leaves. */
+.layer[data-aside], [data-page][data-aside] { box-shadow: 0 0 44px -14px rgb(22 24 28 / 0.4); will-change: transform; }
+.layer[data-aside] { background: var(--ground); }
+.sheet-room[data-below] { z-index: 4; }
+/* From one tab to the next: the new one lies over the old one, and neither is drawn again on the way. */
+.layer[data-comes] { z-index: 2; background: var(--ground); box-shadow: 0 0 60px -20px rgb(22 24 28 / 0.35); will-change: transform, opacity; }
+.layer[data-goes] { will-change: transform, opacity; }
 /* The menu lies over it, so its own buttons end higher. Under the keyboard, and where a screen has the whole glass, there is no menu. */
 .layer.deep { --safe-bottom: calc(var(--bar-top) + 8px); }
 .layer.deep[data-full], html[data-typing] .layer.deep { --safe-bottom: var(--phone-bottom); }
-.layer[data-away] { visibility: hidden; content-visibility: hidden; }
-.layer-body { height: 100%; transform-origin: 0 0; }
-.ghosts, .dye, .light, .light > i { position: absolute; inset: 0; pointer-events: none; }
-/* A screen that opens is first the thing that was touched: one colour, which then goes away. */
-.dye { background: var(--full); }
-.layer[data-grows] > .layer-body { isolation: isolate; }
+/* A tab nobody sees has no layers and is not drawn, but keeps its layout, so it comes back at once. Nothing here is inherited: what is inside is not styled again. */
+.layer[data-away] { opacity: 0; content-visibility: hidden; }
+@supports not (content-visibility: hidden) { .layer[data-away] { visibility: hidden; } }
+/* The camera stands over the whole glass: under it there is nothing to draw and nothing moves. */
+html[data-covered] .frame { content-visibility: hidden; }
+@supports not (content-visibility: hidden) { html[data-covered] .frame { visibility: hidden; } }
+.layer-body { height: 100%; }
+.ghosts, .light, .light > i { position: absolute; inset: 0; pointer-events: none; }
+/* A screen that opens is first the thing that was touched: one flat piece in its colour and shape, stretched over the glass. What is shared flies over both. */
+.air-spot { position: absolute; z-index: 7; left: 0; top: 0; color: var(--full); transform-origin: 0 0; pointer-events: none; will-change: transform, opacity; }
+.air-spot svg { display: block; fill: currentColor; }
+.ghosts { z-index: 7; }
+.ghosts > *, .air-cut > * { will-change: transform; }
+.air-cut { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; }
 .light > i { background: linear-gradient(var(--glow), var(--mist) 62%); }
 .light > i[data-comes] { animation: light 450ms linear both; }
 @keyframes light { from { opacity: 0; } }
@@ -39,7 +54,7 @@
 
 /* The corner that belongs to search and the face. A screen with a way out of its own has no face, so its title may be wider. */
 .layer { --avatar-room: 0px; }
-.layer[data-face] { --avatar-room: 88px; }
+.layer[data-face] { --avatar-room: 146px; }
 [data-frame=guest] .layer[data-face] { --avatar-room: 118px; }
 /* Search stands in the corner of every screen, so what a head has at its right ends before it. */
 [data-frame=guest] .layer.deep:not([data-full], [data-bare]) { --avatar-room: 58px; }

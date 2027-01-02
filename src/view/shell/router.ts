@@ -32,6 +32,8 @@ export type Motion =
   /** The element `id` grows into the new screen from `rect`. On the way back measure it again: the list may have moved. */
   | { kind: 'morph'; id: string; rect: Rect }
   | { kind: 'sheet' }
+  /** Only ever on the way back: a finger pushes the screen aside. */
+  | { kind: 'slide' }
   /** Another world floods the screen. `origin: null` = nobody touched anything, start where it looks best. */
   | { kind: 'flood'; origin: Point | null };
 
@@ -231,7 +233,9 @@ export class Router {
     this.#mustBeHere(name);
     const stack = stackOf(this.#nav);
     if (stack.length === 1 || isTab(name)) return this.open({ name, params: params ?? {} } as Place);
-    this.#go(this.#withStack([...stack.slice(0, -1), this.#entry(name, (params ?? {}) as object, this.screen.motion)]), { kind: 'none' }, 'forward');
+    // What stood under the screen stays under the one that takes its place.
+    const { motion, over } = this.screen;
+    this.#go(this.#withStack([...stack.slice(0, -1), { ...this.#entry(name, (params ?? {}) as object, motion), ...(over && { over }) }]), { kind: 'none' }, 'forward');
   }
 
   /** The bottom bar. The tab that is already open goes to its beginning; there it says `reselect`. */
@@ -392,12 +396,13 @@ export class Router {
 
   /**
    * A finger starts to close the top sheet, or to push the top screen away. `null`: there is nothing to close
-   * this way, let the gesture go. The state changes only when `release` decides so.
+   * this way, let the gesture go. The state changes only when `release` decides so. `slide`: the screen goes aside
+   * under the finger, also one with unsaved changes; that one asks when the finger lets go of it far enough.
    */
-  beginBack(what: 'screen' | 'sheet'): Gesture | null {
+  beginBack(what: 'screen' | 'sheet', slide = false): Gesture | null {
     const step = backFrom(this.#nav);
-    if (step?.step !== what || this.#blocks.has(topOf(this.#nav).key)) return null;
-    const motion = step.motion.kind === 'none' ? ({ kind: 'push' } as const) : step.motion;
+    if (step?.step !== what || (!slide && this.#blocks.has(topOf(this.#nav).key))) return null;
+    const motion = slide ? ({ kind: 'slide' } as const) : step.motion.kind === 'none' ? ({ kind: 'push' } as const) : step.motion;
     this.#transition = this.#moving(this.#nav, step.nav, motion, 'back', 'hold');
     this.#setProgress(0);
     this.#emit();
@@ -546,8 +551,11 @@ export class Router {
       },
       release: ({ velocity = 0, to } = {}) => {
         const moving = this.#transition;
-        const target = to ?? (this.#progress + velocity * FLICK_S > 0.5 ? 1 : 0);
+        let target = to ?? (this.#progress + velocity * FLICK_S > 0.5 ? 1 : 0);
         if (!moving || !alive()) return target;
+        // The same question as under the arrow; the screen springs back and asks it.
+        if (target === 1 && moving.motion.kind === 'slide' && this.#blocks.get(topOf(moving.before).key)?.()) target = 0;
+        if (!alive()) return target;
         this.#nav = target ? moving.after : moving.before;
         this.#transition = { ...moving, phase: 'run', target, velocity };
         this.#watch();

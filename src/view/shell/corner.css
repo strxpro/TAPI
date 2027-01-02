@@ -1,15 +1,16 @@
-/* Search in the corner of the glass, on the line of every heading: over screens and sheets, always in the same place. The face beside it belongs to the tabs. */
+/* The corner of the glass, on the line of every heading. On the tabs the face stands at the edge and search beside it, over screens and sheets; without a face search has the edge. */
 .corner, .find { position: absolute; top: calc(var(--safe-top, 0px) + var(--strip-row, 0px) + var(--mark-row, 0px) + 10px); right: var(--edge); }
-.corner { z-index: 2; display: flex; }
-[data-frame=guest] .corner { right: calc(var(--edge) + 58px); }
+.corner { z-index: 2; display: flex; align-items: center; gap: 8px; }
 .corner[hidden] { display: none; }
 .find, .ava { flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--surf); color: var(--ink); }
 .ava { position: relative; transition: transform 180ms var(--ease); }
 .ava:active { transform: scale(0.94); }
 /* The page goes on under them: without an edge a white card would swallow a white circle. */
 .find::before, .ava::before { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 6px 18px -8px var(--cast), 0 0 0 1px var(--hair); }
-.find { z-index: 6; display: grid; place-items: center; transition: transform 260ms var(--ease), opacity 120ms linear; }
-.find:active { transform: scale(0.9); transition-duration: var(--press); }
+.find { z-index: 6; right: calc(var(--edge) + 58px); display: grid; place-items: center; transition: transform 260ms var(--ease), translate 380ms var(--ease), opacity 120ms linear; }
+.find[data-alone] { translate: 58px; }
+.corner > .find { position: relative; top: auto; right: auto; }
+.find:active { transform: scale(0.9); transition-duration: var(--press), 380ms, 120ms; }
 .find > svg { transition: transform 320ms var(--ease); }
 .find:active > svg { transform: rotate(-14deg); }
 /* The sheet of search has grown out of it. It comes back when the paper has flown home. */
