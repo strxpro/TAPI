@@ -40,7 +40,7 @@ test('all conversations answer exactly what the contract promises', async () => 
   const { id: talkId, code } = await call('talks.create', { name: 'Kontrakt', personIds: ['p-ola', 'p-mati'], picture, sign: 'bike', theme: 'sky' });
   await call('talks.preview', { code });
   const send = (content, more = {}) => call('talks.send', { talkId, content, ...more }, { onceKey: crypto.randomUUID() });
-  const words = await send({ type: 'text', text: 'Hej @Ola' }, { mentions: [{ personId: 'p-ola', name: 'Ola' }], effect: 'hearts' });
+  const words = await send({ type: 'text', text: 'Hej @Hania' }, { mentions: [{ personId: 'p-ola', name: 'Hania' }], effect: 'hearts' });
   const photo = await send({ type: 'photo', photo: await b.api.media.upload(photoFile(), 'talk') }, { replyTo: words.id });
   const voice = await b.api.media.uploadVoice(WEBM, { seconds: 7, wave: Array(48).fill(40) });
   await send({ type: 'voice', voice });
@@ -82,7 +82,7 @@ test('all conversations answer exactly what the contract promises', async () => 
   await call('talks.openPair', { personId: 'p-kuba' });
   // The rest of „Ja i ekipa”.
   await call('profile.update', { handle: '@Ania.K', phone: '+48 600 100 200', city: 'krakow', birthYear: 1990 });
-  await call('profile.checkHandle', { handle: 'ola' });
+  await call('profile.checkHandle', { handle: 'hania' });
   await call('profile.counts');
   await call('profile.wish', { kind: 'city', value: 'Zielona Góra', wanted: true });
   await call('profile.wishes');

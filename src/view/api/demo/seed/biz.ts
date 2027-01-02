@@ -8,6 +8,7 @@ import type { BookingRow, ClaimRow, MemberRow, OfferRow, PersonRow, TapRow, View
 import type { BaseRows } from '../store';
 import { DAY, HOUR, MINUTE, addDays, instant, iso, minutesOf, ms, timeOf, weekdayOf, workDayOf } from '../time';
 import { venueId, type Calendar } from './city';
+import { faceOf } from './faces';
 import { OPENED } from './known';
 import { VENUES, l, type SampleVenue } from './venues';
 
@@ -29,7 +30,7 @@ const pick = <T>(list: readonly T[], at: number): T => list[Math.min(list.length
 /* ─── who lives here ─── */
 
 export const samplePerson = (key: string, name: string, joined: string, more: Partial<PersonRow> = {}): PersonRow => ({
-  id: `p-${key}`, demo: true, email: `${key}@example.com`, name, avatar: null, locale: 'pl', interests: [], createdAt: joined, terms: TERMS.guest, bizTerms: TERMS.biz, offersConsent: false,
+  id: `p-${key}`, demo: true, email: `${key}@example.com`, name, ...faceOf(key), locale: 'pl', interests: [], createdAt: joined, terms: TERMS.guest, bizTerms: TERMS.biz, offersConsent: false,
   privacy: { friendsSeeVisits: false, inFriendsRanking: false }, notify: { bookings: true, points: true, social: true }, isAdmin: false, blocked: null, deletion: null, lastSeenAt: null, ...more,
 });
 export const sampleMember = (id: string, venue: Id, person: Id, role: MemberRow['role'], since: string, more: Partial<MemberRow> = {}): MemberRow => ({

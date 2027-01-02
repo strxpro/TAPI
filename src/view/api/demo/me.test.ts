@@ -288,6 +288,54 @@ describe('the profile', () => {
     assert.deepEqual([(await b.api.call('profile.update', { surname: null, heardFrom: null })).surname, (await b.api.call('session.get')).me?.heardFrom], [null, null]);
   });
 
+  test('a drawn face: worn at once, kept for later under a photograph, and only by its pattern', async () => {
+    const b = await bench();
+    const [ania, igor] = await pair(b).then(async () => [(await b.api.call('friends.list'))[0]?.id ?? '', (await b.api.call('session.get')).me?.id ?? '']);
+    const face = 'face:31720110204030592';
+    const me = await b.api.call('profile.update', { look: face, about: '  Zawsze przy oknie. ' });
+    assert.deepEqual([me.look, me.avatar, me.about], [face, face, 'Zawsze przy oknie.']);
+    assert.equal((await refusal(b.api.call('profile.update', { look: 'face:12' }), 'invalid')).fields.look, 'format');
+    assert.equal((await refusal(b.api.call('profile.update', { avatar: 'face:00000000000000000' }), 'invalid')).fields.avatar, 'unknown');
+    assert.equal((await refusal(b.api.call('profile.update', { about: 'x'.repeat(161) }), 'invalid')).fields.about, 'too_long');
+    const { ref } = await b.api.media.upload(new File([new Uint8Array(9)], 'ja.webp', { type: 'image/webp' }), 'avatar');
+    const photo = await b.api.call('profile.update', { avatar: ref });
+    assert.deepEqual([photo.avatar, photo.look], [ref, face]);
+    assert.equal((await b.api.call('profile.update', { look: null })).avatar, ref, 'the photograph stays');
+    await b.api.call('profile.update', { look: face });
+    const none = await b.api.call('profile.update', { look: null });
+    assert.deepEqual([none.avatar, none.look], [null, null]);
+    await b.api.call('profile.update', { look: face });
+
+    await b.enter('Igor');
+    assert.equal((await b.api.call('session.get')).me?.id, ania);
+    const page = await b.api.call('friends.page', { personId: igor });
+    assert.deepEqual([page.person.avatar, page.about], [face, 'Zawsze przy oknie.']);
+  });
+
+  test('the day of birth and its year never disagree', async () => {
+    const b = await bench();
+    await b.enter('Ania');
+    const set = async (change: { birthday?: string | null; birthYear?: number | null }) => {
+      const { birthday, birthYear } = await b.api.call('profile.update', change);
+      return [birthday, birthYear];
+    };
+    assert.deepEqual(await set({ birthday: '1994-05-17' }), ['1994-05-17', 1994]);
+    assert.deepEqual(await set({ birthYear: 1994 }), ['1994-05-17', 1994]);
+    assert.deepEqual(await set({ birthYear: 1993 }), [null, 1993]);
+    assert.deepEqual(await set({ birthday: '1994-05-17', birthYear: 1993 }), ['1994-05-17', 1994]);
+    for (const [birthday, why] of [['1994-02-30', 'format'], ['17.05.1994', 'format'], ['1899-12-31', 'format'], ['2999-01-01', 'format'], ['2015-01-01', 'too_big']] as const) {
+      assert.equal((await refusal(b.api.call('profile.update', { birthday }), 'invalid')).fields.birthday, why, birthday);
+    }
+    assert.deepEqual(await set({ birthday: null }), [null, 1994]);
+  });
+
+  test('the venue sees the face of a guest who booked, as long as it keeps the phone', async () => {
+    const b = await bench();
+    await b.enter('Ania');
+    const faces = async () => (await b.api.call('biz.bookings.list', { venueId: 'v-zorzyk', date: '2027-03-05' })).bookings.map(({ source, avatar }) => `${source}:${avatar === null ? 'letter' : typeof avatar}`);
+    for (const one of await faces()) assert.ok(['app:string', 'app:letter', 'manual:letter'].includes(one), one);
+  });
+
   test('lists of places: from the phone once, without doubles and without places that are gone', async () => {
     const b = await bench();
     await b.enter('Ania');

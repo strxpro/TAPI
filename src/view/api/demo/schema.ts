@@ -46,6 +46,9 @@ export interface PersonRow extends Row {
   birthYear?: number | null;
   surname?: string | null;
   heardFrom?: HeardFrom | null;
+  look?: string | null;
+  about?: string | null;
+  birthday?: DateKey | null;
   /** Google and Apple. Left out = none. */
   ways?: { provider: Provider; email: string; since: Iso }[];
   /** The account was made with one of them and stands on nothing else. */

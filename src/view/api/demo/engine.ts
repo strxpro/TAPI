@@ -23,6 +23,7 @@ import { keepSample } from './rules/rooms';
 import { isPublic, nextTapAt, tapHours, venueRef } from './rules/venues';
 import type { PersonRow } from './schema';
 import { FIRST_PERSON, seed, seedInBreaks, seedPart, welcomeFirst, type Part } from './seed';
+import { faceOf } from './seed/faces';
 import { PACKS, PACK_IDS, packsFor, type PackId } from './seed/packs';
 import { Store, type DemoStorage, type Overlay } from './store';
 import { DAY, MINUTE, dateOf, iso } from './time';
@@ -246,7 +247,7 @@ export async function createEngine({ storage, now = Date.now, random = randomByt
     // The history of the first person is older than the account.
     const createdAt = first ? iso(ctx.now - 40 * DAY) : ctx.at;
     const person = db.put('people', {
-      id, email, name: '', avatar: null, locale, interests: [], createdAt, terms: null, bizTerms: first ? TERMS.biz : null, offersConsent: false,
+      id, email, name: '', ...(first ? faceOf('first') : { avatar: null }), locale, interests: [], createdAt, terms: null, bizTerms: first ? TERMS.biz : null, offersConsent: false,
       privacy: { friendsSeeVisits: false, inFriendsRanking: true }, notify: { bookings: true, points: true, social: true, follows: true, discover: false },
       isAdmin: first, blocked: null, deletion: null, lastSeenAt: ctx.at, ...by,
     });

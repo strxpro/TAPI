@@ -351,7 +351,7 @@ test('ROZMOWA-13 przekazanie dalej: do kilku rozmów naraz, każda dostaje raz',
   await deed(h, 'forward');
   await h.wait(500);
   await h.tap(dialog(h).locator('.t-pick', { hasText: 'Zosia' }));
-  await h.tap(dialog(h).locator('.t-pick', { hasText: 'Ola' }));
+  await h.tap(dialog(h).locator('.t-pick', { hasText: 'Hania' }));
   await h.tap(button(dialog(h), 'Wyślij do 2 rozmów'));
   for (const to of [ZOSIA, 't-ola']) await expect.poll(async () => (await words(h, to)).filter((text) => text === 'przekaż to dalej').length).toBe(1);
   await expect(h.page.getByText('Poszło do 2 rozmów')).toBeVisible();

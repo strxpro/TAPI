@@ -1,9 +1,10 @@
 import type { Notification, Session } from '../../contract';
 import { CITIES, HEARD_FROM, INTERESTS, LIMITS, TERMS, TEXT, TOWN, cleanHandle, isHandle, oldEnough } from '../../../config/business';
-import type { InterestId } from '../../contract';
+import { isFace } from '../../../config/face';
+import type { DateKey, InterestId } from '../../contract';
 import { Check, fail, forUsers, invalid, newest, notAllowed, page, uniq, type Ctx, type Handlers, type UserCtx } from '../context';
 import type { NotificationRow } from '../schema';
-import { dateOf } from '../time';
+import { dateOf, isDate } from '../time';
 import { attach } from '../rules/files';
 import { takeHandle } from '../rules/handles';
 import { prefsOf } from '../rules/notify';
@@ -30,6 +31,13 @@ const thisYear = (ctx: Ctx): number => Number(dateOf(ctx.now).slice(0, 4));
 function checkYear(ctx: Ctx, check: Check, year: number): boolean {
   check.int('birthYear', year, 1900, thisYear(ctx));
   return check.fields.birthYear === undefined;
+}
+
+function checkBirthday(ctx: Ctx, check: Check, day: DateKey): boolean {
+  const today = dateOf(ctx.now);
+  if (!isDate(day) || day < '1900-01-01' || day > today) check.add('birthday', 'format');
+  else if (day > `${Number(today.slice(0, 4)) - LIMITS.minAge}${today.slice(4)}`) check.add('birthday', 'too_big');
+  return check.fields.birthday === undefined;
 }
 
 const update = (ctx: UserCtx, change: Partial<UserCtx['me']>): void => {
@@ -59,7 +67,7 @@ export const session: Handlers = {
       update(ctx, { terms: version, locale, offersConsent, name: typed || ctx.me.name, ...(birthYear === undefined ? {} : { birthYear }) });
       return sessionView(ctx);
     },
-    'profile.update'(ctx, { name, avatar, locale, interests, privacy, handle, phone, city, town, birthYear, surname, heardFrom }) {
+    'profile.update'(ctx, { name, avatar, locale, interests, privacy, handle, phone, city, town, birthYear, surname, heardFrom, look, about, birthday }) {
       const check = new Check();
       const change: Partial<UserCtx['me']> = {};
       if (name !== undefined) change.name = check.text('name', name, TEXT.personName, { required: true });
@@ -90,17 +98,29 @@ export const session: Handlers = {
       if (birthYear !== undefined) {
         if (birthYear !== null && checkYear(ctx, check, birthYear) && oldEnough(birthYear, thisYear(ctx), LIMITS.minAge) === 'no') check.add('birthYear', 'too_big');
         change.birthYear = birthYear;
+        if (birthYear !== Number(ctx.me.birthday?.slice(0, 4))) change.birthday = null;
+      }
+      if (birthday !== undefined) {
+        change.birthday = birthday;
+        if (birthday !== null && checkBirthday(ctx, check, birthday)) change.birthYear = Number(birthday.slice(0, 4));
       }
       if (surname !== undefined) change.surname = surname === null ? null : check.text('surname', typeof surname === 'string' ? surname.replace(/\s+/g, ' ') : surname, TEXT.personName) || null;
       if (heardFrom !== undefined) {
         if (heardFrom !== null) check.oneOf('heardFrom', heardFrom, HEARD_FROM);
         change.heardFrom = heardFrom;
       }
+      if (about !== undefined) change.about = check.optional('about', about, TEXT.groupAbout);
+      if (look !== undefined) {
+        if (look !== null && !isFace(look)) check.add('look', 'format');
+        change.look = look;
+        // Worn at once; without it the letter comes back, but a photograph stays.
+        if (look !== null || isFace(ctx.me.avatar)) change.avatar = look;
+      }
       const nick = typeof handle === 'string' ? cleanHandle(handle) : null;
       if (nick !== null && !isHandle(nick)) check.add('handle', 'format');
       check.done();
       // The same picture sent again is not a new one.
-      if (avatar !== undefined && avatar !== ctx.me.avatar) change.avatar = avatar === null ? null : attach(ctx, 'avatar', avatar, 'avatar').ref;
+      if (look === undefined && avatar !== undefined && avatar !== ctx.me.avatar) change.avatar = avatar === null ? null : attach(ctx, 'avatar', avatar, 'avatar').ref;
       update(ctx, change);
       if (handle !== undefined) takeHandle(ctx, nick);
       return meView(ctx.me, TERMS.guest);

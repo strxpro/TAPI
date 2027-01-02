@@ -120,8 +120,8 @@ test('everything sent gets something that fits', async () => {
     assert.ok(got.length === 1 && got.every((one) => one.content.type === 'sticker' || fits.includes(said(one))), `${content.type}: ${got.map(said).join(' / ')}`);
     if (content.type === 'poll') {
       const poll = (await api.call('talks.messages', { talkId: 't-ola' })).items.find(({ id }) => id === sent.id)?.content;
-      // Ola was in Siorb and never in Knotek.
-      assert.deepEqual(poll?.type === 'poll' && poll.poll.options.map(({ votes }) => votes.map(({ name }) => name)), [[], ['Ola']]);
+      // Hania was in Siorb and never in Knotek.
+      assert.deepEqual(poll?.type === 'poll' && poll.poll.options.map(({ votes }) => votes.map(({ name }) => name)), [[], ['Hania']]);
     }
   }
 });

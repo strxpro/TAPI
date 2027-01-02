@@ -11,6 +11,7 @@
  *   if (done.ok) …                               // done.error === null: closed the sign-in sheet
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { isFace } from '../config/face';
 import { DataClient, asApiError, isHiccup, keyOf, type Outcome, type ReadOptions, type ReadState, type WriteOptions } from './client';
 import {
   type ApiError,
@@ -323,6 +324,10 @@ export function useCountdown(until: Iso | null | undefined): number {
 
 const addresses = new Map<MediaRef, string>();
 
+/** A face drawn in the app is no file: the phone turns its recipe into one small picture, once, and only then loads what draws. */
+const addressOf = (ref: MediaRef): Promise<string> =>
+  isFace(ref) ? import('../guest/awatar/draw').then(({ addressOfFace }) => addressOfFace(ref)) : data.engine.media.url(ref);
+
 /** The address of a picture for `<img src>`. `null` while it is being found, `error` when it is gone. */
 export function useMedia(ref: MediaRef | null | undefined): { url: string | null; error: ApiError | null } {
   type Found = { ref: MediaRef; url: string | null; error: ApiError | null };
@@ -334,7 +339,7 @@ export function useMedia(ref: MediaRef | null | undefined): { url: string | null
     let missed = false;
     const find = () => {
       missed = false;
-      data.engine.media.url(ref).then(
+      addressOf(ref).then(
         (url) => {
           // The address of a private file dies within minutes: the engine keeps those, with their time.
           if (!ref.startsWith('private/')) addresses.set(ref, url);

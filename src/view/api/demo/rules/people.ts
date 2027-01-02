@@ -29,6 +29,10 @@ export const meView = (row: PersonRow, termsVersion: string): Me => ({
   birthYear: row.birthYear ?? null,
   surname: row.surname ?? null,
   heardFrom: row.heardFrom ?? null,
+  look: row.look ?? null,
+  about: row.about ?? null,
+  // The year may have been said again since, with new terms.
+  birthday: row.birthday && Number(row.birthday.slice(0, 4)) === row.birthYear ? row.birthday : null,
 });
 
 /** The person chose to go in 30 days: until then nobody meets them and nothing arrives. */

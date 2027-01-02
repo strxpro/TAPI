@@ -94,7 +94,7 @@ select pg_temp.ok('zmiana czasu: spans się nie gubią', (select count(*) from p
 /* ───────────────────────────────────────────────────────────────── konto ── */
 select pg_temp.ok('session.get bez konta', r -> 'me' = 'null' and r ->> 'unread' = '0' and (select count(*) from jsonb_object_keys(r -> 'flags')) = 11 and pg_temp.keys(r) = 'flags hasVenues me now terms unread', r) from pg_temp.call(null, 'session.get') r;
 select pg_temp.ok('session.get właścicielki', r #>> '{me,name}' = 'Anna Nowak' and r -> 'hasVenues' = 'true'
-  and pg_temp.keys(r -> 'me') = 'avatar birthYear blocked city createdAt deletion email handle heardFrom id interests isAdmin locale name offersConsent phone privacy surname termsAccepted town', r) from pg_temp.call(:anna, 'session.get') r;
+  and pg_temp.keys(r -> 'me') = 'about avatar birthYear birthday blocked city createdAt deletion email handle heardFrom id interests isAdmin locale look name offersConsent phone privacy surname termsAccepted town', r) from pg_temp.call(:anna, 'session.get') r;
 select pg_temp.ok('session.get zablokowanego mówi dlaczego', r #>> '{me,blocked,text}' = 'Reklamy', r) from pg_temp.call(:dominik, 'session.get') r;
 select pg_temp.ok('token bez profilu', r -> 'me' = 'null', r) from pg_temp.call(:nikt, 'session.get') r;
 

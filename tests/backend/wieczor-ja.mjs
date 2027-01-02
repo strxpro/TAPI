@@ -33,6 +33,24 @@ export async function meTalk({ ask, no, world }, { v }) {
   await ask('Darek', 'profile.update', { surname: 'Nowak', heardFrom: null });
   await ask('Bartek', 'profile.update', { heardFrom: 'friend' });
   await ask('Bartek', 'profile.update', { heardFrom: 'sticker', surname: null });
+  // A drawn face, a few words and the day of birth. The face stays on for the rest of the evening: the friends and the venue see it.
+  const face = 'face:31720110204030592';
+  for (const look of ['face:12', 'face:3172011020403059<', 'public/x.webp', 7, '']) await no('Bartek', 'profile.update', { look });
+  await no('Bartek', 'profile.update', { avatar: face });
+  await ask('Bartek', 'profile.update', { look: 'face:00000000000000000' });
+  await ask('Bartek', 'profile.update', { avatar: null });
+  await ask('Bartek', 'profile.update', { look: face, about: '  Zawsze przy oknie. ' });
+  await no('Bartek', 'profile.update', { about: 'x'.repeat(161) });
+  await no('Bartek', 'profile.update', { about: 7 });
+  await ask('Celina', 'friends.page', { personId: Bartek });
+  await ask('Darek', 'profile.update', { look: face });
+  await ask('Darek', 'profile.update', { look: null, about: '' });
+  for (const birthday of [`${born}-02-30`, '17.05.1994', '1899-12-31', dateIn(1), `${born + 25}-01-01`, 7]) await no('Darek', 'profile.update', { birthday });
+  await ask('Darek', 'profile.update', { birthday: `${born}-05-17` });
+  await ask('Darek', 'profile.update', { birthYear: born });
+  await ask('Darek', 'profile.update', { birthYear: born + 1 });
+  await ask('Darek', 'profile.update', { birthday: `${born}-05-17`, birthYear: born + 1 });
+  await ask('Darek', 'profile.update', { birthday: null, birthYear: null });
 
   await ask('Darek', 'friends.find', { handle: 'nie.ma' });
   await ask('Darek', 'friends.find', { handle: '@Bartek.Z' });

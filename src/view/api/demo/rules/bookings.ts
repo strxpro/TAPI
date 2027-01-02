@@ -68,6 +68,7 @@ export function nextStatuses(ctx: Ctx, row: BookingRow, zone: string): BookingSt
 }
 export const bizBookingView = (ctx: Ctx, row: BookingRow, zone: string): BizBooking => ({
   ...base(row), source: row.source, staffNote: row.staffNote, next: nextStatuses(ctx, row, zone),
+  avatar: row.personId !== null && row.endsAt >= iso(ctx.now - BOOKING.keepContactDays * DAY) ? (ctx.db.get('people', row.personId)?.avatar ?? null) : null,
 });
 
 /** An unanswered request runs out after a day, or at the start. */

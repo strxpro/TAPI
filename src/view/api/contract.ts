@@ -373,6 +373,7 @@ export interface Person {
   id: Id;
   /** As the person wrote it. Strangers (reviews, coupons, shared plans) get only its first word. */
   name: string;
+  /** A photograph, or a face drawn in the app: `isFace()` in config/face.ts. `useMedia` and `<Person>` show both. */
   avatar: MediaRef | null;
 }
 
@@ -409,6 +410,12 @@ export interface Me extends Person {
   surname?: string | null;
   /** Private. The panel gets only how many people said the same (`AdminBusiness.heardFrom`). `null` = not said. */
   heardFrom?: HeardFrom | null;
+  /** The face I drew last, also while a photograph is shown: the next drawing starts from it. */
+  look?: string | null;
+  /** One or two sentences that my friends see on my page (`FriendPage.about`). */
+  about?: string | null;
+  /** Private. Its year is always `birthYear`. */
+  birthday?: DateKey | null;
 }
 
 /** Cities where TAPI works. */
@@ -1374,6 +1381,8 @@ export interface BizBooking extends BookingBase {
   staffNote: string | null;
   /** Statuses `biz.bookings.setStatus` accepts right now. */
   next: BookingStatus[];
+  /** The face of the guest who booked in the app, as long as the phone and the notes are kept. */
+  avatar?: MediaRef | null;
 }
 
 export interface BookingSettings {
@@ -2086,6 +2095,8 @@ export interface FriendPage {
   me: boolean;
   since: Iso;
   handle: string | null;
+  /** What the person wrote about themselves (`Me.about`). */
+  about?: string | null;
   level: Level;
   /** Different places, ever (`Privacy.friendsSeePlaces`). A number and never the names. */
   places: number | null;
@@ -2886,14 +2897,16 @@ export interface Methods {
   'profile.acceptTerms': W<'user', { version: string; name?: string; age16?: true; birthYear?: number; offersConsent: boolean; locale: Locale }, Session>;
   /**
    * `handle`: `HANDLE` in config/business.ts, a new one once in `HANDLE.changeDays` days (`too_soon`), `null` gives it
-   * up at once. Taken: `conflict: taken`. `phone`, `city`, `birthYear`, `surname`, `heardFrom`: `null` erases them.
+   * up at once. Taken: `conflict: taken`. `phone`, `city`, `birthYear`, `surname`, `heardFrom`, `about`, `birthday`: `null` erases them.
+   * `look` is a drawn face and is worn at once, as `avatar`; a photograph sent as `avatar` leaves it for later. `birthday` sets
+   * `birthYear` too, and a different `birthYear` erases it.
    */
   'profile.update': W<
     'user',
     {
       name?: string; avatar?: MediaRef | null; locale?: Locale; interests?: InterestId[]; privacy?: Partial<Privacy>;
       handle?: string | null; phone?: string | null; city?: CityId | null; birthYear?: number | null;
-      surname?: string | null; heardFrom?: HeardFrom | null;
+      surname?: string | null; heardFrom?: HeardFrom | null; look?: string | null; about?: string | null; birthday?: DateKey | null;
       /** `useTown` does it. Only the town: where exactly the phone is never leaves it. */
       town?: TownId | null;
     },
@@ -3663,7 +3676,7 @@ const DECISION = [
 export const METHODS = {
   'session.get': { auth: 'public', kind: 'read', pollMs: 60_000, errors: [] },
   'profile.acceptTerms': { auth: 'user', kind: 'write', always: true, errors: ['conflict'], invalidates: ['session.get'] },
-  'profile.update': { auth: 'user', kind: 'write', errors: ['conflict', 'too_soon'], invalidates: ['session.get', 'friends.ranking', 'profile.checkHandle'] },
+  'profile.update': { auth: 'user', kind: 'write', errors: ['conflict', 'too_soon'], invalidates: ['session.get', 'friends.ranking', 'friends.page', 'profile.checkHandle'] },
   'profile.checkHandle': { auth: 'user', kind: 'read', always: true, errors: [] },
   'profile.counts': { auth: 'user', kind: 'read', errors: [] },
   'profile.wishes': { auth: 'user', kind: 'read', errors: [] },

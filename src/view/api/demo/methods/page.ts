@@ -29,7 +29,7 @@ export const pages: Handlers = forUsers({
     const points = earnedBy(ctx, person.id, since);
     const here = hereNow(ctx, person.id, me.id);
     return {
-      person: personView(person), me: mine, since: mine ? person.createdAt : (db.get('friends', `${me.id}:${person.id}`)?.since ?? person.createdAt), handle: person.handle ?? null,
+      person: personView(person), me: mine, since: mine ? person.createdAt : (db.get('friends', `${me.id}:${person.id}`)?.since ?? person.createdAt), handle: person.handle ?? null, about: person.about ?? null,
       level: levelFor(earnedBy(ctx, person.id)).level,
       places: person.privacy.friendsSeePlaces === false ? null : new Set(visits.map(({ venueId }) => venueId)).size,
       ranking: person.privacy.inFriendsRanking ? { place: 1 + runners.filter((one) => earnedBy(ctx, one.id, since) > points).length, of: runners.length, points } : null,
