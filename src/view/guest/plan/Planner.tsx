@@ -7,7 +7,7 @@ import type { InterestId } from '../../api/contract';
 import { MOODS, TEXT, TRAITS } from '../../config/business';
 import { currencyIn, toVenueTime, useAsk, useQuery, useSession, useTown, venueToday } from '../../api';
 import { useFormat, useT } from '../../i18n/core';
-import { Button, Chip, Empty, feel, Icon, Nazwa, Screen, type IconName, type Press } from '../../kit';
+import { Button, Chip, Empty, feel, Icon, Nazwa, Screen, zoom, type IconName, type Press } from '../../kit';
 import { calm } from '../../motion';
 import { router, sheets, useScroll } from '../../shell/app';
 import { useLight } from '../../shell/light';
@@ -19,7 +19,7 @@ import { copy } from './copy';
 import { PLAN_HUE } from './hue';
 import { keepMoney, readMoney } from './money';
 import { Say } from './Say';
-import { LongStage, MoneyStage, MoodStage, WhenStage, WhoStage, type StageProps } from './stages';
+import { LongStage, LOW, MoneyStage, MoodStage, WhenStage, WhoStage, type StageProps } from './stages';
 import { minutesOf } from './times';
 import { understand } from './understand';
 import { takeWish } from './wish';
@@ -27,7 +27,6 @@ import './plan.css';
 
 const STAGES = ['money', 'who', 'when', 'long', 'mood'] as const;
 type Stage = (typeof STAGES)[number];
-const LOW = 700;
 const ICON: Record<Stage, IconName> = { money: 'coin', who: 'people', when: 'calendar', long: 'clock', mood: 'sparks' };
 const VIEW: Record<Stage, (props: StageProps) => React.JSX.Element> = { money: MoneyStage, who: WhoStage, when: WhenStage, long: LongStage, mood: MoodStage };
 
@@ -48,8 +47,8 @@ export default function Planner({ entryKey }: ScreenProps<'guest.planner'>) {
     const said = wish || before?.text || '';
     return { text: said, asked: heard(understand(said, today), understand(before?.text ?? '', today), start.date < today ? { ...start, date: today } : start, today, currency) };
   });
-  // A low phone begins with the question and the five words: the button would lie on whatever stood open.
-  const [stage, setStage] = useState<Stage | null>(innerHeight < LOW ? null : 'money');
+  // A low phone with large letters begins with the question and the five words: the button would lie on whatever stood open.
+  const [stage, setStage] = useState<Stage | null>(() => (LOW && zoom() > 1.1 ? null : 'money'));
   /** The town where nothing came back: another one is a new question. */
   const [empty, setEmpty] = useState<string | null>(null);
   const nothing = empty === town.id;
@@ -127,7 +126,7 @@ export default function Planner({ entryKey }: ScreenProps<'guest.planner'>) {
           bare ? <Empty title={t('bareTown')} next={{ name: t('otherTown'), onPress: () => void sheets.open('town', {}) }}>{t('bareTownText', { town: f.pick(town.name) })}</Empty> : <Empty title={t('nothing')} next={{ name: t('otherTime'), onPress: () => { setEmpty(null); setStage('when'); } }}>{t('nothingText')}</Empty>
         ) : (
           <>
-            <Nazwa as="h1" max={56} lines={2} className="pl-want">{t('want')}</Nazwa>
+            <Nazwa as="h1" max={56} lines={LOW ? 1 : 2} className="pl-want">{t('want')}</Nazwa>
             <Say value={text} marks={known.marks} onChange={write} label={t('want')} placeholder={t('wantHint')} clear={t('clear')} />
             {known.coin && known.coin !== currency ? <p className="pl-note" role="status">{t('otherCoin')}</p> : null}
             {unchecked ? <p className="pl-note" role="status">{t('cantCheck', { what: cap(unchecked) })}</p> : null}

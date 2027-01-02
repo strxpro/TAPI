@@ -27,7 +27,10 @@ export interface StageProps {
   mine: readonly InterestId[];
 }
 const of = (id: string): Cut | null => sampleOf(id)?.cut ?? null;
-const KNOB = 196;
+/** A phone as low as this has room for a smaller knob: the whole of it stands over the button, also before anybody has scrolled. */
+export const LOW = innerHeight < 700;
+const KNOB = LOW ? 146 : 196;
+const THING = LOW ? 54 : 76;
 
 /** The things of the four amounts jump out when the knob gets to them; a tap goes straight there. */
 const TIER_CUTS: readonly (Cut | null)[] = [THINGS.kawa, THINGS.burger, of('wieczor-1'), THINGS.mariacki];
@@ -51,7 +54,7 @@ export function MoneyStage({ asked, set, currency, hours }: StageProps) {
           const wanted = tier === null ? null : each ? tier : tier * asked.people;
           return (
             <button key={i} type="button" className="pl-tier" data-press="" data-lit={lit || undefined} aria-pressed={sum === wanted} aria-label={`${t(`tier${i + 1}` as 'tier1')}: ${wanted === null ? t('noLimit') : money(wanted)}`} onClick={() => { feel('klocek'); set({ sum: wanted }); }}>
-              <span aria-hidden="true"><Wycinek cut={TIER_CUTS[i]!} size={76} /></span><b>{t(`tier${i + 1}` as 'tier1')}</b>
+              <span aria-hidden="true"><Wycinek cut={TIER_CUTS[i]!} size={THING} /></span><b>{t(`tier${i + 1}` as 'tier1')}</b>
             </button>
           );
         })}

@@ -169,9 +169,15 @@
 .pl-row small { font-size: var(--t-small); font-weight: 720; }
 .pl-row-thing { position: absolute; right: 8px; top: 50%; width: 108px; height: 108px; margin-top: -54px; display: grid; place-items: center; }
 
-@media (max-height: 700px) {
+@media (max-height: 699px) {
   .pl-bar { height: 36px; }
-  .pl-stage { gap: 10px; }
+  .pl-say { padding-block: 11px; font-size: max(1.0625rem, 16px); line-height: 1.25; }
+  .pl-tabs > button { min-height: calc(54px + var(--more)); }
+  .pl-stage { gap: 10px; padding-top: 0; }
+  .pl-stage .od-knob b { font-size: min(1.75rem, 32px); }
+  .pl-stage .od-knob b[data-long] { font-size: min(1.3125rem, 24px); }
+  .pl-tier { min-height: 71px; }
+  .pl-tier > span { height: 54px; }
   .pl-now-thing { height: 150px; }
   .pl-now-thing > * { scale: .62; }
 }
