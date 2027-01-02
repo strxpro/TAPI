@@ -10,9 +10,12 @@
 
 /* ── my name, in one line with the magnifier and always there; then the points ── */
 .ty-who { flex: none; display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 8px 78px 6px 18px; background: var(--sky); }
-.ty-who > button { flex: none; transition: transform 320ms var(--ease-spring); }
-.ty-who > button:active { transform: scale(.93); transition-duration: var(--press); }
-.ty-who > .nazwa { flex: 1; min-width: 0; }
+.ty-who > button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; color: inherit; text-align: start; transition: transform 320ms var(--ease-spring); }
+.ty-who > button:active { transform: scale(.97); transition-duration: var(--press); }
+.ty-who .nazwa { flex: 1; min-width: 0; }
+/* A pencil at the face: it can be changed. */
+.ty-me { position: relative; flex: none; display: block; }
+.ty-me > i { position: absolute; right: -5px; bottom: 3px; display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: var(--ink); color: var(--surf); }
 .ty-face { position: relative; flex: none; display: grid; place-items: center; background: var(--l, var(--surf)) var(--d, var(--full)); color: var(--l, var(--ink)) var(--d, var(--onfull)); }
 .ty-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .ty-face b { margin-bottom: 5px; font: 900 2.125rem/1 var(--font-head); letter-spacing: -.04em; }

@@ -107,41 +107,55 @@ test('G-JA-01 dolne menu stoi na „Profil” na ekranach z Profilu, a jego dotk
   await expect(panel(h)).toBeVisible();
 });
 
-test('G-JA-02 W-03 imię zmienia się po zapisie i zostaje po zamknięciu', async (h) => {
+/** „Zapisane” at the field: the server has answered. */
+const keptAt = (h, label) => h.page.locator('.pr-one', { has: h.page.getByRole('textbox', { name: label, exact: true }) }).getByText('Zapisane');
+
+test('G-JA-02 W-03 imię zapisuje się samo i zostaje po zamknięciu', async (h) => {
   await become(h, 0);
   await go(h, 'Ustawienia');
-  await open(h, 'Twoje dane: Ola');
+  await open(h, 'Twój profil: Ola');
+  await screen(h, 'guest.profile');
   const name = h.page.getByRole('textbox', { name: 'Imię' });
-  await name.fill('Zo');
-  await expect(h.page.getByRole('img', { name: 'zmienione' })).toBeVisible();
-  await open(h, 'Cofnij zmiany');
-  await expect(name).toHaveValue('Ola');
   await name.fill('Zośka');
-  await open(h, 'Zapisz zmiany');
-  await expect(h.page.getByRole('button', { name: 'Zapisz zmiany' })).toHaveCount(0);
+  await expect(keptAt(h, 'Imię')).toBeVisible();
+  await expect(h.page.locator('.pr-card b')).toHaveText('Zośka');
   await back(h);
-  await expect(button(h, 'Twoje dane: Zośka')).toBeVisible();
+  await expect(button(h, 'Twój profil: Zośka')).toBeVisible();
   await h.restart('cold');
   await goToMe(h);
   await go(h, 'Ustawienia');
-  await expect(button(h, 'Twoje dane: Zośka')).toBeVisible();
+  await expect(button(h, 'Twój profil: Zośka')).toBeVisible();
 });
 
-test('W-02 odmowa zapisu imienia nie udaje sukcesu', async (h) => {
+test('W-02 odmowa zapisu imienia nie udaje sukcesu, a pustego nie wysyła', async (h) => {
   await become(h, 0);
   await go(h, 'Ustawienia');
-  await open(h, 'Twoje dane: Ola');
+  await open(h, 'Twój profil: Ola');
   await faults(h, { 'profile.update': { code: 'server' } });
-  await h.page.getByRole('textbox', { name: 'Imię' }).fill('Zośka');
-  await open(h, 'Zapisz zmiany');
-  await h.wait(700);
-  await expect(h.page.getByRole('textbox', { name: 'Imię' })).toHaveValue('Zośka');
-  await expect(h.page.locator('.me-savebar')).not.toContainText('Zapisane');
-  await expect(h.page.locator('.me-savebar')).toContainText(/Spróbuj|Jeszcze raz|Nie udało/);
+  const name = h.page.getByRole('textbox', { name: 'Imię' });
+  await name.fill('Zośka');
+  const line = h.page.locator('.pr-one', { has: name });
+  await expect(line.getByRole('alert')).toBeVisible();
+  await expect(name).toHaveValue('Zośka');
+  await expect(line.getByText('Zapisane')).toHaveCount(0);
+  await faults(h, {});
+  await name.fill('');
+  await name.blur();
+  await expect(line.getByRole('alert')).toBeVisible();
+  await name.fill('Zofia');
+  await expect(keptAt(h, 'Imię')).toBeVisible();
 });
 
 test('G-JA-02 W-09 szybkie stukanie w zainteresowania: liczy się ostatni stan, zostaje po zamknięciu', { sample: false }, async (h) => {
-  const likes = async () => { await go(h, 'Ustawienia'); await open(h, /^Twoje dane: /, /^Co lubisz/); await screen(h, 'guest.interests'); };
+  const likes = async () => {
+    await go(h, 'Ustawienia');
+    await open(h, /^Twój profil: /);
+    // The card on the tab underneath asks about the same.
+    const row = h.page.locator('[data-screen="guest.profile"]').getByRole('button', { name: /^Co lubisz/ });
+    await row.evaluate((one) => one.scrollIntoView({ block: 'center' }));
+    await h.tap(row);
+    await screen(h, 'guest.interests');
+  };
   await become(h, 1);
   await likes();
   await faults(h, { 'profile.update': { delayMs: 300 } });

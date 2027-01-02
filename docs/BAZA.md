@@ -165,6 +165,7 @@ Pliki `0026` (profil, znajomi, listy, urządzenia, konto) i `0027` (karty, przek
 - Karta w rozmowie trzyma numer wydarzenia, oferty albo rezerwacji, nie jej treść. `private.tend_cards()` co minutę daje nowy numer wiadomościom, których karta się zmieniła, żeby otwarte rozmowy to zobaczyły.
 - Przekazane zdjęcie to ten sam plik. Znika z dysku dopiero, gdy nie pokazuje go żadna wiadomość.
 - Adres e-mail zmienia Supabase. Wyzwalacz na `auth.users` przepisuje go do profilu i zostawia wiadomość w skrzynce.
+- `0075` dokłada kontu trzy pola: `look` (przepis na narysowany awatar), `about` i `birthday`. Przepis to krótkie słowo `face:…`, a baza wpuszcza tylko znaki z tego samego wzoru, który ma `src/view/config/face.ts`; `guest/awatar/recipe.test.ts` pilnuje, że oba są równe.
 - `0026` i `0027` zmieniają starsze funkcje tą samą małą poprawką co `0025` i muszą stać po nim.
 - Sprawdzenie: `npm run test:db -- ja.sql`, `npm test -- backend/telefon` (urządzenia i adres na prawdziwych sesjach), `npm test -- backend/zgodnosc`.
 

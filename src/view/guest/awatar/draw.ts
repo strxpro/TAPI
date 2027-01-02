@@ -336,7 +336,7 @@ export const LAYER_OF: Record<Part, Layer> = {
 /** One picture, for everywhere a photograph could stand. */
 export function svgOf(word: string): string {
   const layers = layersOf(read(word));
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDE} ${TALL}" width="${WIDE * 2}" height="${TALL * 2}">${LAYERS.map((name) => layers[name]).join('')}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDE} ${TALL}" width="${WIDE}" height="${TALL}">${LAYERS.map((name) => layers[name]).join('')}</svg>`;
 }
 
 /** The same as an address for `<img src>`. It lives as long as the app: a face is two or three kilobytes. */
@@ -351,13 +351,14 @@ const CLOSE: Record<Part, string> = {
 };
 /** Papers that only get in the way of it. */
 const ASIDE: Partial<Record<Part, readonly Layer[]>> = {
-  skin: ['body', 'glasses', 'hat'], shape: ['body', 'glasses', 'hat', 'beard'], marks: ['back', 'body', 'glasses', 'beard'], hair: ['hat', 'glasses'], hairColour: ['hat', 'glasses'], eyes: ['back', 'body', 'glasses', 'hat'], brows: ['back', 'body', 'glasses', 'hat'],
-  nose: ['back', 'body', 'glasses', 'beard'], mouth: ['back', 'body'], beard: ['back', 'body'], glasses: ['back', 'body', 'hat'],
+  skin: ['body', 'glasses', 'hat', 'earrings'], shape: ['body', 'glasses', 'hat', 'beard', 'earrings'], marks: ['back', 'body', 'glasses', 'beard', 'earrings'], hair: ['hat', 'glasses', 'earrings'], hairColour: ['hat', 'glasses', 'earrings'],
+  eyes: ['back', 'body', 'glasses', 'hat', 'earrings'], brows: ['back', 'body', 'glasses', 'hat', 'earrings'], nose: ['back', 'body', 'glasses', 'beard', 'earrings'], mouth: ['back', 'body', 'earrings'], beard: ['back', 'body', 'earrings'], glasses: ['back', 'body', 'hat', 'earrings'],
+  hat: ['earrings'], hatColour: ['earrings'], wear: ['earrings'], wearColour: ['earrings'],
 };
 /** The face with this kind of the part, seen from close up, without its ground. */
 export function closeUp(recipe: Recipe, part: Part, kind = recipe[part]): string {
   const layers = layersOf({ ...recipe, ...(ASIDE[part]?.includes('hat') && { hat: 0 }), [part]: kind });
   const aside = ASIDE[part] ?? [];
   const drawn = LAYERS.filter((name) => (part === 'ground' || name !== 'ground') && !aside.includes(name)).map((name) => layers[name]).join('');
-  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${CLOSE[part]}" width="200" height="200">${drawn}</svg>`)}`;
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${CLOSE[part]}" width="100" height="100">${drawn}</svg>`)}`;
 }

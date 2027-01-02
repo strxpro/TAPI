@@ -8,7 +8,7 @@ import { data, useCountdown, useQuery, useSession, useTown } from '../../api';
 import type { Booking, Claim } from '../../api/contract';
 import { POINTS } from '../../config/business';
 import { boot } from '../../feel/bridge';
-import { useFormat, useT } from '../../i18n/core';
+import { dateKey, useFormat, useT } from '../../i18n/core';
 import { feel, Icon, pinPath, pressOf, Rzecz, type IconName, type Press } from '../../kit';
 import { calm } from '../../motion/spring';
 import { router, sheets } from '../../shell/app';
@@ -18,6 +18,7 @@ import { barwa } from '../../theme';
 import { useCard, type CardOfDay } from '../pocztowka/useCard';
 import { maybeAsked } from '../rejestracja/asked';
 import { Thing } from '../rejestracja/rzeczy';
+import { isBirthday } from './birthday';
 import { copy } from './copy';
 import { useCoupons, useJoined, useTables } from './mine';
 import { Miejsce } from './parts';
@@ -107,17 +108,22 @@ function Early() {
   return <Slip what={t('early', { town: f.pick(town.name) })} big={t('earlyWish')} sub={t('earlyHow')} onPress={() => { router.select('guest.city'); toList(); }} picture={<Pin icon="pin" hue={330} />} />;
 }
 
+function Birthday({ name }: { name: string }) {
+  const t = useT(copy);
+  return <Slip what={t('nowBirthday')} big={t('birthday', { name: name.trim().split(/\s+/)[0] || name })} sub={t('birthdayWhy')} picture={<Pin icon="cake" hue={354} />} onPress={(press) => router.push('guest.planner', {}, press)} />;
+}
+
 /** The account asks only for a name. The rest is asked here, one thing at a time, and only until it is told. */
 type Ask = 'askLikes' | 'askFace' | 'askHeard';
 const ASKS: Record<Ask, { thing: Parameters<typeof Thing>[0]['thing']; open(press: Press): void }> = {
   askLikes: { thing: { cut: ['wycinek-pizza', 632, 640] }, open: (press) => router.push('guest.interests', {}, press) },
-  askFace: { thing: { cut: ['rzecz-kapelusz', 220, 174] }, open: () => void sheets.open('my-data') },
+  askFace: { thing: { cut: ['rzecz-kapelusz', 220, 174] }, open: (press) => router.push('guest.avatar', {}, press) },
   askHeard: { thing: { cut: ['rzecz-rower', 420, 259] }, open: () => void sheets.open('heard') },
 };
 function useAsk(): Ask | null {
   const me = useSession()?.me;
   if (!me) return null;
-  return !me.interests.length ? 'askLikes' : !me.avatar && !me.handle ? 'askFace' : !me.heardFrom && maybeAsked() ? 'askHeard' : null;
+  return !me.interests.length ? 'askLikes' : !me.avatar ? 'askFace' : !me.heardFrom && maybeAsked() ? 'askHeard' : null;
 }
 function Asked({ ask }: { ask: Ask }) {
   const t = useT(copy);
@@ -132,6 +138,7 @@ export function Teraz() {
   const coupons = useCoupons(true);
   const { card } = useCard();
   const points = useQuery('points.get').data;
+  const me = useSession()?.me;
   const joined = useJoined();
   const soonest = coupons.live && [...coupons.live].sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt))[0];
   const table = tables.ahead?.[0];
@@ -139,6 +146,7 @@ export function Teraz() {
   if (table) all.push({ id: 'table', name: t('nowTable'), at: Date.parse(table.startsAt), slip: <Table booking={table} /> });
   if (soonest) all.push({ id: 'coupon', name: t('nowCoupon'), at: Date.parse(soonest.expiresAt), slip: <Coupon claim={soonest} onOver={coupons.list.refetch} /> });
   all.sort((a, b) => a.at - b.at);
+  if (me && isBirthday(me.birthday, dateKey(data.serverNow()))) all.unshift({ id: 'birthday', name: t('birthday', { name: me.name }), at: 0, slip: <Birthday name={me.name} /> });
   if (card) all.push({ id: 'postcard', name: t('nowPostcard'), at: Infinity, slip: <Postcard card={card} /> });
   if (!all.length && points && !points.visits && joined !== undefined) all.push({ id: 'start', name: t('nowStart'), at: 0, slip: joined ? <Start /> : <Early /> });
   if (ask) all.push({ id: 'ask', name: t(ask), at: Infinity, slip: <Asked ask={ask} /> });

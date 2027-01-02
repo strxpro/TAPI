@@ -1,0 +1,49 @@
+/* The maker of a face: a stage in the colour of its own ground, and a sheet of paper with the parts under it. */
+.aw { background: var(--f); }
+.aw-stage { position: relative; flex: none; display: grid; grid-template-columns: 76px minmax(0, 1fr) 76px; align-items: end; justify-items: center; height: clamp(206px, 37vh, 340px); padding: calc(var(--safe-top, 0px) + 10px) 10px 14px; box-sizing: border-box; }
+.aw-back { position: absolute !important; left: var(--edge); top: calc(var(--safe-top, 0px) + 6px); z-index: 2; }
+.aw-room { align-self: stretch; width: 100%; display: grid; place-items: center; min-height: 0; }
+
+/* The portrait: papers one on another, the pin cut out of the colour of the screen on top of them. */
+.aw-pin { position: relative; display: block; overflow: hidden; --cut: var(--f); }
+.aw-pin > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 46%; pointer-events: none; }
+.aw-pin > svg[data-layer=eyes] { transform-origin: 50% 46%; }
+.aw-pin > svg[data-layer=hat] { transform-origin: 50% 24%; }
+.aw-pin > svg[data-layer=body] { transform-origin: 50% 100%; }
+.aw-pin > svg[data-fresh] { animation: aw-lay 420ms var(--ease-spring); }
+.aw-pin > svg[data-layer=hat][data-fresh] { animation-name: aw-drop; }
+.aw-pin > .aw-cut { fill: var(--cut); }
+@keyframes aw-lay { from { transform: scale(.86); } }
+@keyframes aw-drop { from { transform: translateY(-14%) rotate(-7deg); } }
+
+.aw-tool { display: grid; justify-items: center; gap: 5px; min-width: 64px; padding: 4px; font-size: .8125rem; line-height: 1.15; }
+.aw-tool > span { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--surf); transition: transform var(--press) var(--ease); }
+.aw-tool:active > span { transform: scale(.92); }
+.aw-tool > b { font-weight: 760; }
+.aw-tool[aria-disabled] > * { opacity: .45; }
+
+.aw-panel { --f: var(--surf); --paper: var(--surf); position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--surf); color: var(--ink); padding-top: 14px; }
+.aw-tabs { --bleed: var(--edge); margin-inline: 0 !important; }
+.aw-sign { display: block; width: 36px; height: 36px; margin: -4px 0; border-radius: 50%; }
+
+.aw-page { flex: 1 1 0; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 14px var(--edge) 20px; display: flex; flex-direction: column; gap: 16px; }
+.aw-page::-webkit-scrollbar, .aw-paints::-webkit-scrollbar { display: none; }
+.aw-group > h2 { margin: 0 0 8px; font-size: 1.0625rem; font-weight: 800; line-height: 1.2; }
+.aw-note { margin: 0; color: var(--sub); }
+
+.aw-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.aw-kinds > button { position: relative; aspect-ratio: 1; border-radius: var(--r-button); background: var(--mist); transition: transform var(--press) var(--ease); }
+.aw-kinds > button:active { transform: scale(.95); }
+.aw-kinds img { display: block; width: 100%; height: 100%; border-radius: inherit; }
+.aw-kinds > button[aria-checked=true] { background: var(--glow); }
+.aw-kinds > button[aria-checked=true]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 4px solid var(--ink); pointer-events: none; }
+
+/* Colours go off the edge, so that one sees there are more. */
+.aw-paints { display: flex; gap: 8px; margin-inline: calc(-1 * var(--edge)); padding: 2px var(--edge); overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; }
+.aw-paints > button { position: relative; flex: none; width: 48px; height: 48px; border-radius: 50%; }
+.aw-paints i { position: absolute; inset: 3px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 16%, transparent); transition: transform var(--press) var(--ease); }
+.aw-paints > button[aria-checked=true] > i { transform: scale(.76); }
+.aw-paints > button[aria-checked=true]::after { content: ''; position: absolute; inset: 1px; border-radius: 50%; border: 3.5px solid var(--ink); pointer-events: none; }
+
+.aw-foot { position: relative; flex: none; display: flex; flex-direction: column; padding: 10px var(--edge) calc(max(14px, var(--safe-bottom, 0px)) + 0px); }
+.aw-foot::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 18px; background: linear-gradient(to top, var(--surf), transparent); pointer-events: none; }

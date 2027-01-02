@@ -171,7 +171,7 @@ begin
   x := pg_temp.call('celina', 'biz.bookings.create', pg_temp.at('zorza', y));
   perform pg_temp.put('stolik', x);
   perform pg_temp.eq('ręczna', jsonb_build_array(x -> 'status', x -> 'source', x -> 'name', x -> 'staffNote', x -> 'next', x -> 'cancelledBy'), '["confirmed","manual","Pan Marek","przy oknie",["cancelled"],null]');
-  perform pg_temp.eq('kształt', to_jsonb(pg_temp.keys(x)), '"cancelledBy,createdAt,date,endsAt,id,name,next,note,party,phone,reason,source,staffNote,startsAt,status,time"');
+  perform pg_temp.eq('kształt', to_jsonb(pg_temp.keys(x)), '"avatar,cancelledBy,createdAt,date,endsAt,id,name,next,note,party,phone,reason,source,staffNote,startsAt,status,time"');
   perform pg_temp.eq('powtórka nie robi drugiej', pg_temp.call('celina', 'biz.bookings.create', pg_temp.at('zorza', y)) -> 'id', x -> 'id');
   y := y - 'onceKey';
   perform pg_temp.no('nie ma miejsca', pg_temp.call('celina', 'biz.bookings.create', pg_temp.at('zorza', y)), 'full', '{"left":2}');

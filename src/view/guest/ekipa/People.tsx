@@ -5,7 +5,7 @@ import type { FoundPerson, Friend, FriendAsk, HereNow } from '../../api/contract
 import { cleanHandle, isHandle } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
 import { Button, feel, Icon, IconButton, Person, pressOf, SearchField, useAct, Wait } from '../../kit';
-import { sheets } from '../../shell/app';
+import { router, sheets } from '../../shell/app';
 import { barwa } from '../../theme';
 import { Circles } from '../relacje/Circles';
 import { bare, openFriend, writeTo } from './go';
@@ -99,7 +99,7 @@ function MyPhoto() {
   const me = useSession()?.me;
   if (!me || me.avatar) return null;
   return (
-    <button type="button" className="zn-line zn-photo" data-press="" onClick={() => { feel('rosnie'); sheets.open('my-data', {}); }}>
+    <button type="button" className="zn-line zn-photo" data-press="" onClick={(event) => { feel('rosnie'); router.push('guest.profile', {}, pressOf(event, event.currentTarget)); }}>
       <Person name={me.name} id={me.id} avatar={null} size={54} silent /><span><b>{t('addPhoto')}</b><small>{t('addPhotoText')}</small></span><Icon name="camera" size={24} weight={2.4} />
     </button>
   );

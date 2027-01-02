@@ -14,7 +14,7 @@ export const words = defineCopy({
     asked: 'Zapytano', open: 'Otwórz', itsYou: 'To Ty',
 
     startNew: 'Dodaj osobę albo zacznij rozmowę', startTitle: 'Z kim?', startText: 'Jedna osoba to rozmowa, kilka to grupa.', startFirst: 'Zacznij rozmowę', addPerson: 'Dodaj osobę', foundOf: { one: 'Załóż grupę: {count} osoba i Ty', few: 'Załóż grupę: {count} osoby i Ty', many: 'Załóż grupę: {count} osób i Ty' }, evening: 'Wieczór', eveningText: 'Kiedy i dokąd, z głosowaniem', capsuleText: 'Otworzycie ją za jakiś czas',
-    voteNow: 'Zagłosuj, dokąd idziecie', leadsNow: 'Na razie prowadzi {venue}', noPlaceYet: 'Jeszcze bez miejsca', addPhoto: 'Dodaj swoje zdjęcie', addPhotoText: 'Znajomi widzą na razie tylko literę', noCapsules: 'Schowajcie coś na później', groupsAround: 'Grupy w okolicy',
+    voteNow: 'Zagłosuj, dokąd idziecie', leadsNow: 'Na razie prowadzi {venue}', noPlaceYet: 'Jeszcze bez miejsca', addPhoto: 'Dodaj zdjęcie albo awatar', addPhotoText: 'Znajomi widzą na razie tylko literę', noCapsules: 'Schowajcie coś na później', groupsAround: 'Grupy w okolicy',
 
     newCrew: 'Nowa grupa', findTalk: 'Znajdź rozmowę', noTalksText: 'Napisz do kogoś albo zaproś znajomych na wieczór.', quiet: 'Jeszcze nikt nic nie napisał',
     youSaid: 'Ty', sVoted: 'Głos oddany', lastChange: 'Zmiana w grupie', founded: '{name} zakłada grupę', iFounded: 'Grupa założona', cameIn: 'Dołącza: {name}', sPhoto: 'Zdjęcie', sVoice: 'Nagranie', sSticker: 'Naklejka', sEta: 'W drodze', sHere: 'Jestem tu', sDraw: 'Losowanie', sPoll: 'Ankieta', sPlan: 'Plan', sMoment: 'Odpowiedź na relację', sRemoved: 'Wiadomość usunięta',
@@ -49,7 +49,7 @@ export const words = defineCopy({
     asked: 'Asked', open: 'Open', itsYou: 'That’s you',
 
     startNew: 'Add someone or start a chat', startTitle: 'Who with?', startText: 'One person is a chat, a few are a group.', startFirst: 'Start a chat', addPerson: 'Add someone', foundOf: { one: 'Start a group: {count} person and you', other: 'Start a group: {count} people and you' }, evening: 'Night out', eveningText: 'When and where, with a vote', capsuleText: 'Opens when the time comes',
-    voteNow: 'Vote on where you’re going', leadsNow: '{venue} is leading so far', noPlaceYet: 'No place yet', addPhoto: 'Add your photo', addPhotoText: 'Friends only see a letter for now', noCapsules: 'Hide something for later', groupsAround: 'Groups near you',
+    voteNow: 'Vote on where you’re going', leadsNow: '{venue} is leading so far', noPlaceYet: 'No place yet', addPhoto: 'Add a photo or an avatar', addPhotoText: 'Friends only see a letter for now', noCapsules: 'Hide something for later', groupsAround: 'Groups near you',
 
     newCrew: 'New group', findTalk: 'Find a chat', noTalksText: 'Write to someone, or invite friends out tonight.', quiet: 'Nobody has written yet',
     youSaid: 'You', sVoted: 'Voted', lastChange: 'A change in the group', founded: '{name} started the group', iFounded: 'Group started', cameIn: '{name} joined', sPhoto: 'Photo', sVoice: 'Recording', sSticker: 'Sticker', sEta: 'On the way', sHere: 'I’m here', sDraw: 'Draw', sPoll: 'Poll', sPlan: 'Plan', sMoment: 'Reply to a story', sRemoved: 'Message removed',
@@ -84,7 +84,7 @@ export const words = defineCopy({
     asked: 'Inviata', open: 'Apri', itsYou: 'Sei tu',
 
     startNew: 'Aggiungi qualcuno o inizia una chat', startTitle: 'Con chi?', startText: 'Una persona è una chat, più persone un gruppo.', startFirst: 'Inizia una chat', addPerson: 'Aggiungi', foundOf: { one: 'Crea un gruppo: {count} persona e tu', other: 'Crea un gruppo: {count} persone e tu' }, evening: 'Serata', eveningText: 'Quando e dove, con una votazione', capsuleText: 'La aprite più avanti',
-    voteNow: 'Vota dove andate', leadsNow: 'Per ora è in testa {venue}', noPlaceYet: 'Ancora nessun posto', addPhoto: 'Aggiungi la tua foto', addPhotoText: 'Per ora gli amici vedono solo una lettera', noCapsules: 'Nascondete qualcosa per dopo', groupsAround: 'Gruppi in zona',
+    voteNow: 'Vota dove andate', leadsNow: 'Per ora è in testa {venue}', noPlaceYet: 'Ancora nessun posto', addPhoto: 'Aggiungi una foto o un avatar', addPhotoText: 'Per ora gli amici vedono solo una lettera', noCapsules: 'Nascondete qualcosa per dopo', groupsAround: 'Gruppi in zona',
 
     newCrew: 'Nuovo gruppo', findTalk: 'Trova una chat', noTalksText: 'Scrivi a qualcuno o raduna un gruppo per la serata.', quiet: 'Nessuno ha ancora scritto',
     youSaid: 'Tu', sVoted: 'Voto dato', lastChange: 'Una novità nel gruppo', founded: '{name} ha creato il gruppo', iFounded: 'Gruppo creato', cameIn: '{name} è nel gruppo', sPhoto: 'Foto', sVoice: 'Registrazione', sSticker: 'Adesivo', sEta: 'In arrivo', sHere: 'Sono qui', sDraw: 'Sorteggio', sPoll: 'Sondaggio', sPlan: 'Piano', sMoment: 'Risposta a una storia', sRemoved: 'Messaggio rimosso',

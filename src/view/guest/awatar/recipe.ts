@@ -33,7 +33,8 @@ export function faceOf(next: () => number): Recipe {
   const one = (part: Part): number => {
     const some = SOME[part];
     if (some !== undefined) return next() < some ? 1 + Math.floor(next() * (PARTS[part] - 1)) : 0;
-    return Math.floor(next() * (part === 'hairColour' && next() < 0.8 ? BORN : PARTS[part]));
+    // The last mouth is a sad one: that is for whoever wants it.
+    return Math.floor(next() * (part === 'hairColour' && next() < 0.8 ? BORN : part === 'mouth' ? PARTS.mouth - 1 : PARTS[part]));
   };
   const made = Object.fromEntries(PART_NAMES.map((part) => [part, one(part)])) as Recipe;
   // A shirt of the colour behind it would not be seen.
@@ -51,3 +52,5 @@ export function faceFor(id: string): Recipe {
     return (seed >>> 0) / 2 ** 32;
   });
 }
+/** Nobody starts with somebody else's moustache: the first drawing is a plain face. */
+export const plainFor = (id: string): string => write({ ...faceFor(id), eyes: 0, brows: 1, mouth: 0, beard: 0, marks: 0, glasses: 0, hat: 0, earrings: 0 });

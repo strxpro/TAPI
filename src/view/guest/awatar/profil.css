@@ -1,0 +1,42 @@
+/* „Twój profil”: the face on the colour of the person, everything else on a sheet of paper under it. */
+.pr { height: 100%; }
+.pr .k-view { background: linear-gradient(var(--glow) 50%, var(--surf) 50%); }
+.pr .k-head-left { font: 860 1.1875rem/1.1 var(--font-head); letter-spacing: -.02em; }
+.pr-face { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-bottom: 54px; margin-inline: calc(-1 * var(--edge)); padding-inline: var(--edge); background: var(--glow); }
+.pr-ways { align-self: stretch; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.pr-ways > button { display: flex; flex-direction: column; align-items: center; gap: 7px; min-height: 104px; padding: 12px 6px 11px; border-radius: var(--r-card); background: var(--surf); color: var(--ink); text-align: center; transition: transform 320ms var(--ease-spring); }
+.pr-ways > button:active { transform: scale(.95); transition-duration: var(--press); }
+.pr-ways > button > span { display: grid; place-items: center; height: 46px; }
+.pr-ways > button > b { margin-block: auto; font-size: 1rem; font-weight: 780; line-height: 1.14; letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; }
+.pr-ways > [data-main] { background: var(--ink); color: var(--surf); }
+.pr-ways img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; }
+/* A letter stands on the same colour as the page: here it takes the full one. */
+.pr-face > [data-morph] .k-person:has(> b) { background: var(--full); color: var(--onfull); }
+.pr-face > .k-textbutton { margin-block: -6px; }
+.pr-trouble { text-align: center; font-weight: 640; line-height: 1.4; }
+
+/* A field takes the grey of its own tone, so it is told too. */
+.pr-paper, .pr-paper .k-field-box { --field: var(--l, color-mix(in srgb, var(--glow) 42%, var(--surf))) var(--d, color-mix(in srgb, var(--ink) 11%, var(--surf))); }
+.pr-paper { --f: var(--surf); --paper: var(--surf); --sub: color-mix(in srgb, var(--ink) 74%, var(--surf)); position: relative; display: flex; flex-direction: column; gap: 14px; margin: -34px calc(-1 * var(--edge)) 0; padding: 12px var(--edge) 8px; border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--surf); }
+.pr-fields { display: flex; flex-direction: column; gap: 10px; }
+.pr-one { position: relative; }
+.pr-kept { position: absolute; right: 16px; top: 10px; display: flex; align-items: center; font-size: .875rem; line-height: 1.2; pointer-events: none; }
+.pr-kept > b { display: flex; align-items: center; gap: 5px; font-weight: 800; }
+.pr-nick { display: flex; flex-direction: column; gap: 8px; }
+.pr-nick > .k-button { align-self: flex-start; }
+/* No day yet: the phone's own „dd.mm.rrrr” would lie on the name of the field. */
+.pr-date[data-empty]:not(:focus-within) input { color: transparent; }
+.pr-date[data-empty]:not(:focus-within) input::-webkit-calendar-picker-indicator { opacity: 0; }
+.pr-date input { min-width: 0; text-align: start; -webkit-appearance: none; appearance: none; }
+.pr-date input::-webkit-date-and-time-value { text-align: start; }
+.pr-date input::-webkit-calendar-picker-indicator { opacity: .6; }
+
+.pr-seen { display: flex; flex-direction: column; gap: 10px; padding-top: 18px; }
+.pr-seen > h3 { font: 860 1.125rem/1.15 var(--font-head); letter-spacing: -.02em; }
+.pr-card { display: flex; align-items: center; gap: 14px; width: 100%; text-align: start; color: var(--ink); min-height: 112px; padding: 14px 16px; border-radius: var(--r-card); background: var(--glow); }
+.pr-card > .k-icon { flex: none; }
+.pr-card > span:not(.t-pin) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.pr-card b { font: 900 1.4375rem/1.06 var(--font-head); letter-spacing: -.03em; overflow-wrap: anywhere; }
+.pr-card small { font-size: .9375rem; font-weight: 640; line-height: 1.3; overflow-wrap: anywhere; }
+.pr-card em { margin-top: 3px; font-style: normal; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.pr-since { padding: 10px 0 4px; text-align: center; font-size: .9375rem; color: var(--sub); }

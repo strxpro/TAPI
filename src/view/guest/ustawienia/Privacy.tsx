@@ -29,7 +29,7 @@ function Switches() {
       <SwitchRow sub={t(now.friendsSeePlaces ? 'placesOn' : 'placesOff')} value={now.friendsSeePlaces} onChange={(friendsSeePlaces) => wish({ ...now, friendsSeePlaces })}>{t('places')}</SwitchRow>
       <SwitchRow sub={t(now.inFriendsRanking ? 'rankingOn' : 'rankingOff')} value={now.inFriendsRanking} onChange={(inFriendsRanking) => wish({ ...now, inFriendsRanking })}>{t('rankingLabel')}</SwitchRow>
       <SwitchRow sub={t(!me?.handle ? 'findableNone' : now.findableByHandle ? 'findableOn' : 'findableOff')} disabled={!me?.handle} value={Boolean(me?.handle) && now.findableByHandle} onChange={(findableByHandle) => wish({ ...now, findableByHandle })}>{t('findable')}</SwitchRow>
-      {me?.handle ? null : <Row icon="user" onPress={() => sheets.open('my-data')}>{t('yours')}</Row>}
+      {me?.handle ? null : <Row icon="user" onPress={(press) => router.push('guest.profile', { at: 'handle' }, press)}>{t('yours')}</Row>}
     </Group>
   );
 }

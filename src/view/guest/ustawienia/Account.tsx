@@ -27,7 +27,7 @@ export default function Account({ entryKey }: ScreenProps<'guest.account'>) {
         <div className="me-card">
           {me.deletion ? <Going deletion={me.deletion} /> : null}
           <Group>
-            {ready ? <Row icon="user" hue={172} sub={t('yoursText')} onPress={() => sheets.open('my-data')}>{t('yours')}</Row> : null}
+            {ready ? <Row icon="user" hue={172} sub={t('yoursText')} onPress={(press) => router.push('guest.profile', {}, press)}>{t('yours')}</Row> : null}
             {ready
               ? <Row icon="mail" hue={37} sub={me.email} onPress={() => sheets.open('new-email')}>{t('email')}</Row>
               : <div className="u-row"><Pinned icon="mail" hue={37} /><span className="u-row-main"><b>{t('email')}</b><small>{me.email}</small></span></div>}

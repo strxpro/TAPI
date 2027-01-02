@@ -8,7 +8,7 @@ import { useMedia, useQuery, useTown } from '../../api';
 import type { Session } from '../../api/contract';
 import { LEVELS } from '../../config/business';
 import { useFormat, useT } from '../../i18n/core';
-import { Button, Count, feel, Icon, Nazwa, PinShape, pinPath, Rzecz, SwitchRow, useElastic, Wait, ZnakLokalu, type IconName, type Press } from '../../kit';
+import { Button, Count, feel, Icon, Nazwa, PinShape, pinPath, Rzecz, SwitchRow, useElastic, Wait, pressOf, ZnakLokalu, type IconName, type Press } from '../../kit';
 import { gate, pointOf, router, sheets, worlds } from '../../shell/app';
 import { chooseCard, useCard, type Card, type CardProps } from '../../shell/cards';
 import { levelShare } from '../../shell/Corner';
@@ -129,8 +129,7 @@ function Who({ me }: { me: Me }) {
   );
   return (
     <header className="ty-who">
-      {me.termsAccepted && !me.blocked ? <button type="button" data-press="" aria-label={t('editMe')} onClick={() => { feel('dotyk'); sheets.open('my-data'); }}>{face}</button> : face}
-      <Nazwa max={42} lines={1} height={52}>{name}</Nazwa>
+      {me.termsAccepted && !me.blocked ? <button type="button" data-press="" aria-label={t('editMe')} onClick={(event) => { feel('dotyk'); router.push('guest.profile', {}, pressOf(event, event.currentTarget.firstElementChild ?? event.currentTarget, `person-${me.id}`)); }}><span className="ty-me" data-morph={`person-${me.id}`}>{face}<i aria-hidden="true"><Icon name="edit" size={14} weight={2.4} /></i></span><Nazwa max={42} lines={1} height={52}>{name}</Nazwa></button> : <>{face}<Nazwa max={42} lines={1} height={52}>{name}</Nazwa></>}
     </header>
   );
 }

@@ -36,7 +36,7 @@ export function useSettings(): Setting[] {
   const w = useT(search);
   const session = useSession();
   const ready = useStanding() === 'ready';
-  const push = (name: 'guest.privacy' | 'guest.account' | 'guest.help' | 'guest.feel' | 'guest.interests') => (press: Press) => router.push(name, {}, press);
+  const push = (name: 'guest.privacy' | 'guest.account' | 'guest.help' | 'guest.feel' | 'guest.interests' | 'guest.profile') => (press: Press) => router.push(name, {}, press);
   return [
     { id: 'looks', name: t('looks'), words: w('looks'), icon: 'moon', hue: 91, open: show('looks') },
     { id: 'language', name: t('language'), words: w('language'), icon: 'globe', hue: 203, open: show('language') },
@@ -46,7 +46,7 @@ export function useSettings(): Setting[] {
     { id: 'help', name: t('help'), words: w('help'), icon: 'info', hue: 232, open: push('guest.help') },
     ...(ready ? [
       { id: 'notify', name: t('notify'), words: w('notify'), icon: 'bell', hue: 325, open: show('notify') },
-      { id: 'profile', name: t('yours'), words: t('yoursText'), icon: 'user', hue: 5, open: () => sheets.open('my-data') },
+      { id: 'profile', name: t('yours'), words: t('yoursText'), icon: 'user', hue: 5, open: push('guest.profile') },
       { id: 'interests', name: t('likes'), words: w('likesWords'), icon: 'spark', hue: 325, open: push('guest.interests') },
     ] satisfies Setting[] : []),
     ...(session?.me ? [

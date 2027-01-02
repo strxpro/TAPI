@@ -1,16 +1,16 @@
 import { defineCopy } from '../../i18n/core';
-import { HANDLE, POINTS, TRIAL } from '../../config/business';
+import { POINTS, TRIAL } from '../../config/business';
 
 const FIRST = POINTS.visit + POINTS.firstVisit;
 
 export const copy = defineCopy({
   pl: {
     firstScan: 'Zeskanuj kod przy kasie',
-    hey: 'Cześć!', noPlaces: 'Tu jeszcze nie ma ani jednego miejsca.', toBoard: 'Wróć do Profilu', editMe: 'Zmień imię i zdjęcie', rLevel: 'Punkty', rRewards: 'Nagrody', rTables: 'Kupony i stoliki', rAlbum: 'Album', rNews: 'Nowości', rSettings: 'Ustawienia',
+    hey: 'Cześć!', noPlaces: 'Tu jeszcze nie ma ani jednego miejsca.', toBoard: 'Wróć do Profilu', editMe: 'Twój profil: zdjęcie, awatar i dane', rLevel: 'Punkty', rRewards: 'Nagrody', rTables: 'Kupony i stoliki', rAlbum: 'Album', rNews: 'Nowości', rSettings: 'Ustawienia',
     pointsOffline: 'Nie ma sieci. Punkty pokażą się, gdy wróci.',
     now: 'Teraz', nextOne: 'Pokaż następne: {name}', nowTable: 'Twój stolik', nowTableWaits: 'Stolik czeka na odpowiedź', nowCoupon: 'Twój kupon', nowPostcard: 'Kartka z dnia', nowStart: 'Zacznij tutaj', firstVisit: '{points} punktów za pierwszą wizytę', firstHow: 'Zbliż telefon do znaczka TAPI przy kasie',
     toTake: 'do wzięcia', toEarn: 'do zdobycia', waits: { one: 'czeka', few: 'czekają', many: 'czeka' }, forLater: 'na później', ofPlaces: { one: 'z {count} miejsca', few: 'z {count} miejsc', many: 'z {count} miejsc' }, toFind: 'do odkrycia',
-    newsCount: { one: '{count} nowa', few: '{count} nowe', many: '{count} nowych' }, settingsHold: 'Twoje dane, język, miasto, powiadomienia', night: 'Noc', speakAndSet: 'Język i ustawienia', iHaveVenue: 'Mam lokal',
+    newsCount: { one: '{count} nowa', few: '{count} nowe', many: '{count} nowych' }, settingsHold: 'Język, miasto, powiadomienia', night: 'Noc', speakAndSet: 'Język i ustawienia', iHaveVenue: 'Mam lokal',
     helloText: 'Z kontem zbierasz punkty w lokalach i wymieniasz je na kupony.', open: 'Załóż konto', already: 'Masz już konto? Wejdziesz tym samym guzikiem.',
     inTown: 'Do zdobycia: {town}', prizesTitle: 'Weź je za punkty', prizesStranger: `Pierwsza wizyta w lokalu to od razu ${FIRST} punktów.`, couponsTitle: 'Kupony i stoliki w jednym miejscu', couponsStranger: 'Rezerwujesz i odbierasz w telefonie, pokazujesz w lokalu.', plansTitle: 'Dzień ułożony za Ciebie',
     nothingKept: 'Nic teraz nie czeka', nothingKeptText: 'Zarezerwuj stolik albo weź kupon na karcie lokalu. Znajdziesz je tutaj.',
@@ -38,10 +38,6 @@ export const copy = defineCopy({
     showAtVenue: 'Pokaż w lokalu',
     noPlansText: 'Wybierz klimat i porę, a trasę ułożymy z otwartych miejsc.', planDay: 'Zaplanuj dzień', allPlans: 'Wszystkie plany', stops: { one: '{count} przystanek', few: '{count} przystanki', many: '{count} przystanków' },
 
-    photo: 'Zdjęcie', camera: 'Aparat', library: 'Galeria', noPhoto: 'Usuń zdjęcie', name: 'Imię', nameHint: 'Tak widzą Cię znajomi. Obcy widzą pierwsze słowo.',
-    handle: 'Nick', handleHint: 'Kto go zna, może wysłać Ci zaproszenie.', handleFree: 'Wolny', handleTaken: 'Ten nick jest zajęty', handleFormat: `Od ${HANDLE.min} do ${HANDLE.max} znaków: małe litery, cyfry, kropka albo podkreślnik`, handleSoon: `Nick można zmienić raz na ${HANDLE.changeDays} dni.`,
-    phone: 'Telefon', phoneHint: 'Nieobowiązkowy. Widzisz go tylko Ty.', phoneBad: 'Sprawdź numer', born: 'Rok urodzenia', bornHint: 'Nieobowiązkowy. Sprawdza tylko, czy masz 16 lat. Nikt go nie widzi.', bornBad: 'Wpisz cztery cyfry, np. 1998', bornYoung: 'TAPI jest od 16 lat',
-    changed: 'zmienione', back2: 'Cofnij zmiany', save: 'Zapisz zmiany', saved2: 'Zapisane', likes: 'Co lubisz', likesPick: 'Wybierz, a Odkrywaj ułoży się pod Ciebie', email: 'E-mail', since: 'Z nami od {date}',
 
     likesTitle: 'Co lubisz?', likesNone: 'Wybierz, a Odkrywaj ułoży się pod Ciebie.', likesSome: { one: 'Odkrywaj układa się pod {count} rzecz.', few: 'Odkrywaj układa się pod {count} rzeczy.', many: 'Odkrywaj układa się pod {count} rzeczy.' },
 
@@ -79,18 +75,19 @@ export const copy = defineCopy({
     nowAsk: 'O Tobie',
     askLikes: 'Co lubisz?',
     askLikesWhy: 'Podpowiemy Ci miejsca',
-    askFace: 'Pokaż się znajomym',
-    askFaceWhy: 'Zdjęcie i nick, po którym Cię znajdą',
+    askFace: 'Stwórz swój awatar',
+    askFaceWhy: 'Twarz, fryzura, czapka, co chcesz',
+    nowBirthday: 'Dzisiaj', birthday: 'Sto lat, {name}!', birthdayWhy: 'Ułożymy Ci dobry dzień',
     askHeard: 'Skąd o nas wiesz?',
     askHeardWhy: 'Jedno stuknięcie',
   },
   en: {
     firstScan: 'Scan the code at the counter',
-    hey: 'Hi there!', noPlaces: 'There is not a single place here yet.', toBoard: 'Back to your profile', editMe: 'Change your name and photo', rLevel: 'Points', rRewards: 'Rewards', rTables: 'Coupons and tables', rAlbum: 'Album', rNews: 'News', rSettings: 'Settings',
+    hey: 'Hi there!', noPlaces: 'There is not a single place here yet.', toBoard: 'Back to your profile', editMe: 'Your profile: photo, avatar and details', rLevel: 'Points', rRewards: 'Rewards', rTables: 'Coupons and tables', rAlbum: 'Album', rNews: 'News', rSettings: 'Settings',
     pointsOffline: 'You are offline. Your points will show up when you are back.',
     now: 'Now', nextOne: 'Show the next one: {name}', nowTable: 'Your table', nowTableWaits: 'Your table waits for an answer', nowCoupon: 'Your coupon', nowPostcard: 'Postcard of the day', nowStart: 'Start here', firstVisit: '{points} points for your first visit', firstHow: 'Hold your phone to the TAPI sign at the counter',
     toTake: 'yours to take', toEarn: 'to earn', waits: { one: 'waiting', other: 'waiting' }, forLater: 'for later', ofPlaces: { one: 'of {count} place', other: 'of {count} places' }, toFind: 'to discover',
-    newsCount: { one: '{count} new', other: '{count} new' }, settingsHold: 'Your details, language, town, notifications', night: 'Night', speakAndSet: 'Language and settings', iHaveVenue: 'I have a venue',
+    newsCount: { one: '{count} new', other: '{count} new' }, settingsHold: 'Language, town, notifications', night: 'Night', speakAndSet: 'Language and settings', iHaveVenue: 'I have a venue',
     helloText: 'With an account you collect points in venues and swap them for coupons.', open: 'Create an account', already: 'Already have one? The same button lets you in.',
     inTown: 'Up for grabs in {town}', prizesTitle: 'Swap points for them', prizesStranger: `A first visit to a venue is ${FIRST} points straight away.`, couponsTitle: 'Coupons and tables in one place', couponsStranger: 'Book and collect on the phone, show it at the venue.', plansTitle: 'A day planned for you',
     nothingKept: 'Nothing is waiting now', nothingKeptText: 'Book a table or take a coupon on a venue’s card. You will find them here.',
@@ -118,10 +115,6 @@ export const copy = defineCopy({
     showAtVenue: 'Show at the venue',
     noPlansText: 'Pick a mood and a time, and we’ll build a route from open places.', planDay: 'Plan a day', allPlans: 'All plans', stops: { one: '{count} stop', other: '{count} stops' },
 
-    photo: 'Photo', camera: 'Camera', library: 'Library', noPhoto: 'Remove photo', name: 'Name', nameHint: 'This is how friends see you. Strangers see the first word.',
-    handle: 'Nickname', handleHint: 'Anyone who knows it can send you a friend request.', handleFree: 'Available', handleTaken: 'This nickname is taken', handleFormat: `${HANDLE.min} to ${HANDLE.max} characters: small letters, digits, a dot or an underscore`, handleSoon: `You can change your nickname once every ${HANDLE.changeDays} days.`,
-    phone: 'Phone', phoneHint: 'Optional. Only you can see it.', phoneBad: 'Check the number', born: 'Year of birth', bornHint: 'Optional. It only checks that you are 16. Nobody sees it.', bornBad: 'Type four digits, e.g. 1998', bornYoung: 'TAPI is for people aged 16 and over',
-    changed: 'changed', back2: 'Undo changes', save: 'Save changes', saved2: 'Saved', likes: 'What you like', likesPick: 'Choose, and Discover arranges itself for you', email: 'E-mail', since: 'With us since {date}',
 
     likesTitle: 'What do you like?', likesNone: 'Choose, and Discover arranges itself for you.', likesSome: { one: 'Discover leans towards {count} thing.', other: 'Discover leans towards {count} things.' },
 
@@ -159,18 +152,19 @@ export const copy = defineCopy({
     nowAsk: 'About you',
     askLikes: 'What do you like?',
     askLikesWhy: 'We will suggest places',
-    askFace: 'Show yourself to friends',
-    askFaceWhy: 'A photo and a nick they can find',
+    askFace: 'Make your own avatar',
+    askFaceWhy: 'Face, hair, hat, whatever you like',
+    nowBirthday: 'Today', birthday: 'Happy birthday, {name}!', birthdayWhy: 'Let’s plan you a good day',
     askHeard: 'How did you find us?',
     askHeardWhy: 'Just one tap',
   },
   it: {
     firstScan: 'Inquadra il codice alla cassa',
-    hey: 'Ciao!', noPlaces: 'Qui non c’è ancora nessun posto.', toBoard: 'Torna al profilo', editMe: 'Cambia nome e foto', rLevel: 'Punti', rRewards: 'Premi', rTables: 'Coupon e tavoli', rAlbum: 'Album', rNews: 'Novità', rSettings: 'Impostazioni',
+    hey: 'Ciao!', noPlaces: 'Qui non c’è ancora nessun posto.', toBoard: 'Torna al profilo', editMe: 'Il tuo profilo: foto, avatar e dati', rLevel: 'Punti', rRewards: 'Premi', rTables: 'Coupon e tavoli', rAlbum: 'Album', rNews: 'Novità', rSettings: 'Impostazioni',
     pointsOffline: 'Sei offline. I punti tornano insieme alla rete.',
     now: 'Adesso', nextOne: 'Mostra il prossimo: {name}', nowTable: 'Il tuo tavolo', nowTableWaits: 'Il tavolo aspetta una risposta', nowCoupon: 'Il tuo coupon', nowPostcard: 'Cartolina del giorno', nowStart: 'Comincia da qui', firstVisit: '{points} punti per la prima visita', firstHow: 'Avvicina il telefono al segno TAPI alla cassa',
     toTake: 'da prendere', toEarn: 'da guadagnare', waits: { one: 'ti aspetta', other: 'ti aspettano' }, forLater: 'per dopo', ofPlaces: { one: 'di {count} posto', other: 'di {count} posti' }, toFind: 'da scoprire',
-    newsCount: { one: '{count} nuova', other: '{count} nuove' }, settingsHold: 'I tuoi dati, lingua, località, notifiche', night: 'Notte', speakAndSet: 'Lingua e impostazioni', iHaveVenue: 'Ho un locale',
+    newsCount: { one: '{count} nuova', other: '{count} nuove' }, settingsHold: 'Lingua, località, notifiche', night: 'Notte', speakAndSet: 'Lingua e impostazioni', iHaveVenue: 'Ho un locale',
     helloText: 'Con un account raccogli punti nei locali e li scambi con i coupon.', open: 'Crea un account', already: 'Ce l’hai già? Entri con lo stesso pulsante.',
     inTown: 'Da guadagnare: {town}', prizesTitle: 'Prendili con i punti', prizesStranger: `La prima visita in un locale vale subito ${FIRST} punti.`, couponsTitle: 'Coupon e tavoli in un solo posto', couponsStranger: 'Prenoti e prendi sul telefono, mostri nel locale.', plansTitle: 'La giornata già pronta',
     nothingKept: 'Adesso non c’è niente in attesa', nothingKeptText: 'Prenota un tavolo o prendi un coupon dalla scheda di un locale. Li trovi qui.',
@@ -198,10 +192,6 @@ export const copy = defineCopy({
     showAtVenue: 'Mostra nel locale',
     noPlansText: 'Scegli atmosfera e orario: il percorso lo facciamo con i posti aperti.', planDay: 'Pianifica la giornata', allPlans: 'Tutti gli itinerari', stops: { one: '{count} tappa', other: '{count} tappe' },
 
-    photo: 'Foto', camera: 'Fotocamera', library: 'Galleria', noPhoto: 'Togli la foto', name: 'Nome', nameHint: 'Così ti vedono gli amici. Gli altri vedono la prima parola.',
-    handle: 'Nickname', handleHint: 'Chi lo conosce può mandarti una richiesta di amicizia.', handleFree: 'Libero', handleTaken: 'Questo nickname è occupato', handleFormat: `Da ${HANDLE.min} a ${HANDLE.max} caratteri: lettere minuscole, cifre, punto o trattino basso`, handleSoon: `Il nickname si può cambiare una volta ogni ${HANDLE.changeDays} giorni.`,
-    phone: 'Telefono', phoneHint: 'Facoltativo. Lo vedi solo tu.', phoneBad: 'Controlla il numero', born: 'Anno di nascita', bornHint: 'Facoltativo. Serve solo a controllare che tu abbia 16 anni. Non lo vede nessuno.', bornBad: 'Scrivi quattro cifre, es. 1998', bornYoung: 'TAPI è dai 16 anni in su',
-    changed: 'modificato', back2: 'Annulla modifiche', save: 'Salva modifiche', saved2: 'Salvato', likes: 'Cosa ti piace', likesPick: 'Scegli, e Scopri si sistema per te', email: 'E-mail', since: 'Con noi dal {date}',
 
     likesTitle: 'Cosa ti piace?', likesNone: 'Scegli, e Scopri si sistema per te.', likesSome: { one: 'Scopri dà spazio a {count} cosa.', other: 'Scopri dà spazio a {count} cose.' },
 
@@ -239,8 +229,9 @@ export const copy = defineCopy({
     nowAsk: 'Su di te',
     askLikes: 'Che cosa ti piace?',
     askLikesWhy: 'Ti consigliamo i posti',
-    askFace: 'Fatti vedere dagli amici',
-    askFaceWhy: 'Una foto e un nick per trovarti',
+    askFace: 'Crea il tuo avatar',
+    askFaceWhy: 'Viso, capelli, cappello, come vuoi',
+    nowBirthday: 'Oggi', birthday: 'Tanti auguri, {name}!', birthdayWhy: 'Ti organizziamo una bella giornata',
     askHeard: 'Come ci hai trovato?',
     askHeardWhy: 'Basta un tocco',
   },

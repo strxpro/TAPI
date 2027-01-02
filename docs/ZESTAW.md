@@ -50,7 +50,7 @@ Wszystko z `../../kit`. Ekran nie ma własnych kolorów, czasów ani wibracji. P
 | `List` + `Item` | ustawienia i spisy: `icon sub end onPress swipe`; strzałka pojawia się sama przy `onPress` |
 | `Stat` | `<Stat icon="tap" name="Wizyty" value={48} note="+3 dziś" />`, dwa w `Line` |
 | `Bars` | słupki; kreska zero zostaje, nic nie jest dorysowane |
-| `Photo`, `Person`, `Qr`, `Stamp` | zdjęcie z danych albo próbka; bez zdjęcia rysunek rodzaju lokalu, nigdy gradient |
+| `Photo`, `Person`, `Qr`, `Stamp` | zdjęcie z danych albo próbka; bez zdjęcia rysunek rodzaju lokalu, nigdy gradient. `Person` to zdjęcie, awatar narysowany w TAPI albo litera: daj mu `avatar` z odpowiedzi serwera i nic więcej |
 
 ## Dotykanie
 

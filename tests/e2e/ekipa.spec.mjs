@@ -445,7 +445,7 @@ test('G-EKIPA W-01 brak sieci: zdanie, ponowienie i wyjście', phone, async (h) 
   await expect(top(h).getByText('Ty', { exact: true })).toBeVisible();
 });
 
-test('pierwsza osoba: prośba o moje zdjęcie ma okrągłą twarz i prowadzi do moich danych', { ...phone, width: 360, height: 640 }, async (h) => {
+test('pierwsza osoba: prośba o moje zdjęcie ma okrągłą twarz i prowadzi do „Twój profil”', { ...phone, width: 360, height: 640 }, async (h) => {
   await signIn(h);
   await signIn(h, other, 'Nela');
   const { code } = (await call(h, 'friends.invite', {})).value;
@@ -453,10 +453,10 @@ test('pierwsza osoba: prośba o moje zdjęcie ma okrągłą twarz i prowadzi do 
   await call(h, 'friends.accept', { code });
   await signIn(h, other, 'Nela');
   await show(h, 'guest.crew');
-  const ask = top(h).getByRole('button', { name: /^Dodaj swoje zdjęcie/ });
+  const ask = top(h).getByRole('button', { name: /^Dodaj zdjęcie albo awatar/ });
   const face = await ask.locator('.k-person').boundingBox();
   expect(Math.abs(face.width - face.height)).toBeLessThan(1);
   await ask.evaluate((one) => one.scrollIntoView({ block: 'center' }));
   await h.tap(ask);
-  await expect(h.page.locator('.sheet').last().getByRole('button', { name: /zdjęcie/i }).first()).toBeVisible();
+  await expect(h.page.locator('[data-screen="guest.profile"]').getByRole('button', { name: 'Stwórz awatar' })).toBeVisible();
 });

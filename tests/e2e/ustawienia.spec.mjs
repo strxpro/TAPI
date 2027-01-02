@@ -134,7 +134,7 @@ test('G-USTAWIENIA-01 usunięcie za 30 dni: konto działa dalej i mówi, do kied
   await h.wait(900);
   await h.hold(button(h, 'Usuń konto na zawsze'), 1800);
   await expect(room(h).getByRole('heading', { name: /^Konto zniknie najpóźniej/ })).toBeVisible();
-  await expect(button(h, 'Twoje dane: Kuba')).toBeVisible();
+  await expect(button(h, 'Twój profil: Kuba')).toBeVisible();
   await open(h, 'Zostaję');
   await expect(panel(h).getByRole('heading', { name: /^Konto zniknie/ })).toHaveCount(0);
 });

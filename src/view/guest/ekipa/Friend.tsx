@@ -73,6 +73,7 @@ function Page({ page, hue }: { page: FriendPage; hue: number }) {
           {newest ? <span>{t('storyNew')}</span> : null}
         </button>
         <Nazwa as="h1" max={there || short ? 56 : 76} lines={there || short ? 1 : 2}>{person.name}</Nazwa>
+        {page.about ? <p className="zn-about">{page.about}</p> : null}
         <p>{[handle ? `@${handle}` : null, title ? f.pick(title) : null].filter(Boolean).join(', ')}</p>
       </section>
 

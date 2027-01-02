@@ -151,7 +151,6 @@
 
 /* ── the sheets ── */
 .me-form { display: flex; flex-direction: column; gap: 14px; }
-.me-savebar { position: sticky; bottom: 0; z-index: 2; padding: 8px 0; background: var(--paper); }
 .me-globe { position: absolute; inset: 0; z-index: 0; display: flex; flex-direction: column; padding: calc(var(--safe-top, 0px) + var(--strip-row, 0px) + var(--mark-row, 0px) + 10px) 18px calc(var(--bar-top) + 6px); background: var(--l, var(--full)) var(--d, var(--mist)); color: var(--l, var(--onfull)) var(--d, var(--ink)); }
 .k-head:has(+ .k-main > .me-globe) { position: relative; z-index: 2; }
 .me-globe > h1 { display: flex; align-items: center; min-height: 48px; padding-right: 118px; }

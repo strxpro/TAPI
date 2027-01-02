@@ -35,7 +35,7 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 |---|---|---|---|
 | `session.get` | każdy | czyta | Kim jestem, co jest włączone, ile mam nieprzeczytanych, która godzina na serwerze. |
 | `profile.acceptTerms` | konto, zawsze | zmienia | Akceptacja regulaminu, rok urodzenia (16+), osobno zgoda na oferty. Za pierwszym razem także imię. |
-| `profile.update` | konto | zmienia | Imię, zdjęcie, język, zainteresowania, prywatność, nick, telefon, miasto, rok urodzenia, nazwisko, skąd o nas wiesz, z kim wychodzisz i gdzie mieszkasz. |
+| `profile.update` | konto | zmienia | Imię, zdjęcie, język, zainteresowania, prywatność, nick, telefon, miasto, data albo rok urodzenia, nazwisko, kilka słów o sobie, awatar, skąd o nas wiesz, z kim wychodzisz i gdzie mieszkasz. |
 | `profile.checkHandle` | konto | czyta | Czy nick jest wolny, także przed zgodami. Nie mówi, czyj jest. |
 | `profile.counts` | konto | czyta | Liczniki w profilu: zapisane, listy, kupony, plany, rezerwacje, miejsca, znajomi. |
 | `profile.wishes` | konto | czyta | O jakie miasta i języki proszę. |
@@ -1054,3 +1054,4 @@ Plik działa dopiero, gdy metoda go podepnie, i tylko temu, kto go wysłał. Nie
   - Licznik to dzień, miejscowość, nazwa części aplikacji, czynność i liczba. Nie ma w nim konta, numeru telefonu, adresu sieciowego ani godziny, więc nie da się go przypisać do osoby. Dzień wpisuje serwer, miejscowość bez naszych lokali zostaje pusta, a po 400 dniach wiersz znika.
   - Panel nie zna grup mniejszych niż `CROWD.min` (5): zamiast liczby dostaje `null` („za mało osób”). Przy pytaniach z jedną odpowiedzią suma to suma pokazanych grup, więc brakującej nie da się odjąć.
   - Odpowiedzi „z kim” i „gdzie mieszkasz” widzi tylko właściciel konta. Są w paczce z danymi i znikają z kontem.
+- **Dopisek** (2.01.2027): profil i awatar, bez nowych metod. `Person.avatar` bywa przepisem na narysowaną twarz (`face:` i znaki z `config/face.ts`, w bazie pilnuje go wzór); `useMedia` i `<Person>` rysują go same. `profile.update` przyjmuje `look` (zakłada twarz od razu i pamięta ją w `Me.look` także wtedy, gdy masz zdjęcie; `null` kasuje), `about` (do 160 znaków, znajomi czytają je w `FriendPage.about`) i `birthday` (prywatna, ustawia też `birthYear`). `BizBooking.avatar`: twarz gościa, który zarezerwował w aplikacji, tak długo jak jego telefon i uwagi. Migracja `0075_awatar`.

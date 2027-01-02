@@ -209,6 +209,7 @@ div.zn-knows { display: flex; flex-wrap: wrap; align-items: center; justify-cont
 .zn-hero-face > span:last-child:not(.t-pin) { position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); padding: 9px 15px; border-radius: 15px; background: var(--black); color: var(--white); font-size: var(--t-body); font-weight: 800; line-height: 1; white-space: nowrap; }
 [data-theme=dark] .zn-hero-face .k-person { background: var(--full); color: var(--onfull); }
 .zn-hero > h1 { width: 100%; text-align: center; margin-top: 8px; }
+.zn-hero > .zn-about { font-size: 1.125rem; font-weight: 700; line-height: 1.34; text-wrap: balance; overflow-wrap: anywhere; }
 .zn-hero > p { font-size: 1.0625rem; font-weight: 700; color: var(--sub); }
 .zn-do { display: flex; flex-direction: column; gap: 8px; }
 .zn ul.zn-moments { display: flex; gap: 12px; margin: 0 calc(-1 * var(--edge)); padding: 0 var(--edge); overflow-x: auto; scrollbar-width: none; list-style: none; }

@@ -49,16 +49,12 @@ test('O Tobie: po jednym pytaniu, każde da się pominąć, odpowiedź chowa kar
   await h.emit('back', {});
   await h.wait(900);
 
-  await open(h, 'Pokaż się znajomym');
-  const nick = h.page.getByRole('textbox', { name: 'Nick' });
-  await nick.scrollIntoViewIfNeeded();
-  await nick.fill('ala.nowa');
-  await expect(h.page.getByRole('button', { name: 'Zapisz zmiany' })).toBeEnabled();
+  await open(h, 'Stwórz swój awatar');
+  await h.tap(h.page.getByRole('radio', { name: 'Kształt, 3 z 6' }));
+  await h.tap(button(h, 'Gotowe'));
+  await expect(h.page.locator('.aw')).toHaveCount(0);
+  await expect(h.page.locator('.ty-face img')).toBeVisible();
   await h.wait(600);
-  await h.tap(h.page.getByRole('button', { name: 'Zapisz zmiany' }));
-  await h.wait(900);
-  await h.emit('back', {});
-  await h.wait(900);
 
   await open(h, 'Skąd o nas wiesz?');
   await h.tap(button(h, /^Naklejka/));
@@ -72,15 +68,10 @@ test('O Tobie: kto woli nie mówić, skąd nas zna, nie jest pytany drugi raz', 
   await h.tap(ball(h, 'Pizza'));
   await h.emit('back', {});
   await h.wait(900);
-  await open(h, 'Pokaż się znajomym');
-  const nick = h.page.getByRole('textbox', { name: 'Nick' });
-  await nick.scrollIntoViewIfNeeded();
-  await nick.fill('ala.nowa');
+  await open(h, 'Stwórz swój awatar');
+  await h.tap(button(h, 'Gotowe'));
+  await expect(h.page.locator('.aw')).toHaveCount(0);
   await h.wait(600);
-  await h.tap(h.page.getByRole('button', { name: 'Zapisz zmiany' }));
-  await h.wait(900);
-  await h.emit('back', {});
-  await h.wait(900);
   await open(h, 'Skąd o nas wiesz?');
   await h.tap(button(h, 'Wolę nie mówić'));
   await h.wait(900);
