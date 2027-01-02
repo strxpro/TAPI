@@ -1,5 +1,5 @@
 /** Sheets over the screen: paper pulled out of whatever was touched, a scrim that closes it, the focus kept inside. `stage.ts` moves them. */
-import { createElement, memo, Suspense, useCallback, useEffect, useLayoutEffect, useRef, type ComponentType } from 'react';
+import { createElement, memo, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { ErrorBoundary } from './ErrorBoundary';
 import { NotReady, Stuck, Waiting } from './Placeholder';
 import type { SheetEntry } from './router';
@@ -36,11 +36,12 @@ export const SheetRoom = memo(function SheetRoom({ entry, active, leaving, asks 
   const name = entry.sheet as SheetName;
   const Screen = sheetOf(name) as ComponentType<Record<string, unknown>> | null;
 
-  /** Back to where the focus was. Before `Arrived` below, which runs in the same turn when the sheet is already loaded. */
+  /** Where the focus was. Read before anything of the sheet is there: a field with `autoFocus` takes it before any effect runs. */
+  const [before] = useState(() => document.activeElement);
+  /** Back to it in the end. Before `Arrived` below, which runs in the same turn when the sheet is already loaded. */
   useLayoutEffect(() => {
-    const before = document.activeElement;
     opened.current = performance.now();
-    box.current?.focus({ preventScroll: true });
+    if (!box.current?.contains(document.activeElement)) box.current?.focus({ preventScroll: true });
     return () => {
       if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
     };

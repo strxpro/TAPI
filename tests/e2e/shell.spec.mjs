@@ -119,3 +119,31 @@ test('przeglądarka: adres wklejony do otwartej karty i do nowej', { view, nativ
   await h.page.goBack();
   await expect.poll(() => where(h)).toBe('guest.event');
 });
+
+/* ── the whole app, with a handle on its shell ── */
+const whole = join(ARTIFACTS, 'shell-cala.html');
+const made = spawnSync(process.execPath, ['tools/build-view.mjs', '--entry=tests/e2e/journeys/page.tsx', `--out=${whole}`], { encoding: 'utf8' });
+if (made.status) throw new Error(made.stderr);
+
+test('arkusz z polem: kursor stoi w nim za każdym otwarciem, a po zamknięciu wraca tam, gdzie był', { view: whole, width: 360, height: 640 }, async (h) => {
+  const nav = h.page.locator('.nav').getByRole('button').first();
+  await expect(nav).toBeVisible();
+  await h.wait(900);
+  const focused = () => h.page.evaluate(() => document.activeElement?.tagName ?? null);
+  for (const [name, params] of [['type-code', {}], ['capsule-words', {}], ['new-email', {}], ['biz-reason', { what: 'decline' }], ['crew-code', {}]]) {
+    for (const turn of [1, 2]) {
+      await nav.focus();
+      await h.page.evaluate(([sheet, given]) => void globalThis.__shell.sheets.open(sheet, given), [name, params]);
+      // Its field comes with the third answer, not with the sheet.
+      if (name === 'biz-reason') { await h.wait(650); await h.tap(h.page.getByRole('button', { name: 'Inny powód' })); }
+      await expect.poll(focused, { message: `${name}, ${turn}. raz` }).toMatch(/INPUT|TEXTAREA/);
+      await h.wait(650);
+      expect(await focused(), `${name}, ${turn}. raz, po wjechaniu`).toMatch(/INPUT|TEXTAREA/);
+      // Nothing was scrolled to bring the field in: the sheet does that by itself.
+      expect(await h.page.evaluate(() => [...document.querySelectorAll('.frame, .sheet-room, .sheet-lift')].map((one) => one.scrollTop + one.scrollLeft)), name).toEqual([0, 0, 0]);
+      await h.emit('back', {});
+      await expect(h.page.locator('.sheet-room')).toHaveCount(0);
+      await expect(nav).toBeFocused();
+    }
+  }
+});
