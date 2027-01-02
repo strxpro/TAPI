@@ -112,9 +112,9 @@ describe('the app on the database', { skip: ready ? false : 'only with TAPI_APP=
 
     await go(h, 'guest.venue', { venueId });
     shim.fail({ match: 'api_coupons_claim', drop: 'after' });
-    const knob = top(h).locator(`[data-morph="offer-${offerId}"] .k-slide-knob`);
-    await knob.scrollIntoViewIfNeeded();
-    await h.drag(knob, [330, 0]);
+    const stub = top(h).locator(`[data-morph="offer-${offerId}"] .kupon-stub`);
+    await stub.scrollIntoViewIfNeeded();
+    await h.drag(stub, [80, 0], { ms: 300, rest: 80 });
     await expect(top(h).getByText('Pokaż obsłudze').first()).toBeVisible();
     const claims = await of('Nowa', 'claims');
     assert.equal(claims.length, 1);
@@ -145,6 +145,8 @@ describe('the app on the database', { skip: ready ? false : 'only with TAPI_APP=
   });
 
   test('every screen of the three worlds opens on answers of the database', async () => {
+    // The test before has ended every session.
+    for (const who of ['Ola', 'Bartek']) world.keep(who, await world.newPhone(who));
     const personId = world.ids.Bartek;
     const { id: planId } = await call('Ola', 'plans.save', { name: 'Sobota', request: { date: dateIn(1), from: '11:00', to: '18:00', moods: ['foodie'], pace: 'normal', budgetGrosze: null, start: null, seed: 1 }, stops: [{ type: 'venue', id: venueId }] });
     const { id: roomId } = await call('Ola', 'rooms.create', { name: 'Sylwester', startsAt: inDays(1) });
@@ -153,11 +155,11 @@ describe('the app on the database', { skip: ready ? false : 'only with TAPI_APP=
     await call('Bartek', 'tap.checkIn', { code });
     await call('Bartek', 'reviews.save', { venueId, stars: 5, text: 'Bardzo dobra kawa i spokój.' });
     const h = await phone();
-    await h.page.locator('.nav').getByText('Profil', { exact: true }).click();
-    await h.wait(700);
-    await press(h, 'Dalej z e-mailem');
+    await go(h, 'guest.stamp', { code, via: 'link' });
+    await press(h, 'Zbierz');
     await typeCode(h, 'Ola');
-    await expect(h.page.getByRole('button', { name: 'Panel TAPI' })).toBeVisible();
+    await expect.poll(() => h.page.evaluate(() => globalThis.__shell.data.person)).not.toBe(null);
+    await h.wait(700);
     const V = { venueId };
     const worlds = {
       guest: [['guest.venue', V], ['guest.menu', V], ['guest.reviews', V], ['guest.event', { eventId }], ['guest.events'], ['guest.bookings'], ['guest.coupons'], ['guest.points'], ['guest.visits'], ['guest.shop'], ['guest.surprise'], ['guest.saved'], ['guest.inbox'],

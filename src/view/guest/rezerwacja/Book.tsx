@@ -2,14 +2,15 @@
  * A table: the ticket is filled in already (two people, the nearest free hour), so one touch is enough. The rows under it change it,
  * and it shows every change. Once it is taken the stub comes off. The rest (phone, a note) waits one touch deeper.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { data, useProblem, useQuery, useSession } from '../../api';
 import { BOOKING, TEXT } from '../../config/business';
 import { open as phone } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { calm } from '../../motion';
-import { Area, Button, Days, feel, Field, PinShape, PodpisLokalu, SheetHead, Text, TextButton, Times, useAct, Wait } from '../../kit';
+import { Area, Button, Days as AllDays, feel, Field, PinShape, PodpisLokalu, SheetHead, Text, TextButton, Times, useAct, Wait } from '../../kit';
+import { afterCalm } from '../../shell/calm';
 import type { SheetProps } from '../../shell/sheets';
 import type { BookingStatus } from '../../api/contract';
 import type { Barwa } from '../../theme';
@@ -22,6 +23,12 @@ import { draftFor, dropDraft, type TableDraft } from './draft';
 import { knownBooking } from './known';
 import { addDays, showBooking, useTable, type BookedVenue, type Table } from './table';
 import './rezerwacja.css';
+
+/** The days that are seen while the sheet comes up. The two months after them are hung once it stands. */
+const SOON = 9;
+const REST_MS = 420;
+/** Two months of buttons: hung again only when the day is another one, not after every touch of the rows around them. */
+const Days = memo(AllDays, (a, b) => a.value === b.value && a.days === b.days && a.label === b.label);
 
 /** More pins than this do not fit on the ticket: the number stands there anyway. */
 const PINS = 8;
@@ -67,11 +74,16 @@ function Form({ venue, start, draft, done }: { venue: Whole; start: string | und
   useEffect(() => () => clearTimeout(closing.current), []);
   const { slot, slots, party, date, today, problem } = table;
   const { lastDate, maxParty } = venue.booking;
+  const [later, setLater] = useState(false);
+  useEffect(() => afterCalm(() => setLater(true), REST_MS), []);
+  const end = later ? lastDate : addDays(date, SOON);
   const days = useMemo(() => {
     const all = [];
-    for (let day = today; day <= lastDate && all.length <= BOOKING.daysAhead; day = addDays(day, 1)) all.push({ date: day });
+    for (let day = today; day <= lastDate && day <= end && all.length <= BOOKING.daysAhead; day = addDays(day, 1)) all.push({ date: day });
     return all;
-  }, [today, lastDate]);
+  }, [today, lastDate, end]);
+  const turn = useRef(table.setDate);
+  turn.current = table.setDate;
   const written = name ?? mine;
   useEffect(() => setMissing(false), [written]);
   // The server did not like one of the fields: they must be on screen with what is wrong.
@@ -118,7 +130,7 @@ function Form({ venue, start, draft, done }: { venue: Whole; start: string | und
         <Heads label={t('howMany')} value={party} max={maxParty} onChange={table.setParty} say={(count) => t('people', { count })} />
       </div>
       {party >= maxParty && venue.phone ? <Button look="soft" size="small" icon="phone" onPress={() => void phone.phone(venue.phone ?? '')}>{t('morePeople')}</Button> : null}
-      <Days key={date0 ?? table.near} label={t('day')} days={days} today={today} value={date} onChange={table.setDate} />
+      <Days key={date0 ?? table.near} label={t('day')} days={days} today={today} value={date} onChange={(next) => turn.current(next)} />
       <div className="b-hours">
         {lost ? <p className="l-none" role="alert"><b>{lost.title}.</b> {lost.body}</p>
           : !slots || table.looking ? <Wait blocks={[[1, 1, 1, 1], [1, 1, 1, 1]]} height={106} />

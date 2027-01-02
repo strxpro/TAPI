@@ -147,8 +147,9 @@ export function Ask({ venue: { phone: number, links } }: { venue: Asked }) {
   );
 }
 
-/** The street alone: the postcode, the town and the province are for the envelope. */
+/** The street alone: the postcode, the town (its name may be in another language here) and the province are for the envelope. */
 export function streetOf(address: string, town: string): string {
-  if (!town) return address;
-  return address.replace(new RegExp(`,?\\s*(\\d{2}-?\\d{3}\\s+)?${town.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s*\\([A-Z]{2}\\))?$`), '') || address;
+  const street = address.replace(/,?\s*\d{2}-?\d{3}\s+\D+$/, '');
+  if (street !== address || !town) return street || address;
+  return address.replace(new RegExp(`,?\\s*${town.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s*\\([A-Z]{2}\\))?$`), '') || address;
 }
