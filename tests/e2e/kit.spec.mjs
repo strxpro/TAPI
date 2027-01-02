@@ -430,7 +430,9 @@ test('piętra: kolor następnego piętra wjeżdża kartką i nigdy nie miesza si
     on: getComputedStyle(el).visibility !== 'hidden', whole: getComputedStyle(el).opacity === '1', y: new DOMMatrix(getComputedStyle(el).transform).m42,
   })));
   const view = h.page.locator('.k-view');
-  expect((await seen()).map(({ on }) => on)).toEqual([true, false, false, false]);
+  // The next sheet waits with its corners right under the edge of the screen.
+  const high = await view.evaluate((el) => el.clientHeight);
+  expect((await seen()).map(({ on, y }) => on && y < high)).toEqual([true, false, false, false]);
   const ways = [];
   for (let y = 0; y <= 900; y += 30) {
     await view.evaluate((el, top) => { el.scrollTop = top; }, y);

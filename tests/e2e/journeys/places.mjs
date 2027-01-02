@@ -174,6 +174,8 @@ export const paramsOf = (it) => ({
   'person-role': { personId: it.person?.id, name: it.person?.name, isAdmin: false },
   'admin-matter': { itemId: it.matterId },
   'admin-words': { title: 'Kot', send: 'Wyślij' },
+  // Nobody sent this one: the sheet has to stand, and say that it cannot be played.
+  'admin-film': { film: { ref: 'film/story/nie-ma.mp4', seconds: 5, width: 720, height: 1280, sound: true }, photo: null },
 });
 /** Which world a sheet belongs to: the shell's own fit everywhere. */
 export const worldOf = (() => {
