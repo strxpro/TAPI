@@ -12,6 +12,7 @@ import pokoj from '../../../src/view/guest/pokoj';
 import relacje from '../../../src/view/guest/relacje';
 import rozmowa from '../../../src/view/guest/rozmowa';
 import szukaj from '../../../src/view/guest/szukaj';
+import ustawienia from '../../../src/view/guest/ustawienia';
 import wejscie from '../../../src/view/guest/wejscie';
 import { router, sheets, startShell, worlds } from '../../../src/view/shell/app';
 import { Boot } from '../../../src/view/shell/Boot';
@@ -23,7 +24,7 @@ function App() {
 }
 async function load() {
   const api = await startApi({ demo: () => import('../../../src/view/api/demo').then(({ createDemo }) => createDemo()) });
-  startShell({ api, features: [ekipa, relacje, kapsula, rozmowa, pokoj, lokal, miasto, mapa, dojazd, plan, szukaj, wejscie, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
+  startShell({ api, features: [ekipa, relacje, kapsula, rozmowa, pokoj, lokal, miasto, mapa, dojazd, plan, szukaj, ustawienia, wejscie, shellFeature], onSessionNeeded, onLinkFailed: linkFailed });
   Object.assign(window, { data, router, sheets, worlds });
   return <App />;
 }

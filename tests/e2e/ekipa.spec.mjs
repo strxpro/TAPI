@@ -449,5 +449,5 @@ test('pierwsza osoba: prośba o moje zdjęcie ma okrągłą twarz i prowadzi do 
   expect(Math.abs(face.width - face.height)).toBeLessThan(1);
   await ask.evaluate((one) => one.scrollIntoView({ block: 'center' }));
   await h.tap(ask);
-  await expect(h.page.locator('.sheet').last()).toBeVisible();
+  await expect(h.page.locator('.sheet').last().getByRole('button', { name: /zdjęcie/i }).first()).toBeVisible();
 });
