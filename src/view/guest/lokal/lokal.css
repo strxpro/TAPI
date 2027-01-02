@@ -59,6 +59,8 @@
 .l-rate > u { font-size: .9375rem; font-weight: 640; color: var(--sub); text-underline-offset: 3px; }
 .l-do { display: flex; gap: 8px; }
 .l-do > .k-button { flex: 1 1 0; min-width: 0; padding-inline: 10px; }
+/* Three in a row are as wide as their words, so none of them breaks its word from its icon. */
+.l-do[data-three] > .k-button { flex: 1 1 auto; width: auto; }
 .l-icons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .l-icons > .k-iconword { flex: 1 1 auto; width: auto; min-width: clamp(58px, 12.5rem - 142px, 31%); padding-inline: 2px; }
 .l-icons > .k-iconword > span { white-space: nowrap; }

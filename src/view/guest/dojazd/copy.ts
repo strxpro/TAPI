@@ -2,7 +2,7 @@ import { defineCopy } from '../../i18n/core';
 
 export const copy = defineCopy({
   pl: {
-    how: 'Jak tam dotrzesz?', walk: 'Pieszo', bike: 'Rower', car: 'Auto', tram: 'Tramwaj', bus: 'Autobus', inMaps: 'w mapach', about: 'ok. {count} min', aboutAt: 'Ok. {count} min, będziesz o {time}',
+    how: 'Jak tam dotrzesz?', walk: 'Pieszo', bike: 'Rower', car: 'Auto', tram: 'Tramwaj', bus: 'Autobus', inMaps: 'w mapach', about: 'ok. {count} min', aboutAlone: 'Ok. {count} min', aboutAt: 'Ok. {count} min, będziesz o {time}',
     lead: 'Prowadź w TAPI', openIn: 'Otwórz w mapach', inApple: 'Otwórz w Mapach Apple', inGoogle: 'Otwórz w Mapach Google', inWaze: 'Otwórz w Waze', inCitymapper: 'Otwórz w Citymapperze', other: 'Inne mapy', apple: 'Mapy Apple', google: 'Mapy Google', waze: 'Waze', citymapper: 'Citymapper',
     middle: 'od środka miasta', fromMe: 'Licz ode mnie', here: 'Stąd', straight: 'w linii prostej', opening: 'Szukam ulic…',
     carWhy: 'Zakazy i korki znają mapy. Otworzę je z gotową trasą.', tramWhy: 'Rozkłady jazdy znają mapy. Otworzę je z gotową trasą.', farWhy: 'To poza ulicami, które mam w telefonie. Poprowadzą mapy.', failed: 'Mapy się nie otworzyły. Spróbuj jeszcze raz.',
@@ -14,7 +14,7 @@ export const copy = defineCopy({
     noWay: 'Nie znam stąd drogi', noWayText: 'Jesteś poza ulicami, które mam w telefonie. Mapy poprowadzą Cię bliżej.', going: 'W drodze', resume: 'Prowadź dalej', stop: 'Zakończ drogę',
   },
   en: {
-    how: 'How will you get there?', walk: 'On foot', bike: 'Bike', car: 'Car', tram: 'Tram', bus: 'Bus', inMaps: 'in maps', about: 'about {count} min', aboutAt: 'About {count} min, there at {time}',
+    how: 'How will you get there?', walk: 'On foot', bike: 'Bike', car: 'Car', tram: 'Tram', bus: 'Bus', inMaps: 'in maps', about: 'about {count} min', aboutAlone: 'About {count} min', aboutAt: 'About {count} min, there at {time}',
     lead: 'Guide me in TAPI', openIn: 'Open in maps', inApple: 'Open in Apple Maps', inGoogle: 'Open in Google Maps', inWaze: 'Open in Waze', inCitymapper: 'Open in Citymapper', other: 'Other maps', apple: 'Apple Maps', google: 'Google Maps', waze: 'Waze', citymapper: 'Citymapper',
     middle: 'from the town centre', fromMe: 'Start from me', here: 'From here', straight: 'in a straight line', opening: 'Finding streets…',
     carWhy: 'Maps know the bans and the traffic. I’ll open them with the route ready.', tramWhy: 'Maps know the timetables. I’ll open them with the route ready.', farWhy: 'That’s beyond the streets I keep on your phone. Maps will take you there.', failed: 'Maps did not open. Try again.',
@@ -26,7 +26,7 @@ export const copy = defineCopy({
     noWay: 'I don’t know the way from here', noWayText: 'You’re beyond the streets I keep on your phone. Maps will bring you closer.', going: 'On the way', resume: 'Keep guiding', stop: 'End the way',
   },
   it: {
-    how: 'Come ci arrivi?', walk: 'A piedi', bike: 'Bici', car: 'Auto', tram: 'Tram', bus: 'Autobus', inMaps: 'in mappe', about: 'circa {count} min', aboutAt: 'Circa {count} min, arrivi alle {time}',
+    how: 'Come ci arrivi?', walk: 'A piedi', bike: 'Bici', car: 'Auto', tram: 'Tram', bus: 'Autobus', inMaps: 'in mappe', about: 'circa {count} min', aboutAlone: 'Circa {count} min', aboutAt: 'Circa {count} min, arrivi alle {time}',
     lead: 'Guidami in TAPI', openIn: 'Apri nelle mappe', inApple: 'Apri in Mappe Apple', inGoogle: 'Apri in Google Maps', inWaze: 'Apri in Waze', inCitymapper: 'Apri in Citymapper', other: 'Altre mappe', apple: 'Mappe Apple', google: 'Google Maps', waze: 'Waze', citymapper: 'Citymapper',
     middle: 'dal centro', fromMe: 'Parti da me', here: 'Da qui', straight: 'in linea d’aria', opening: 'Cerco le strade…',
     carWhy: 'Divieti e traffico li sanno le mappe. Le apro con il percorso pronto.', tramWhy: 'Gli orari li sanno le mappe. Le apro con il percorso pronto.', farWhy: 'È oltre le strade che ho sul telefono. Ti guidano le mappe.', failed: 'Le mappe non si sono aperte. Riprova.',

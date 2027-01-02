@@ -77,6 +77,9 @@ function Sheet({ venue, close }: { venue: VenueDetail; close(): void }) {
   if (flying) return <LetterFly venue={venue} text={flying.text} width={flying.width} toAll={flying.to === 'all'} onAgain={() => setFlying(null)} onDone={close} />;
   const quick = forAll ? [t('a1'), t('a2'), t('a3')] : [t('q1'), t('q2'), t('q3'), t('q4')].filter((one) => !letters.some(({ text: said }) => said === plain(one)));
   const off = isApiError(send.error, 'not_allowed') && !forAll;
+  // Above the button that stays at the bottom: below it, it would lie under it.
+  const drop = !forAll && letters.length ? <Drop venueId={venue.id} /> : null;
+  const writes = forAll ? canReview : reads && !closed && !off;
   return (
     <div className="l-sheet l-letter">
       <SheetHead title={t('title')} sub={venue.name} />
@@ -86,7 +89,7 @@ function Sheet({ venue, close }: { venue: VenueDetail; close(): void }) {
       {!forAll && closed ? <p className="l-letter-who"><Icon name="lock" size={18} weight={2.2} />{t('closedText')}</p> : null}
       {forAll && !canReview ? (
         <div className="l-letter-need"><p>{t('needTap')}</p><Button icon="scan" onPress={() => { close(); router.select('guest.tap'); }}>{t('scan')}</Button></div>
-      ) : forAll || (reads && !closed && !off) ? (
+      ) : writes ? (
         <>
           {forAll ? <Ocena label={t('stars')} value={stars ?? 0} onChange={(value) => { if (isRating(value)) setStars(value); }} /> : null}
           <label ref={paper} className="l-paper" data-size={sizeOf(text)} data-wrong={problem || over ? '' : undefined}>
@@ -101,10 +104,11 @@ function Sheet({ venue, close }: { venue: VenueDetail; close(): void }) {
           )}
           {problem ? <p className="l-quiet-no" role="alert">{problem.fields.text ?? `${problem.title}. ${problem.body}`}</p> : null}
           <p className="l-letter-who"><Icon name={forAll ? 'eye' : 'lock'} size={18} weight={2.2} />{forAll ? t('everyone') : signedIn ? t('onlyThem') : t('account')}</p>
+          {drop}
           <div className="sheet-foot"><Button icon="arrow" busy={busy} disabled={!ready} onPress={() => void go()}>{forAll && stars && lacks ? t('short', { count: lacks }) : t(forAll ? 'publish' : 'send')}</Button></div>
         </>
       ) : null}
-      {!forAll && letters.length ? <Drop venueId={venue.id} /> : null}
+      {writes ? null : drop}
     </div>
   );
 }

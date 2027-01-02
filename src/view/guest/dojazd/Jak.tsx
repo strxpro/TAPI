@@ -171,7 +171,7 @@ export default function Jak({ params, active, close }: SheetProps<'way'>) {
         </div>
       ) : friend && hour && !why ? (
         <button type="button" className="dj-come" data-press="" data-state={come.state} disabled={come.state === 'busy'} onClick={() => void come.run()}><Icon name="chat" size={20} weight={2.4} /><b>{come.words ?? c('tell', { time: f.time(hour) })}</b></button>
-      ) : <p className="dj-say" role="status" data-why={why ? '' : undefined}>{why ?? (there ? t('aboutAt', { count: time!, time: f.time(there) }) : found.state === 'opening' ? t('opening') : '')}</p>}
+      ) : <p className="dj-say" role="status" data-why={why ? '' : undefined}>{why ?? (there ? (counted ? `${t('aboutAlone', { count: time! })} ${t('middle')}` : t('aboutAt', { count: time!, time: f.time(there) })) : found.state === 'opening' ? t('opening') : '')}</p>}
       {choosing ? (
         <div className="dj-apps" role="group" aria-label={t('openIn')}>
           {apps.map((one, i) => <button key={one} type="button" data-press="" aria-label={t(OPEN_IN[one])} style={{ '--i': i } as CSSProperties} {...barwa(APP_HUE[one])} onClick={() => (feel('klocek'), intoMaps(one))}><b>{t(one)}</b></button>)}
