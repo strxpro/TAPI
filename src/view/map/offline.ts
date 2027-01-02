@@ -1,7 +1,7 @@
 /** The town kept in the app as features for MapLibre, with the names of OpenMapTiles, so that `townLayers` can draw them. */
 import type { LatLng } from '../api/contract';
 import { hueFrom } from './houses';
-import { areaOf, eachShape, FILLED, unitsOf, type Group, type MiniData } from './mini';
+import { areaOf, FILLED, readShapes, unitsOf, type Group, type MiniData } from './mini';
 
 type Ring = [number, number][];
 export interface TownFeature {
@@ -30,15 +30,18 @@ const SAID: Record<Group, TownFeature['properties']> = {
 };
 /** Corners in one portion: handing them over takes a phone a few hundredths of a second. */
 const AT_ONCE = 4200;
+/** Reading them stops so often. */
+const READ_MS = 6;
 
 /** In portions: all of it at once would hold the main thread of a slow phone for a third of a second. The town first, then what lies around. */
-export function townPortions({ around, ...town }: MiniData, middle: LatLng): TownFeature[][] {
+export function* townPortions({ around, ...town }: MiniData, middle: LatLng): Generator<TownFeature[]> {
   const hue = hueFrom(middle);
-  const first = sheetPortions(town, 0, hue);
-  return around ? [...first, ...sheetPortions(around, first.flat().length, hue)] : first;
+  const last = yield* sheetPortions(town, 0, hue);
+  if (around) yield* sheetPortions(around, last, hue);
 }
 
-function sheetPortions(data: Pick<MiniData, 'at' | 'grid' | 'shapes' | 'names'>, before: number, hue: ReturnType<typeof hueFrom>): TownFeature[][] {
+/** Returns the last number it has given. An empty portion: it has read for a while, and somebody else may want the processor. */
+function* sheetPortions(data: Pick<MiniData, 'at' | 'grid' | 'shapes' | 'names'>, before: number, hue: ReturnType<typeof hueFrom>): Generator<TownFeature[], number> {
   const units = unitsOf(data) * 2 ** 14;
   const [ox, oy] = data.at;
   const degrees = (x: number, y: number): [number, number] => {
@@ -72,7 +75,7 @@ function sheetPortions(data: Pick<MiniData, 'at' | 'grid' | 'shapes' | 'names'>,
   let held = 0;
   let outside: Ring[] | null = null;
   const perTile = unitsOf(data);
-  eachShape(data.shapes, (group, points) => {
+  const more = readShapes(data.shapes, (group, points) => {
     const filled = FILLED.has(group);
     const hole = filled && areaOf(points) < 0;
     if (group !== now || (held > AT_ONCE / 2 && !hole)) {
@@ -93,6 +96,7 @@ function sheetPortions(data: Pick<MiniData, 'at' | 'grid' | 'shapes' | 'names'>,
     if (!hues.has(n)) hues.set(n, []);
     hues.get(n)!.push(outside);
   });
+  while (more(READ_MS)) yield portions.shift() ?? [];
   close();
   for (const [x, y, turn, length, name] of data.names ?? []) {
     const dx = (Math.cos((turn * Math.PI) / 180) * length) / 2;
@@ -100,5 +104,6 @@ function sheetPortions(data: Pick<MiniData, 'at' | 'grid' | 'shapes' | 'names'>,
     some.push({ type: 'Feature', id: ++id, properties: { layer: 'transportation_name', class: 'minor', name }, geometry: { type: 'LineString', coordinates: [degrees(x - dx, y - dy), degrees(x + dx, y + dy)] } });
   }
   if (some.length) portions.push(some);
-  return portions;
+  yield* portions;
+  return id;
 }

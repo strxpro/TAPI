@@ -177,7 +177,7 @@ const eachGroup = ({ shapes }: MiniData): Set<Group> => {
 
 test('bez sieci: ta sama miejscowość dla żywej mapy, w porcjach, dziury zostają w swoich kształtach', () => {
   for (const [id, data] of Object.entries(TOWNS)) {
-    const portions = townPortions(data, cityOf({ id, lat: 0, lng: 0 }).center);
+    const portions = [...townPortions(data, cityOf({ id, lat: 0, lng: 0 }).center)].filter((some) => some.length);
     const all = portions.flat();
     assert.equal(new Set(all.map((f) => f.id)).size, all.length);
     const { center } = cityOf({ id, lat: 0, lng: 0 });

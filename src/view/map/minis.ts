@@ -1,6 +1,6 @@
 /** The towns that have their own map in the app. Each is a pack: opened when somebody looks at that town, then kept. */
 import { cityOf } from './cities';
-import { openMini, type Mini, type MiniData } from './mini';
+import { openMiniSoftly, type Mini, type MiniData } from './mini';
 
 const PACKS: Record<string, () => Promise<{ DATA: MiniData }>> = {
   'pl-krakow': () => import('../assets/mapy/pl-krakow'),
@@ -31,8 +31,8 @@ export function miniOf(town: string): Promise<Known | null> {
   let coming = opening.get(town);
   if (!coming) {
     coming = pack().then(
-      ({ DATA }) => {
-        const known = { data: DATA, mini: openMini(DATA, cityOf({ id: town, lat: 0, lng: 0 }).center) };
+      async ({ DATA }) => {
+        const known = { data: DATA, mini: await openMiniSoftly(DATA, cityOf({ id: town, lat: 0, lng: 0 }).center) };
         open.set(town, known);
         for (const id of open.keys()) if (open.size > KEPT && id !== town) open.delete(id);
         return known;

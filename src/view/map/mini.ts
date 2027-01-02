@@ -73,8 +73,12 @@ const LETTERS = ' !#$%&()*+,-./0123456789:;=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`ab
 const BASE = LETTERS.length;
 const ONE = 75;
 
+type Take = (group: Group, points: readonly number[]) => void;
 /** Every shape in turn: x, y, x, y… The list is used again for the next one. */
-export function eachShape(shapes: string, take: (group: Group, points: readonly number[]) => void): void {
+export const eachShape = (shapes: string, take: Take): void => void readShapes(shapes, take)(Infinity);
+
+/** The same a portion at a time: every call reads for so many milliseconds and says if there is more. */
+export function readShapes(shapes: string, take: Take): (ms: number) => boolean {
   const value = new Uint8Array(128);
   for (let i = 0; i < BASE; i++) value[LETTERS.charCodeAt(i)] = i;
   let i = 0;
@@ -93,32 +97,64 @@ export function eachShape(shapes: string, take: (group: Group, points: readonly 
   let x = 0;
   let y = 0;
   const points: number[] = [];
-  for (const group of GROUPS) {
-    for (let left = next(); left > 0; left--) {
+  let group = -1;
+  let left = 0;
+  return (ms) => {
+    const until = ms === Infinity ? ms : performance.now() + ms;
+    for (let read = 1; ; read++) {
+      while (!left) {
+        if (++group >= GROUPS.length) return false;
+        left = next();
+      }
+      left--;
       points.length = 0;
       for (let corners = next(); corners > 0; corners--) {
         x += next();
         y += next();
         points.push(x, y);
       }
-      take(group, points);
+      take(GROUPS[group]!, points);
+      if (read % 24 === 0 && until !== Infinity && performance.now() > until) return true;
     }
-  }
+  };
 }
 
 /** `town`: its middle; the colours of the houses are counted from it. */
-export const openMini = ({ around, shapes, ...rest }: MiniData, town: LatLng): Mini => ({
-  ...rest, cells: cellsOf(rest, shapes, town), ...(around ? { around: { at: around.at, size: around.size, grid: around.grid, cells: cellsOf(around, around.shapes, town) } } : {}),
-});
+export function openMini(data: MiniData, town: LatLng): Mini {
+  const { mini, more } = opening(data, town);
+  more(Infinity);
+  return mini;
+}
+/** The same without holding up a finger: a few milliseconds at a time, and in between whatever else waits. */
+export async function openMiniSoftly(data: MiniData, town: LatLng): Promise<Mini> {
+  const { mini, more } = opening(data, town);
+  while (more(PORTION_MS)) await new Promise((next) => setTimeout(next));
+  return mini;
+}
+const PORTION_MS = 6;
+function opening({ around, shapes, ...rest }: MiniData, town: LatLng): { mini: Mini; more: (ms: number) => boolean } {
+  const own = cellsOf(rest, shapes, town);
+  const wide = around && cellsOf(around, around.shapes, town);
+  const mini: Mini = { ...rest, cells: [], ...(around ? { around: { at: around.at, size: around.size, grid: around.grid, cells: [] } } : {}) };
+  return {
+    mini,
+    more(ms) {
+      if (own.more(ms) || wide?.more(ms)) return true;
+      mini.cells = own.cells();
+      if (mini.around && wide) mini.around.cells = wide.cells();
+      return false;
+    },
+  };
+}
 
 const ROOFS = ['roof0', 'roof1', 'roof2'] as const;
-function cellsOf(sheet: Pick<MiniData, 'at' | 'grid'>, shapes: string, town: LatLng): Cell[] {
+function cellsOf(sheet: Pick<MiniData, 'at' | 'grid'>, shapes: string, town: LatLng): { more: (ms: number) => boolean; cells: () => Cell[] } {
   const units = unitsOf(sheet);
   const side = units / CELLS_IN_TILE;
   const cells = new Map<number, Cell>();
   const hue = hueFrom(town);
   let house: Path2D | null = null;
-  eachShape(shapes, (group, points) => {
+  const more = readShapes(shapes, (group, points) => {
     const key = Math.floor(points[0]! / side) * 4096 + Math.floor(points[1]! / side);
     let cell = cells.get(key);
     if (!cell) cells.set(key, (cell = { box: [Infinity, Infinity, -Infinity, -Infinity], paths: {}, houses: [] }));
@@ -149,7 +185,7 @@ function cellsOf(sheet: Pick<MiniData, 'at' | 'grid'>, shapes: string, town: Lat
     if (FILLED.has(group)) path.closePath();
     house?.closePath();
   });
-  return [...cells.values()];
+  return { more, cells: () => [...cells.values()] };
 }
 
 export interface MiniView {
@@ -321,8 +357,13 @@ export function drawMini(canvas: HTMLCanvasElement, mini: Mini, look: MiniLook):
     if (look.ice.opacity > 0) layIce(ctx, look.ice, colors, { ...at, scale: iceScale(look.ice.anchor, zoom), width, height, from: first / ratio, to: last / ratio });
     layTrail(ctx, look.ice, colors, (step) => projectMini(look, step), zoom);
   }
-  if (font && mini.names) writeNames(ctx, mini, { ...look, ratio, font }, town);
   ctx.restore();
+  // A name may lie across two strips: written once, when all of the ground is there.
+  if (font && mini.names && strip.at === strip.of - 1) {
+    ctx.save();
+    writeNames(ctx, mini, { ...look, ratio, font }, town);
+    ctx.restore();
+  }
   return performance.now() - began;
 }
 
@@ -370,6 +411,8 @@ function drawBlocks(ctx: CanvasRenderingContext2D, { unit, left, top, seen }: { 
   }
 }
 
+/** Widths of the names, for letters of one pixel. */
+const wide = new Map<string, number>();
 /** One name of a street in a place, never upside down, never on another one. */
 function writeNames(ctx: CanvasRenderingContext2D, { names = [] }: Mini, { colors, font, ratio, width, height, zoom }: MiniLook & { font: string; ratio: number }, { unit, left, top }: { unit: number; left: number; top: number }): void {
   const size = Math.min(15.5, 11.5 + Math.max(0, zoom - 14.5) * 1.15);
@@ -377,12 +420,16 @@ function writeNames(ctx: CanvasRenderingContext2D, { names = [] }: Mini, { color
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
+  ctx.font = `600 ${size}px ${font}`;
   for (const [nx, ny, turn, length, name] of names) {
     const x = left + nx * unit;
     const y = top + ny * unit;
-    ctx.font = `600 ${size}px ${font}`;
-    const long = ctx.measureText(name).width;
-    if (long > length * unit * 1.1 || x < 0 || y < 0 || x > width || y > height) continue;
+    if (x < 0 || y < 0 || x > width || y > height) continue;
+    // Measuring is what costs here, and a name is as long as it was in the picture before.
+    const key = `${font} ${name}`;
+    let long = (wide.get(key) ?? 0) * size;
+    if (!long) wide.set(key, (long = ctx.measureText(name).width) / size);
+    if (long > length * unit * 1.1) continue;
     const r = long / 2 + 10;
     if (taken.some((t) => Math.hypot(t.x - x, t.y - y) < (t.r + r) * 0.72)) continue;
     taken.push({ x, y, r });

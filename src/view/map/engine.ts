@@ -387,6 +387,10 @@ export class MapEngine implements Ground {
     for (const some of townPortions(known.data, this.city.center)) {
       const source = this.gone ? undefined : map.getSource(TOWN);
       if (!source || !('updateData' in source)) return;
+      if (!some.length) {
+        await new Promise((next) => setTimeout(next));
+        continue;
+      }
       await (source as { updateData(diff: { add: TownFeature[] }): Promise<void> }).updateData({ add: some });
     }
     if (this.gone || !map.getSource(TOWN)) return;

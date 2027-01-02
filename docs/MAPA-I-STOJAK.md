@@ -29,27 +29,18 @@ useEffect(() => { if (me) step(me); }, [me, step]);      // każde położenie z
 - W aplikacji podaj `onLink`, żeby podpis OpenStreetMap otwierał się poza widokiem. Podpisu nie wolno zasłonić ani usunąć.
 - Kolory: `GUEST_LIGHT`, `GUEST_DARK` albo własne `colors`; pinezki przez `--tmap-field`, `--tmap-on-field`, `--tmap-page`, `--tmap-accent`.
 
-## Kawałek mapy, który się rozwija (`MapPiece`)
-Pasek mapy w środku przewijanej strony. Pociągnięcie w górę albo dotknięcie rozwija go na cały ekran pod palcem, w dół zwija. Ruch można złapać w połowie. To cały czas jedna mapa: rozwijanie tylko otwiera okno.
+## Miasto w tle (`Backdrop`)
+Jeden gotowy obrazek miejscowości pod karuzelą na Odkrywaj: bez płótna, bez filtra, bez silnika mapy. Import wprost: `from '../../map/Backdrop'`.
 ```tsx
-const piece = useRef<PieceHandle>(null);
-<MapPiece ref={piece} town={town} height={200} tip={74} pins={pins} selectedId={venue.id} onPin={(pin) => karuzela(pin.id)}
-  renderPin={…} theme={look()} locale={locale} full={{ top: 128, bottom: 320 }} onStage={(stage) => …}>
-  {({ grip, open, fold }) => <ListaWPoblizu uchwyt={grip} />}
-</MapPiece>
+const town = useRef<BackdropHandle>(null);
+{hasBackdrop(id) && <Backdrop ref={town} town={id} theme={look()} seen={0.34} width={w} height={h} tip={74} start={venue} />}
+town.current?.look({ lat, lng }); // w każdej klatce karuzeli: rusza się jedna warstwa, nic się nie maluje
 ```
-- Bierze wszystko, co `CityMap` (pinezki, `user`, `markers`, `route`, `fog`…), oprócz `padding`, `live` i `fixed`: tym steruje sam. Żywa mapa budzi się dopiero, gdy pasek się rozwija.
-- `height` = pasek. `tip` = na jakiej wysokości paska stoi wybrany lokal (domyślnie środek); podaj tam czubek ramki z karuzeli. `corners` = rogi paska.
-- Sam jedzie do `selectedId` w 420 ms. Gdy mapę ma prowadzić palec na karuzeli, daj `follow={false}` i w `onDraw` wołaj `piece.current.map.look({ lat, lng, zoom })`, a na końcu `look(null)`.
-- `full` = co zasłania pełną mapę (nagłówek, pasek zakładek, lista). `children` leżą na pełnej mapie i odsłaniają się razem z nią, na przykład lista „W pobliżu” przyklejona do dołu.
-- Uchwyt: `unfold()`, `fold()`, `put(true | false)` bez ruchu, `open` (sprężyna 0–1: tym porusza się karuzela, która się zwija), `grip` (rozłóż na uchwycie listy, wtedy ciągnie całość w dół), `map`.
-- Koło przybliżania (`guest/mapa/Dial.tsx`, na mapie w Odkrywaj przez `guest/miasto/Wheel.tsx`) stoi schowane za obiema krawędziami. Nic nie leży na mapie: `edge.ts` słucha palca, który zaczął do 28 px od krawędzi, i zabiera go mapie dopiero przy ruchu w pionie. Dotknięcie, przesunięcie w bok i dwa palce zostają mapy. Raz na telefon obie krawędzie wychylają się same (`tapi.map.edges`).
-- `onStage`: `shut`, `moving`, `full`. „Wstecz” przy `full` ma wołać `fold()`.
-- Pasek leży w stronie, a pełna mapa przykrywa pole przewijania, w którym siedzi: nagłówek i zakładki muszą być nad nim (`--piece-level`, domyślnie 4), a rodzice paska nie mogą mieć `overflow: hidden`, `transform` ani własnego `z-index` niższego niż następne piętra.
-- `soft`: mapa jako tło za czymś. Zwinięta jest lekko zamazana, przy rozwijaniu sama się wyostrza. To jeden mały obraz całego miasta, więc jazda za karuzelą nic nie maluje; nie dokładaj `filter: blur`. Jak bardzo jest blada, mówi `opacity` na `.tmap`.
-- `swipe="page"`: przesunięcie w górę na pasku przewija ekran, a mapę rozwija dotknięcie albo pociągnięcie `grip` (gdy pasek zajmuje dużą część ekranu, inaczej nie da się go minąć). Domyślnie `map`: pasek idzie za palcem.
-- Własny guzik do rozwijania: `button={false}` i `unfold()`. Zostaw jakiś guzik, bo nie każdy pociągnie.
-- Gdy pełna mapa jest gdzie indziej: `onAsk`. Dotknięcie woła je zamiast rozwijać (tak „Odkrywaj” otwiera „W pobliżu”).
+- `tip` = na jakiej wysokości paska stoi wybrany lokal, `seen` = jak bardzo obraz widać. Podpis „© OpenStreetMap” musi być na ekranie.
+- Obrazki robi `node tools/mapy/tlo.mjs` z tych samych wycinków co mapa (dzień i noc, razem ok. 140 kB). Nowa miejscowość albo nowe kolory mapy = uruchom go od nowa.
+
+## Koło przybliżania
+`guest/mapa/Dial.tsx` stoi schowane za obiema krawędziami. Nic nie leży na mapie: `edge.ts` słucha palca, który zaczął do 28 px od krawędzi, i zabiera go mapie dopiero przy ruchu w pionie. Dotknięcie, przesunięcie w bok i dwa palce zostają mapy. Raz na telefon obie krawędzie wychylają się same (`tapi.map.edges`).
 
 ## Stojak
 ```tsx
@@ -64,7 +55,7 @@ const piece = useRef<PieceHandle>(null);
 `src/view/assets/mapy/<miejscowość>.ts`, każda to osobna paczka na żądanie. Powstają z OpenStreetMap (licencja ODbL, podpis zawsze na mapie) poleceniem z `tools/mapy/README.md`. Nowa miejscowość = wpis w `tools/mapy/miejscowosci.py`, wycięcie, linijka w `src/view/map/minis.ts` i w `cities.ts`. Test pilnuje, że każdy lokal z listy ma dookoła 300 m ulic: gdy dojdzie dalszy, powiększ `reach`. `grid` i `houses` decydują o wadze (Kraków ok. 88 kB w pliku, Pszczyna 37).
 
 ## Pamięć grafiki
-Naraz rysuje jeden obraz WebGL. Nowszy zabiera miejsce starszemu, a po jego zamknięciu starszy wraca w to samo miejsce. Po 5 s poza ekranem lub w tle pamięć jest oddana. Ktoś trzeci z WebGL: `holdGl({ take, drop })` z `src/view/map`.
+Naraz rysuje jeden obraz WebGL. Nowszy zabiera miejsce starszemu, a po jego zamknięciu starszy wraca w to samo miejsce. Zakładka, której nie widać, i wszystko pod aparatem oddaje pamięć od razu: żywa mapa znika, a płótna mapy z aplikacji mają szerokość 0 i malują się od nowa po powrocie, po kawałku. Mapa przewinięta poza ekran i aplikacja w tle mają na to 5 s. Ktoś trzeci z WebGL: `holdGl({ take, drop })` z `src/view/map`.
 
 ## Sprawdzanie
 `node tests/e2e/run.mjs map` (`TAPI_MAP_SHOTS=1` zostawia zrzuty) i `node src/view/stand/dev/check.mjs [folder]`. Po zmianie modelu, świateł lub pozy: `node src/view/stand/dev/render.mjs`.

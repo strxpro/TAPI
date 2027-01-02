@@ -258,7 +258,8 @@ test('lód: krok dalej i pęka pod nogami, a ścieżka zostaje', { view, network
 test('lód: mapa z telefonu i żywa mapa pokazują te same tafle', { view, offline: true, scale: 2, path: '/?fog=1&walk=1&zoom=15.4' }, async (h) => {
   const spots = [{ x: 60, y: 120 }, { x: 320, y: 200 }, { x: 195, y: 422 }, { x: 90, y: 640 }, { x: 330, y: 700 }];
   const read = async () => Promise.all(spots.map((spot) => colourAt(h, spot, 40)));
-  await expect.poll(() => h.page.locator('.tmap-still:not([hidden])').count()).toBeGreaterThan(0);
+  // Painted a strip at a time, and seen when it is whole.
+  await expect.poll(() => h.page.evaluate(() => [...document.querySelectorAll('.tmap-still')].some((it) => it.width > 0 && it.style.visibility !== 'hidden'))).toBe(true);
   const kept = await read();
   await h.page.waitForSelector('.tmap[data-live]', { timeout: 20_000 });
   await h.wait(900);

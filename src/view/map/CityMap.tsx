@@ -69,9 +69,9 @@ const LITE = 'tapi.map.lite';
 const isLite = (): boolean => storage.get(LITE) === '1';
 /** Its lighter lean. */
 const LESS = 0.62;
-const QUIET_MS = 110;
-/** So long after the last movement the picture under the live map is painted again. */
-const KEEP_UP_MS = 450;
+/** Waking up the live map waits for so much quiet: so many looks in a row, so many ms apart. */
+const QUIET_MS = 150;
+const QUIET_TIMES = 5;
 /** Closer than this two cameras show the same picture. */
 const sameView = (a: CameraAt, b: CameraAt): boolean => Math.abs(a.zoom - b.zoom) < 0.002 && Math.abs(a.lat - b.lat) < 2e-6 && Math.abs(a.lng - b.lng) < 2e-6;
 const viewOf = (ground: Ground): CameraAt => ({ ...ground.center(), zoom: ground.zoom() });
@@ -108,7 +108,8 @@ export function CityMap(props: CityMapProps) {
     const timer = setTimeout(() => setKept(false), KEEP_MS);
     return () => clearTimeout(timer);
   }, [live]);
-  const wanted = useOnScreen(root).lately && !props.paused && kept;
+  const seen = useOnScreen(root);
+  const wanted = seen.lately && !props.paused && kept;
   const [ready, setReady] = useState(code);
   const [ground, setGround] = useState<Ground | null>(null);
   const [engine, setEngine] = useState<MapEngine | null>(null);
@@ -187,7 +188,6 @@ export function CityMap(props: CityMapProps) {
       },
     });
     made.hands = !latest.current.fixed;
-    if (latest.current.soft) made.setSoft(1);
     still.current = made;
     const known = miniNow(city.id);
     if (known) made.setMini(known.mini);
@@ -198,6 +198,13 @@ export function CityMap(props: CityMapProps) {
       made.destroy();
     };
   }, [city, drawn, put]);
+
+  // Before the live map goes away below: what nobody sees is not painted for the last time.
+  const looked = useRef(false);
+  useLayoutEffect(() => {
+    looked.current ||= seen.now;
+    if (looked.current) still.current?.rest(!seen.now);
+  }, [seen.now, ground]);
 
   /* ── the live map: made behind it, comes out when it shows the same ── */
 
@@ -217,7 +224,6 @@ export function CityMap(props: CityMapProps) {
     /** Its picture is complete where it stands. */
     let whole = false;
     let later: ReturnType<typeof setTimeout> | undefined;
-    let behind: ReturnType<typeof setTimeout> | undefined;
     let cracked = -Infinity;
     const inAWhile = (run: () => void, ms: number) => {
       clearTimeout(later);
@@ -290,8 +296,6 @@ export function CityMap(props: CityMapProps) {
         if (!isOut) return;
         setLifted(false);
         latest.current.onMove?.(view);
-        clearTimeout(behind);
-        behind = setTimeout(() => made && isOut && still.current?.follow(viewOf(made)), KEEP_UP_MS);
         latest.current.picker?.onPick(view.center);
       },
     };
@@ -312,14 +316,13 @@ export function CityMap(props: CityMapProps) {
     };
     /** Waking up takes the whole processor for a moment: not under a finger, and not in the middle of a movement. */
     const whenQuiet = (calm = 0) => {
-      if (!hasMini(city.id) || calm > 1) return build();
+      if (!hasMini(city.id) || calm > QUIET_TIMES) return build();
       inAWhile(() => whenQuiet(still.current?.moving || latest.current.live === false ? 0 : calm + 1), QUIET_MS);
     };
     const leave = holdGl({
       take: whenQuiet,
       drop() {
         clearTimeout(later);
-        clearTimeout(behind);
         if (!made) return;
         goUnder();
         setEngine(null);
@@ -382,7 +385,6 @@ export function CityMap(props: CityMapProps) {
       point: (at) => here()?.project(at) ?? null,
       ground: (at) => here()?.unproject(at) ?? null,
       onFrame,
-      soften: (soft) => still.current?.setSoft(soft),
     };
   }, [city, onFrame]);
   useImperativeHandle(ref, () => handle, [handle]);

@@ -562,7 +562,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
         <span ref={probe} className="map-probe" aria-hidden="true" />
         <div ref={room} className="map-room" role="group" aria-label={t('map2', { town: name })} data-own-drag="" inert={pose === 'all' && seat !== 'away'}>
           <CityMap
-            key={attempt} ref={map} className="map-city" town={town} theme={theme} locale={locale} pins={going ? NOBODY : pins} selectedId={pose === 'low' || pulling || found ? null : middleId} renderPin={renderPin} lean={mode === 'ice' ? 0 : 1} colors={colors} under={<div ref={setGround} />} {...(iced && { fog, trail })} user={me} userNode={self} markers={markers} route={route} paused={!active || !settled}
+            key={attempt} ref={map} className="map-city" town={town} theme={theme} locale={locale} pins={going ? NOBODY : pins} selectedId={pose === 'low' || pulling || found ? null : middleId} renderPin={renderPin} lean={mode === 'ice' ? 0 : 1} colors={colors} under={<div ref={setGround} />} {...(iced && { fog, trail })} user={me} userNode={self} markers={markers} route={route} paused={!settled}
             padding={{ top: ranging ? top : top + HEAD /* The ring leans towards the eye: it takes the room of the signs, or its edge goes under the buttons. */, bottom, left: 0, right: 0 }} {...(view.current && { start: view.current })}
             onMove={({ center, zoom, byHand }) => {
               view.current = { ...center, zoom };

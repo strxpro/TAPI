@@ -31,25 +31,36 @@ export function holdGl(user: GlUser): () => void {
 }
 
 /**
- * `now` = on the screen and the app in front. `lately` stays true for a few seconds longer, so a
- * glance at another tab does not cost a new start; when it ends, the context is given back.
+ * `now` = on the screen and the app in front. `lately` stays true for a few seconds longer when it is only scrolled away or the
+ * app is left for a moment. A tab nobody sees, and everything under the camera, gives its memory back at once.
  */
 export function useOnScreen(target: { readonly current: HTMLElement | null }, graceMs = 5_000): { now: boolean; lately: boolean } {
   const [now, setNow] = useState(false);
   const [lately, setLately] = useState(false);
   useEffect(() => {
-    if (!target.current) return;
+    const element = target.current;
+    if (!element) return;
+    const layer = element.closest<HTMLElement>('.layer');
+    const root = document.documentElement;
     let near = false;
-    const update = () => setNow(near && document.visibilityState === 'visible');
+    const update = () => {
+      const gone = layer?.dataset.away !== undefined || root.dataset.covered !== undefined;
+      setNow(near && !gone && document.visibilityState === 'visible');
+      if (gone) setLately(false);
+    };
     // Also says "no" when a parent gets `display: none`.
     const watcher = new IntersectionObserver((entries) => {
       near = entries.at(-1)?.isIntersecting ?? false;
       update();
     });
-    watcher.observe(target.current);
+    watcher.observe(element);
+    const marks = new MutationObserver(update);
+    if (layer) marks.observe(layer, { attributeFilter: ['data-away'] });
+    marks.observe(root, { attributeFilter: ['data-covered'] });
     document.addEventListener('visibilitychange', update);
     return () => {
       watcher.disconnect();
+      marks.disconnect();
       document.removeEventListener('visibilitychange', update);
     };
   }, [target]);

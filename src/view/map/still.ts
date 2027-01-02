@@ -58,22 +58,17 @@ interface Flight {
   done: (end: Arrival) => void;
 }
 
-/** The whole town at once, pixels: 12 MB of memory, less on a weak phone. */
-const FAR_PIXELS = { high: 3_200_000, low: 1_600_000 } as const;
+/** The whole town at once, pixels (four bytes each). It is only seen on the way, so it may be coarse. */
+const FAR_PIXELS = { high: 1_100_000, low: 800_000 } as const;
 /** What is on the screen: a leaning picture is about twice as large. */
-const NEAR_PIXELS = { high: 3_000_000, low: 1_100_000 } as const;
+const NEAR_PIXELS = { high: 2_000_000, low: 1_000_000 } as const;
 const SHARPEN_MS = 90;
-/** The whole town is painted in so many strips. */
-const STRIPS = 16;
+/** When the live map is on its way it comes sooner than this, and the picture of the whole town is never needed. */
+const FAR_AFTER_MS = 1600;
+/** The whole town is painted in so many strips, and the first look at a place in so many. */
+const STRIPS = { far: 10, near: 7 } as const;
 /** Around the town, in tiles: there the picture still has water, greens and main roads (`around` in mini.ts). */
 const AIR = 0.3;
-/**
- * The soft picture: a small one, enlarged. It needs no filter, and one holds the whole town, so a map that glides behind something is
- * never painted on the way. `ratio`: its pixels for one of the screen.
- */
-const SOFT = { ratio: 0.4, zoom: 15, strips: 5, wide: 1.8, high: 1.3, afterMs: 260 } as const;
-/** Under the soft picture the sharp one is made only when the map has stood for so long. */
-const UNDER_SOFT_MS = 420;
 /** A finger that moved less than this wanted to touch, not to push, px. */
 const SLOP = 7;
 const LONG_MS = 520;
@@ -98,7 +93,6 @@ export class StillMap implements Ground {
   readonly #plane = document.createElement('div');
   readonly #near = document.createElement('canvas');
   readonly #far = document.createElement('canvas');
-  readonly #haze = document.createElement('canvas');
   readonly #on: StillEvents;
   readonly #city: City;
   /** False: a finger may touch the pins, the map stays where it is put. */
@@ -124,17 +118,15 @@ export class StillMap implements Ground {
   #height = 0;
   #nearAt: Drawn | null = null;
   #farAt: Drawn | null = null;
-  #hazeAt: Drawn | null = null;
-  /** The soft picture has the whole town, not only what is on the screen. */
-  #hazeWhole = false;
-  #dusk: ReturnType<typeof setTimeout> | undefined;
-  /** 0: as sharp as ever, 1: only the soft picture is seen. */
-  #soft = 0;
   #flight: Flight | null = null;
   #stop: (() => void) | null = null;
   #sharpen: ReturnType<typeof setTimeout> | undefined;
+  #strips: ReturnType<typeof setTimeout> | undefined;
   #idle: ReturnType<typeof setTimeout> | undefined;
+  /** The live map covers it. */
   #hidden = false;
+  /** Nobody sees the map at all. */
+  #resting = false;
   readonly #resize: ResizeObserver;
 
   constructor(options: StillLook & { box: HTMLElement; city: City; start: CameraAt; padding: Padding; lean: number; motion: MapMotion; reducedMotion: boolean; on: StillEvents }) {
@@ -149,16 +141,14 @@ export class StillMap implements Ground {
     this.#padding = padding;
     this.#lean = lean;
     this.#at = { ...tilesOf(start), zoom: start.zoom };
-    for (const canvas of [this.#far, this.#near, this.#haze]) {
+    for (const canvas of [this.#far, this.#near]) {
       canvas.className = 'tmap-still';
       canvas.setAttribute('aria-hidden', 'true');
     }
-    this.#haze.classList.add('tmap-soft');
-    this.#haze.hidden = true;
     this.#plane.className = 'tmap-plane';
-    this.#plane.append(this.#far, this.#near, this.#haze);
+    this.#plane.append(this.#far, this.#near);
     box.prepend(this.#plane);
-    this.#measure();
+    // Its size comes from the observer, after the layout of the whole new screen: asked for here, that layout would be made twice.
     this.#resize = new ResizeObserver(() => {
       if (!this.#measure()) return;
       this.#draw();
@@ -178,25 +168,15 @@ export class StillMap implements Ground {
     this.#resize.disconnect();
     clearTimeout(this.#sharpen);
     clearTimeout(this.#idle);
-    clearTimeout(this.#dusk);
-    for (const canvas of [this.#near, this.#far, this.#haze]) {
-      // Safari keeps the memory of a canvas until it is small.
-      canvas.width = canvas.height = 0;
-      canvas.remove();
-    }
+    this.#empty();
     this.#plane.remove();
   }
 
   setMini(mini: Mini | null): void {
     if (mini === this.#mini) return;
     this.#mini = mini;
-    this.#farAt = null;
-    this.#far.width = this.#far.height = 0;
-    this.#dropHaze();
-    if (!mini) {
-      this.#nearAt = null;
-      this.#near.width = this.#near.height = 0;
-    }
+    this.#dropFar();
+    if (!mini) this.#empty();
     this.#draw();
     this.#place();
   }
@@ -205,67 +185,50 @@ export class StillMap implements Ground {
     const { colors, font, quality, ice, blocks } = this.#look;
     if (look.colors === colors && look.font === font && look.quality === quality && look.ice === ice && look.blocks === blocks) return;
     this.#look = look;
-    this.#farAt = null;
-    this.#far.width = this.#far.height = 0;
-    this.#dropHaze();
+    this.#dropFar();
     this.#draw();
     this.#place();
   }
 
-  /** How soft it is, 0 to 1, for a map that lies behind something and comes forward. Cheap: call it for every frame. */
-  setSoft(soft: number): void {
-    if (soft === this.#soft) return;
-    const before = this.#soft;
-    this.#soft = soft;
-    if (soft > 0 && !this.#hazeAt) this.#drawHaze();
-    if (before === 1) {
-      // It comes forward: the sharp picture has to be there at once.
-      if (!this.#sameNear()) this.#paintNear();
-      this.#later();
-    } else if (soft === 1) {
-      clearTimeout(this.#idle);
-      this.#far.width = this.#far.height = 0;
-      this.#farAt = null;
-    }
-    this.#show();
-    if (before === 0 || before === 1) this.#place();
-  }
-
   /** Nobody pays for a picture that is not seen. */
-  #show(): void {
-    this.#near.hidden = this.#far.hidden = this.#hidden || (this.#soft === 1 && this.#hazeAt !== null);
-    this.#haze.hidden = this.#hidden || this.#soft === 0 || !this.#hazeAt;
-    this.#haze.style.opacity = this.#soft === 1 ? '' : this.#soft.toFixed(3);
+  get #blank(): boolean {
+    return this.#hidden || this.#resting;
+  }
+  #dropFar(): void {
+    clearTimeout(this.#idle);
+    this.#farAt = null;
+    // Safari keeps the memory of a canvas until it is small.
+    this.#far.width = this.#far.height = 0;
+  }
+  #empty(): void {
+    clearTimeout(this.#sharpen);
+    clearTimeout(this.#strips);
+    this.#dropFar();
+    this.#nearAt = null;
+    this.#near.width = this.#near.height = 0;
   }
 
-  #dropHaze(): void {
-    clearTimeout(this.#dusk);
-    this.#hazeAt = null;
-    this.#hazeWhole = false;
-    if (this.#soft > 0) this.#drawHaze();
-    else this.#haze.width = this.#haze.height = 0;
-    this.#show();
-  }
-
-  /** While the live map covers it: the same view, painted now, so that coming back costs nothing. */
-  follow(view: CameraAt): void {
-    if (!this.#hidden) return;
-    this.#at = { ...tilesOf(view), zoom: view.zoom };
-    if (!this.#sameNear()) this.#paintNear();
-  }
-
-  /** The live map covers it: nothing is drawn, and the big picture gives its memory back. */
+  /** The live map covers it: nothing is drawn here, and the memory goes back. */
   hide(hidden: boolean): void {
-    if (hidden === this.#hidden) return;
+    this.#sleep(hidden, this.#resting);
+  }
+  /** The tab is not seen, or the camera lies over the whole app. */
+  rest(resting: boolean): void {
+    this.#sleep(this.#hidden, resting);
+  }
+  #sleep(hidden: boolean, resting: boolean): void {
+    const [was, wasResting] = [this.#blank, this.#resting];
     this.#hidden = hidden;
-    this.#show();
-    if (hidden) {
+    this.#resting = resting;
+    if (was === this.#blank) return;
+    this.#near.hidden = this.#far.hidden = this.#blank;
+    if (this.#blank) {
       this.#land('interrupted');
-      clearTimeout(this.#idle);
-      this.#far.width = this.#far.height = 0;
-      this.#farAt = null;
+      this.#glide = null;
+      this.#empty();
     } else {
-      if (!this.#sameNear()) this.#draw();
+      // The live map leaves now: what it showed has to be here in the same frame.
+      this.#draw(!hidden && !resting && !wasResting);
       this.#place();
     }
   }
@@ -290,7 +253,7 @@ export class StillMap implements Ground {
   setLean(lean: number): void {
     const to = this.#leaning?.to ?? this.#lean;
     if (lean === to) return;
-    if (this.reducedMotion || calm() || this.#hidden) {
+    if (this.reducedMotion || calm() || this.#blank) {
       this.#leaning = null;
       this.#lean = lean;
       this.#draw();
@@ -315,6 +278,7 @@ export class StillMap implements Ground {
   }
 
   unproject({ x, y }: { x: number; y: number }): LatLng {
+    this.#sized();
     const [mx, my] = this.#middle();
     const tile = 512 * 2 ** (this.#at.zoom - 14);
     const g = toGround({ x: x - mx, y: y - my }, this.#stance(), eyeOf(this.#height));
@@ -343,6 +307,7 @@ export class StillMap implements Ground {
 
   fit(points: readonly LatLng[], { zoom = 16.5, ms = this.motion.flyMs, margin = 48 }: FitTarget = {}): Promise<Arrival> {
     if (!points.length) return Promise.resolve('arrived');
+    this.#sized();
     const room = typeof margin === 'number' ? { top: margin, right: margin, bottom: margin, left: margin } : { top: 48, right: 48, bottom: 48, left: 48, ...margin };
     const pads = this.#flight?.pads?.[1] ?? this.#padding;
     const free = { top: pads.top + room.top, right: pads.right + room.right, bottom: pads.bottom + room.bottom, left: pads.left + room.left };
@@ -361,7 +326,7 @@ export class StillMap implements Ground {
     this.#land('interrupted');
     this.#glide = null;
     const from = { ...this.#at };
-    if (this.reducedMotion || calm() || ms < 20 || this.#hidden) {
+    if (this.reducedMotion || calm() || ms < 20 || this.#blank) {
       this.#at = to;
       this.#free = free;
       this.#padding = padding;
@@ -458,7 +423,7 @@ export class StillMap implements Ground {
 
   readonly #down = (event: PointerEvent): void => {
     this.#byHand = false;
-    if (!this.hands || this.#hidden || event.button || this.#fingers.size > 1) return;
+    if (!this.hands || this.#blank || event.button || this.#fingers.size > 1) return;
     // A finger stops whatever moves.
     this.#land('interrupted');
     this.#glide = null;
@@ -566,6 +531,10 @@ export class StillMap implements Ground {
 
   /* ────────────────────────────────────────────────────── pictures ── */
 
+  /** Somebody asks before the first look at the page. */
+  #sized(): void {
+    if (!this.#width) this.#measure();
+  }
   #measure(): boolean {
     const { clientWidth, clientHeight } = this.surface;
     if (clientWidth === this.#width && clientHeight === this.#height) return false;
@@ -575,21 +544,15 @@ export class StillMap implements Ground {
   }
 
   /** What is on the screen, as sharp as the live map. */
-  #draw(): void {
-    if (this.#hidden) return;
-    if (this.#soft === 1) {
-      // Not seen now; the first look must not wait for it.
-      if (!this.#hazeWhole) this.#drawHaze();
-      clearTimeout(this.#sharpen);
-      this.#sharpen = setTimeout(() => (this.moving ? this.#draw() : this.#paintNear()), UNDER_SOFT_MS);
-      return;
-    }
-    this.#paintNear();
+  #draw(atOnce = false): void {
+    if (this.#blank) return;
+    this.#paintNear(atOnce);
     this.#later();
   }
   #later(): void {
     clearTimeout(this.#idle);
-    if (!this.#farAt) this.#idle = setTimeout(() => this.#drawFar(), 700);
+    // For the way from one place to another; where nothing moves there is no way.
+    if (!this.#farAt && this.hands) this.#idle = setTimeout(() => this.#drawFar(), FAR_AFTER_MS);
   }
 
   /** The ground that is seen, px from the middle: for a picture that leans much more than the screen. */
@@ -606,20 +569,38 @@ export class StillMap implements Ground {
     return { left: -Math.min(...xs), right: Math.max(...xs), top: -Math.min(...ys), bottom: Math.max(...ys) };
   }
 
-  #paintNear(): void {
+  #paintNear(atOnce: boolean): void {
     if (!this.#mini || !this.#width || !this.#height) return;
     const { colors, font, quality, ice, blocks } = this.#look;
     const { left, right, top, bottom } = this.#ground();
     const [width, height] = [Math.round(left + right), Math.round(top + bottom)];
     const most = Math.min(window.devicePixelRatio || 1, quality === 'low' ? 1.25 : 2);
-    drawMini(this.#near, this.#mini, {
+    const mini = this.#mini;
+    const look = {
       center: toLatLng(this.#at), zoom: this.#at.zoom, width, height, padding: aside(left, top, width, height), colors, font, ...(ice ? { ice } : {}),
       ratio: Math.min(most, Math.sqrt(NEAR_PIXELS[quality] / (width * height))), ...(blocks && { eye: this.#eye() }),
-    });
-    this.#nearAt = { ...this.#at, mx: left, my: top };
-    this.#near.style.width = `${width}px`;
-    this.#near.style.height = `${height}px`;
-    this.#place();
+    };
+    const drawn = { ...this.#at, mx: left, my: top };
+    const show = () => {
+      this.#nearAt = drawn;
+      this.#near.style.width = `${width}px`;
+      this.#near.style.height = `${height}px`;
+      this.#near.style.visibility = '';
+      this.#place();
+    };
+    clearTimeout(this.#strips);
+    if (this.#nearAt || atOnce) {
+      drawMini(this.#near, mini, look);
+      return show();
+    }
+    // The first look: the screen has just come, and a finger may already be on it. A strip at a time, and seen when it is whole.
+    this.#near.style.visibility = 'hidden';
+    const next = (at: number) => {
+      drawMini(this.#near, mini, { ...look, strip: { at, of: STRIPS.near } });
+      if (at < STRIPS.near - 1) this.#strips = setTimeout(next, 0, at + 1);
+      else show();
+    };
+    next(0);
   }
 
   /** Where the camera hangs over the ground: from there one sees the sides of the houses. */
@@ -636,62 +617,18 @@ export class StillMap implements Ground {
     return drawn !== null && Math.abs(drawn.zoom - this.#at.zoom) < SAME_ZOOM && Math.hypot((drawn.x - this.#at.x) * tile, (drawn.y - this.#at.y) * tile, left - drawn.mx, top - drawn.my) < 0.7;
   }
 
-  /** First what is on the screen and a little beside it, at once; then the whole town, when nothing moves. */
-  #drawHaze(): void {
-    const mini = this.#mini;
-    if (!mini || !this.#width || !this.#height) return;
-    const { colors, ice, blocks } = this.#look;
-    const seen = this.#ground();
-    const [airX, airY] = [(this.#width * (SOFT.wide - 1)) / 2, (this.#height * (SOFT.high - 1)) / 2];
-    const [ox, oy] = [seen.left + airX, seen.top + airY];
-    const [width, height] = [ox + seen.right + airX, oy + seen.bottom + airY];
-    drawMini(this.#haze, mini, {
-      center: toLatLng(this.#at), zoom: this.#at.zoom, width, height, colors, ratio: SOFT.ratio, ...(ice ? { ice } : {}),
-      padding: aside(ox, oy, width, height), ...(blocks && { eye: this.#eye() }),
-    });
-    this.#setHaze({ ...this.#at, mx: ox, my: oy }, width, height);
-    this.#hazeWhole = false;
-    clearTimeout(this.#dusk);
-    this.#dusk = setTimeout(() => this.#drawDusk(document.createElement('canvas')), SOFT.afterMs);
-  }
-
-  #drawDusk(canvas: HTMLCanvasElement, at = 0): void {
-    const mini = this.#mini;
-    if (!mini || this.#hazeWhole) return;
-    if (this.moving || this.#hidden) return void (this.#dusk = setTimeout(() => this.#drawDusk(canvas, at), 240));
-    const { colors, ice, blocks } = this.#look;
-    const { width, height, middle } = townBox(mini, SOFT.zoom);
-    drawMini(canvas, mini, { center: toLatLng(middle), zoom: SOFT.zoom, width, height, colors, ratio: SOFT.ratio, ...(ice ? { ice } : {}), strip: { at, of: SOFT.strips }, ...(blocks && { eye: { ...this.#eye(), far: 0 } }) });
-    if (at < SOFT.strips - 1) return void (this.#dusk = setTimeout(() => this.#drawDusk(canvas, at + 1), 40));
-    this.#haze.width = canvas.width;
-    this.#haze.height = canvas.height;
-    this.#haze.getContext('2d', { alpha: false })?.drawImage(canvas, 0, 0);
-    canvas.width = canvas.height = 0;
-    this.#hazeWhole = true;
-    this.#setHaze({ ...middle, zoom: SOFT.zoom, mx: width / 2, my: height / 2 }, width, height);
-  }
-
-  #setHaze(at: Drawn, width: number, height: number): void {
-    soften(this.#haze);
-    this.#haze.style.width = `${width}px`;
-    this.#haze.style.height = `${height}px`;
-    this.#hazeAt = at;
-    this.#show();
-    this.#place();
-  }
-
   /** A strip at a time, and none while something moves: the next one can wait, a finger cannot. */
   #drawFar(at = 0, zoom = this.#at.zoom - 0.3): void {
     const mini = this.#mini;
-    if (!mini || this.#hidden || this.#soft === 1) return;
+    if (!mini || this.#blank) return;
     if (this.moving) return void (this.#idle = setTimeout(() => this.#drawFar(at, zoom), 300));
     const { width, height, middle } = townBox(mini, zoom);
     const { colors, ice, quality, blocks } = this.#look;
     drawMini(this.#far, mini, {
       center: toLatLng(middle), zoom, width, height, colors, ...(ice ? { ice } : {}),
-      ratio: Math.min(1.5, Math.sqrt(FAR_PIXELS[quality] / (width * height))), strip: { at, of: STRIPS }, ...(blocks && { eye: { ...this.#eye(), far: 0 } }),
+      ratio: Math.min(1.5, Math.sqrt(FAR_PIXELS[quality] / (width * height))), strip: { at, of: STRIPS.far }, ...(blocks && { eye: { ...this.#eye(), far: 0 } }),
     });
-    if (at < STRIPS - 1) return void (this.#idle = setTimeout(() => this.#drawFar(at + 1, zoom), 60));
+    if (at < STRIPS.far - 1) return void (this.#idle = setTimeout(() => this.#drawFar(at + 1, zoom), 60));
     this.#far.style.width = `${width}px`;
     this.#far.style.height = `${height}px`;
     this.#farAt = { ...middle, zoom, mx: width / 2, my: height / 2 };
@@ -706,7 +643,7 @@ export class StillMap implements Ground {
     const { style } = this.#plane;
     style.transformOrigin = `${mx}px ${my}px`;
     style.transform = pitch || bearing ? `perspective(${eyeOf(this.#height)}px) rotateX(${pitch.toFixed(3)}deg) rotateZ(${(-bearing).toFixed(3)}deg)` : 'none';
-    for (const [canvas, drawn] of [[this.#near, this.#nearAt], [this.#far, this.#farAt], [this.#haze, this.#hazeAt]] as const) {
+    for (const [canvas, drawn] of [[this.#near, this.#nearAt], [this.#far, this.#farAt]] as const) {
       if (!drawn || canvas.hidden) continue;
       const scale = 2 ** (this.#at.zoom - drawn.zoom);
       canvas.style.transform = `translate3d(${mx + (drawn.x - this.#at.x) * tile - drawn.mx * scale}px,${my + (drawn.y - this.#at.y) * tile - drawn.my * scale}px,0) scale(${scale})`;
@@ -719,7 +656,6 @@ export class StillMap implements Ground {
     clearTimeout(this.#sharpen);
     this.#on.moved(this.#byHand);
     if (this.#sameNear()) return;
-    if (this.#soft === 1) return this.#draw();
     this.#sharpen = setTimeout(() => {
       this.#draw();
       this.#place();
@@ -739,25 +675,4 @@ function townBox({ at, size, grid }: Pick<Mini, 'at' | 'size' | 'grid'>, zoom: n
   const tile = 512 * 2 ** (zoom - 14);
   const [wide, high] = [size[0] / units, size[1] / units];
   return { width: (wide + 2 * AIR) * tile, height: (high + 2 * AIR) * tile, middle: { x: at[0] + wide / 2, y: at[1] + high / 2 } };
-}
-
-/** Every pixel becomes the middle of itself and its neighbours: Safari has no `ctx.filter`. */
-function soften(canvas: HTMLCanvasElement): void {
-  const ctx = canvas.getContext('2d', { alpha: false });
-  if (!ctx || !canvas.width || !canvas.height) return;
-  const copy = document.createElement('canvas');
-  copy.width = canvas.width;
-  copy.height = canvas.height;
-  const pen = copy.getContext('2d', { alpha: false });
-  if (!pen) return;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  for (const [dx, dy] of [[1, 0], [0, 1]] as const) {
-    pen.drawImage(canvas, 0, 0);
-    ctx.globalAlpha = 1 / 2;
-    ctx.drawImage(copy, dx, dy);
-    ctx.globalAlpha = 1 / 3;
-    ctx.drawImage(copy, -dx, -dy);
-  }
-  ctx.globalAlpha = 1;
-  copy.width = copy.height = 0;
 }

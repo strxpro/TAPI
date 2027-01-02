@@ -9,7 +9,7 @@ import { metresBetween } from '../../api';
 import type { LatLng } from '../../api/contract';
 import { useT } from '../../i18n/core';
 import { feel } from '../../kit';
-import type { CityMapHandle } from '../../map';
+import { useOnScreen, type CityMapHandle } from '../../map';
 import { calm, clamp, onDraw, Spring, SPRINGS, wake } from '../../motion';
 import { barwa, hueFor, type Barwa } from '../../theme';
 import { copy } from './copy';
@@ -89,6 +89,7 @@ export function Krag({ ref, map, ground, room, centre, stop, onStop, onPull, onH
   const unit = useRef<HTMLElement>(null);
   const said = useRef<HTMLSpanElement>(null);
   const [held, setHeld] = useState(false);
+  const { now: seen } = useOnScreen(room);
   const [{ r, gum, there, turn }] = useState(() => ({
     /** Px of the ground from the middle to the edge, as if the map stood just right for it. */
     r: new Spring(reach.at(stop), SPRINGS.tab),
@@ -126,7 +127,7 @@ export function Krag({ ref, map, ground, room, centre, stop, onStop, onPull, onH
 
   const draw = useCallback(() => {
     const [handle, sheet, knob] = [map.current, canvas.current, ball.current];
-    if (!handle || !sheet || !knob) return;
+    if (!handle || !sheet?.width || !knob) return;
     const { centre: at, dots: all, chosen: mine, land: pale, free: room4 } = latest.current;
     const middle = handle.point(at);
     if (!middle) return;
@@ -222,11 +223,12 @@ export function Krag({ ref, map, ground, room, centre, stop, onStop, onPull, onH
   useLayoutEffect(() => {
     const sheet = canvas.current;
     if (!sheet || !ground) return;
-    const ratio = Math.min(1.75, window.devicePixelRatio || 1);
+    // A tab nobody sees keeps no picture.
+    const ratio = seen ? Math.min(1.75, window.devicePixelRatio || 1) : 0;
     sheet.width = Math.round(width * ratio);
     sheet.height = Math.round(height * ratio);
     draw();
-  }, [ground, width, height, draw]);
+  }, [ground, width, height, draw, seen]);
   useEffect(() => {
     const off = [onDraw(() => (lead(), draw())), map.current?.onFrame(draw)];
     wake();
