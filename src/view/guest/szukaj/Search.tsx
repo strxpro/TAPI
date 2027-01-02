@@ -20,8 +20,10 @@ import { words } from '../miasto/words';
 import { bringWish, isWish } from '../plan/wish';
 import { copy, sorts } from './copy';
 import { capital, useParts } from './parts';
-import { OtherFound, says, useDoorNames, useOthers, type Other } from './Others';
-import { EventFound, Hints, plain, PlaceFound } from './rows';
+import { OtherFound, type Other } from './found';
+import { plain, says } from './letters';
+import { useDoorNames, useOthers } from './Others';
+import { EventFound, Hints, PlaceFound } from './rows';
 import { argsOf, CLOSE, comeBack, forgetSearches, howMany, listUnder, NOTHING, rememberSearch, useHourOf, useRecent, useWanted, want, type Wanted } from './store';
 import { SHOWN } from './things';
 import { Tile } from './Tile';
@@ -116,7 +118,7 @@ export default function Search({ params, active, close }: SheetProps<'search'>) 
   const row = (one: Other, i: number) => <OtherFound key={one.key} one={one} q={q} turn={i} onOpen={one.stays ? (press) => { close(); one.open(press); } : leaving(one.open)} />;
   const rewards = others.filter(({ key }) => key.startsWith('offer-'));
   // Each of the rest says itself what it is, so they need no headline.
-  const otherRows = others.length ? <>{others.filter((one) => !rewards.includes(one)).map(row)}{rewards.length ? <h3>{t('door_rewards')}</h3> : null}{rewards.map(row)}</> : null;
+  const otherRows = others.length ? <>{others.filter((one) => !rewards.includes(one)).map(row)}{rewards.length ? <h3>{t('rewards')}</h3> : null}{rewards.map(row)}</> : null;
 
   return (
     <form className="q" noValidate onSubmit={(event) => { event.preventDefault(); rememberSearch(wanted.q); (document.activeElement as HTMLElement | null)?.blur(); }}>

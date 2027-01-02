@@ -1,6 +1,6 @@
 /** What was found, one row for each: the thing in its colour with the sign of the place on the edge, the name with the typed letters marked, and why it is here. */
-import { useMemo, type CSSProperties, type ReactNode } from 'react';
-import { highlight, useQuery } from '../../api';
+import { useMemo, type CSSProperties } from 'react';
+import { useQuery } from '../../api';
 import type { EventCard, MenuItem, MenuSection, Suggestion, VenueCard } from '../../api/contract';
 import { DIET_WORDS } from '../../api/diet';
 import { TRAITS } from '../../config/business';
@@ -15,16 +15,10 @@ import { Halo } from '../miasto/Halo';
 import { eventPrice, EVENT_ICON, eventWhen, useSave } from '../miasto/rows';
 import { words as town } from '../miasto/words';
 import { copy } from './copy';
+import { Marked } from './found';
+import { plain } from './letters';
 import { want, type Wanted } from './store';
 
-/** Without accents and capitals, the way the server compares. */
-export const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/ł/gi, 'l').toLowerCase();
-
-/** The letters that were typed, underlined. */
-export function Marked({ children, q }: { children: string; q: string }) {
-  if (q.length < 2) return children;
-  return highlight(children, q).map(({ text, hit }, i): ReactNode => (hit ? <mark key={i}>{text}</mark> : text));
-}
 const turned = (turn: number) => ({ '--turn': Math.min(turn, 8) }) as CSSProperties;
 
 /** So many dishes stand under a place that was found by its menu. */
