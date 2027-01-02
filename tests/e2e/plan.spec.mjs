@@ -232,8 +232,6 @@ const adds = async (h) => {
   return { spent, left };
 };
 test('G-PLAN-07 kwota na pokrętle od razu przestawia plan, a pasek się zgadza', phone, async (h) => {
-  // One throw of the dice: in about one of fourteen no sum gives a dearer plan than 50 zł, and then nothing moves.
-  await h.page.evaluate(() => { const real = Math.random; Math.random = () => 0.5; setTimeout(() => { Math.random = real; }, 6000); });
   await build(h, 'dziś cały dzień, do 50 zł');
   const before = await stops(h);
   expect((await adds(h)).spent).toBeLessThanOrEqual(50);
@@ -272,7 +270,11 @@ test('G-PLAN-07 małe miasto: gdy lepszego planu nie ma, ekran mówi to jednym z
   // The sheet has to be gone from over the knob.
   await h.wait(700);
   await turn(h, [0.2, 0.86]);
-  await expect(top(h).getByText('Za tyle nic nie mamy')).toBeVisible();
+  // For nothing there are the parks and the square.
+  await expect.poll(async () => number(await top(h).locator('.pl-spent').innerText())).toBe(0);
+  const prices = await top(h).locator('.plan-price').allInnerTexts();
+  expect(prices.length).toBeGreaterThan(2);
+  expect(prices.map(number).filter(Boolean)).toEqual([]);
   await turn(h, [0.85, 0.7]);
   await expect.poll(() => stops(h)).toEqual(best);
 });

@@ -239,13 +239,17 @@ export const PLANNER = {
    */
   purse: { PLN: [5_000, 10_000, 25_000], EUR: [1_500, 3_500, 8_000] } satisfies Record<Currency, readonly [number, number, number]>,
   /**
-   * The sums of the knob, for one person. For one day the planner lays a plan for each of them up to the asked one and keeps the dearest:
-   * more money never gives a cheaper plan.
+   * The steps of the knob, for one person. A plan is laid for each step up to the asked sum (on a trip also for each of them every day,
+   * up to `rich`) and the dearest stays: more money never gives a cheaper plan, and no limit is the highest step.
    */
   rungs: {
     PLN: [0, 2_000, 3_000, 4_000, 5_000, 6_000, 8_000, 10_000, 12_000, 15_000, 20_000, 30_000, 50_000, 100_000],
     EUR: [0, 500, 1_000, 1_500, 2_000, 3_000, 4_000, 5_000, 7_000, 10_000, 15_000, 20_000, 30_000],
   } satisfies Record<Currency, readonly number[]>,
+  /** One of the steps: a day for this is worth more than one for a small sum, whenever something dearer is open and fits. Above it little changes. */
+  rich: { PLN: 30_000, EUR: 10_000 } satisfies Record<Currency, number>,
+  /** Each step is a whole plan to lay, so a trip longer than this takes every second step, twice as long every third. */
+  stepDays: 21,
   /** Nobody leaves these without paying: with nothing left they are out, also when the price is not known. */
   sells: ['restaurant', 'cafe', 'sweets', 'bar', 'club'],
   /** Looking around is free: no money is kept back for these when their prices are not known. */

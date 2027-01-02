@@ -80,7 +80,7 @@ test('dni planu: pora dnia', () => {
 });
 
 test('kwota: „nic lepszego tu nie mamy” tylko przy dużej, z której większość zostaje', () => {
-  const [, , rich] = PLANNER.purse.PLN;
+  const rich = PLANNER.rich.PLN;
   const stops = (...costs: (number | null)[]) => costs.map((costGrosze) => ({ costGrosze }) as PlanStop);
   const day = wish({ days: 1, budgetGrosze: rich });
   assert.equal(isPlenty(day, stops(2_500, null, 5_000), [null], 'PLN'), true);
@@ -91,5 +91,5 @@ test('kwota: „nic lepszego tu nie mamy” tylko przy dużej, z której większ
   assert.equal(isPlenty({ ...day, budgetGrosze: null }, stops(0), [null], 'PLN'), false);
   assert.equal(isPlenty(day, [], [null], 'PLN'), false, 'an empty table is not the best we have');
   assert.equal(isPlenty({ ...day, days: 3 }, stops(0), [null], 'PLN'), false, 'the sum is for all the days');
-  assert.equal(isPlenty({ ...day, budgetGrosze: PLANNER.purse.EUR[2] }, stops(0), [null], 'EUR'), true);
+  assert.equal(isPlenty({ ...day, budgetGrosze: PLANNER.rich.EUR }, stops(0), [null], 'EUR'), true);
 });

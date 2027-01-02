@@ -213,6 +213,43 @@ describe('the sum on the knob', () => {
     }
   });
 
+  test('the same for a few days and for one of them anew, also between the steps of the knob', async () => {
+    const { api } = await phone;
+    for (const [town, days, seed] of [['pl-krakow', 2, 7919], ['pl-krakow', 3, 5], ['pl-skoczow', 3, 11], ['it-santa-teresa-gallura', 5, 3], ['pl-krakow', 30, 2]] as const) {
+      const ask = (sum: number | null): PlanRequest => ({ ...day, date: '2027-03-06', from: '10:00', to: '21:00', town, days, seed, budgetGrosze: sum });
+      const { stops } = await api.call('plans.generate', ask(20_000 * days));
+      const kept = stops.map(({ place: { type, id, day: on } }) => ({ type, id, ...(on && { day: on }) }));
+      const before = { all: 0, one: 0 };
+      for (const sum of [0, 2_500, 4_900, 5_000, 11_100, 19_900, 30_000, 47_000, 60_000, 88_000, 100_000, 150_000, 500_000, null]) {
+        const all = await api.call('plans.generate', ask(sum));
+        const one = await api.call('plans.refill', { request: ask(sum), stops: kept, day: 1 });
+        assert.ok(all.costGrosze >= before.all && all.costGrosze <= (sum ?? Infinity), `${town}, ${days} days: ${sum} gives ${all.costGrosze} after ${before.all}`);
+        assert.ok(one.costGrosze >= before.one, `${town}, day 2 of ${days}: ${sum} gives ${one.costGrosze} after ${before.one}`);
+        Object.assign(before, { all: all.costGrosze, one: one.costGrosze });
+      }
+      assert.ok(before.all > 0);
+    }
+  });
+
+  test('from 50 to 5000 the plan always moves, and costs more whenever something dearer is open and fits', async () => {
+    const { api } = await phone;
+    const eats = ({ place }: PlanStop): boolean => (PLANNER.meals.kinds as readonly string[]).includes(place.kind ?? '');
+    for (let seed = 1; seed <= 40; seed++) {
+      const ask = { ...day, date: '2027-03-04', seed: seed * 15_485_863 % 1_000_000, budgetGrosze: 500_000 };
+      const [small, big] = [await api.call('plans.generate', { ...ask, budgetGrosze: 5_000 }), await api.call('plans.generate', ask)];
+      assert.notDeepEqual(refs(big), refs(small), `seed ${ask.seed}: ${big.stops.map(key).join()}`);
+      if (big.costGrosze > small.costGrosze) continue;
+      // The same money: then something without a price took a place, and nothing with a price we know and a higher one may fit there.
+      const unknown = (draft: PlanDraft): number => draft.stops.filter(({ costGrosze }) => costGrosze === null).length;
+      if (unknown(big) > unknown(small)) continue;
+      for (const [index, stop] of big.stops.entries()) {
+        const rest = big.stops.filter((_, i) => i !== index).map(({ place: { type, id } }) => ({ type, id }));
+        const others = await api.call('plans.options', { request: ask, stops: rest, day: 0, index });
+        assert.ok(!others.some((other) => !other.place.sample && eats(other) === eats(stop) && (other.costGrosze ?? 0) > (stop.costGrosze ?? 0)), `seed ${ask.seed}: ${key(stop)} could be dearer`);
+      }
+    }
+  });
+
   test('in a small town there is the best table, and nearly always it waits for the evening', async () => {
     let evening = 0;
     for (const seed of SEEDS) {

@@ -101,7 +101,7 @@ export interface DayTab {
 export function isPlenty({ budgetGrosze, days = 1 }: PlanRequest, stops: readonly PlanStop[], shorts: readonly PlanDay['short'][], currency: Currency): boolean {
   if (budgetGrosze === null || !stops.length || shorts.includes('budget')) return false;
   const spent = stops.reduce((all, { costGrosze }) => all + (costGrosze ?? 0), 0);
-  return budgetGrosze >= PLANNER.purse[currency][2] * days && spent * 2 <= budgetGrosze;
+  return budgetGrosze >= PLANNER.rich[currency] * days && spent * 2 <= budgetGrosze;
 }
 /** For the tabs over the timeline. `shorts` = what `plans.generate` said, because `plans.fit` no longer knows it. */
 export const tabsOf = (draft: PlanDraft, shorts: Shorts = {}): DayTab[] =>

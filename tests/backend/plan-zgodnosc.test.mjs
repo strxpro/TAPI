@@ -1,15 +1,15 @@
 /**
- * The planner of the demo (rules/planner.ts) and the one of the database (0028_plan.sql, 0055_plan_kwota.sql) on the same made-up city: hundreds
- * of random questions, the same answers down to the minute, the metre, the reason and the luck of the seed.
+ * The planner of the demo (rules/planner.ts) and the one of the database (`private.plan_…`) on the same made-up city: hundreds of random
+ * questions, the same answers down to the minute, the metre, the reason and the luck of the seed. And more money is never a cheaper plan.
  *
  *   npm test -- plan-zgodnosc
  *   TAPI_ROUNDS=2000 npm test -- plan-zgodnosc
  *
- * Needs a PostgreSQL (TAPI_PG_PORT), resets the database `tapi_plan_zgodnosc` (TAPI_DB = another name), skips itself without one.
+ * Needs a PostgreSQL (TAPI_PG_PORT), resets the database `tapi_plan_zgodnosc` (TAPI_DB = another word for `tapi`), skips itself without one.
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
-import { INTERESTS } from '../../src/view/config/business.ts';
+import { INTERESTS, PLANNER } from '../../src/view/config/business.ts';
 import { checkRequest, cleanRequest, fit, generate, options, swaps } from '../../src/view/api/demo/rules/planner.ts';
 import { Check } from '../../src/view/api/demo/context.ts';
 import { standingAt } from '../../src/view/api/demo/methods/venues.ts';
@@ -18,11 +18,13 @@ import { spotRows } from '../../src/view/api/demo/seed/city.ts';
 import { BOLOGNA_SPOTS } from '../../src/view/api/demo/seed/spots-bologna.ts';
 import { addDays, dateOf, instant, iso, DAY } from '../../src/view/api/demo/time.ts';
 import { loadTowns } from '../../src/view/api/demo/towns.ts';
-import { hasPostgres, prepareDatabase, startShim } from './shim.mjs';
+import { databaseFor, hasPostgres, prepareDatabase, startShim } from './shim.mjs';
 import { MIGRATIONS, SUPABASE } from './swiaty.mjs';
 
-const DATABASE = process.env.TAPI_DB ?? 'tapi_plan_zgodnosc';
+const DATABASE = databaseFor('plan-zgodnosc');
 const ROUNDS = Number(process.env.TAPI_ROUNDS ?? 60);
+/** Questions asked with a small and a big sum, every third one also with something in between. */
+const SUMS = Math.max(200, ROUNDS);
 
 /** The same numbers in every run. */
 let state = 20_270_306;
@@ -39,6 +41,7 @@ const clock = (hour) => `${String(hour).padStart(2, '0')}:${one(['00', '00', '15
 
 const KINDS = ['cafe', 'cafe', 'sweets', 'restaurant', 'restaurant', 'bar', 'club', 'culture', 'shop', 'beauty', 'stay', 'other'];
 const MOODS = ['calm', 'foodie', 'culture', 'party', 'romantic', 'outdoors'];
+const eats = ({ kind }) => PLANNER.meals.kinds.includes(kind);
 const LIKES = Object.keys(INTERESTS);
 
 await loadTowns();
@@ -198,6 +201,46 @@ describe('the planner says the same in the demo and in the database', { skip: re
       same(await live('fit', { request, stops: mixed }), fit(ctx, q, mixed), say('fit'));
     }
     assert.ok(stops > ROUNDS * 3, `${stops} stops in ${ROUNDS} plans`);
+  });
+
+  test(`${SUMS} random questions, from 50 to 5000 zł: more money is never a cheaper plan, here and there, for a day, a trip and a day anew`, async () => {
+    let [dearer, days] = [0, 0];
+    for (let round = 0; round < SUMS; round++) {
+      const trip = one([undefined, undefined, 2, 3, 4]);
+      const { firstFrom, lastTo, days: _, ...rest } = question();
+      const asked = { ...rest, ...(trip && { days: trip }) };
+      const sums = [5_000, ...(round % 3 ? [] : [whole(51, 499) * 100 * (trip ?? 1)]), 500_000];
+      const first = generate(ctx, cleanRequest({ ...asked, budgetGrosze: 20_000 * (trip ?? 1) }));
+      const refs = first.stops.map(({ place: { type, id, day } }) => ({ type, id, day }));
+      const anew = round % 2 ? whole(0, (trip ?? 1) - 1) : null;
+      const spent = [];
+      for (const budgetGrosze of sums) {
+        const request = { ...asked, budgetGrosze };
+        const say = `round ${round}, ${anew === null ? 'generate' : `refill ${anew}`}: ${JSON.stringify(request)}`;
+        const mine = anew === null ? generate(ctx, cleanRequest(request)) : generate(ctx, cleanRequest(request), refs, anew);
+        same(anew === null ? await live('generate', request) : await live('refill', { request, stops: refs, day: anew }), mine, say);
+        assert.ok(mine.costGrosze >= (spent.at(-1) ?? 0), `${say}: ${mine.costGrosze} after ${spent}`);
+        spent.push(mine.costGrosze);
+      }
+      if (trip || anew !== null) continue;
+      days++;
+      if (spent.at(-1) > spent[0]) {
+        dearer++;
+        continue;
+      }
+      // Nearly every price is known in this city. So the same money for 50 and for 5000 zł means: no stop could be anything dearer.
+      const q = cleanRequest({ ...asked, budgetGrosze: 500_000 });
+      const { stops } = generate(ctx, q);
+      const ids = stops.map(({ place: { type, id } }) => ({ type, id }));
+      for (const [at, { place, costGrosze }] of stops.entries()) {
+        for (const other of options(ctx, q, ids.filter((_, i) => i !== at), 0, at, '', undefined)) {
+          if (!((other.costGrosze ?? 0) > (costGrosze ?? 0)) || eats(other.place) !== eats(place)) continue;
+          const moved = fit(ctx, q, ids.map((ref, i) => (i === at ? { type: other.place.type, id: other.place.id } : ref)));
+          assert.ok(moved.stops.some(({ warning }) => warning), `round ${round}: ${place.id} could be ${other.place.id}, ${JSON.stringify(q)} ${JSON.stringify(stops.map((s) => [s.place.id, s.costGrosze, s.arrive]))}`);
+        }
+      }
+    }
+    assert.ok(dearer > days * 0.8, `dearer for a big sum in ${dearer} of ${days} plans`);
   });
 
   test('the same questions are refused for the same reasons', async () => {
