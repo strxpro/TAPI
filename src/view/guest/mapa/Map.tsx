@@ -53,7 +53,7 @@ const FLOATS = 70;
 const DECK = { tall: 196, small: 156, row: 82, note: 178 } as const;
 /** With bigger letters a card grows by so much for each whole size, px. */
 const GROWS = 150;
-const ROW_GROWS = 60;
+const ROW_GROWS = 130;
 /** A pin stands above its point: it takes so much of the room under the top bar, px. */
 const HEAD = 46;
 /** Closer to the chosen pin than this it is hardly seen, px. */

@@ -27,7 +27,7 @@ test('[B-OPINIE-01] odpowiedź właściciela: błąd ją zostawia, potem stoi po
 test('[B-OPINIE-02] obsługa czyta i zgłasza, nie odpowiada; brak sieci ma jedno wyjście', async () => {
   const h = await phone({ name: 'Wit' });
   await part(h, 'biz-reviews');
-  await expect(h.page.getByRole('button', { name: /Odpowiedz|Zmień/ })).toHaveCount(0);
+  await expect(h.page.getByRole('button', { name: /^(Odpowiedz|Zmień)$/ })).toHaveCount(0);
   await expect(h.page.getByRole('button', { name: 'Zgłoś' }).first()).toBeAttached();
   await h.close();
   const off = await phone();

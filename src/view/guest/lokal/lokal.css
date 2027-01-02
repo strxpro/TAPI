@@ -36,7 +36,8 @@
 /* The photograph sits inside its frame, and the tip of the frame fits the notch of the card. */
 .l-frame { position: relative; display: block; width: calc(100% - 2 * var(--side)); height: clamp(168px, calc(100dvh - var(--bar) - 104px - 254px - var(--tags, 0px) - var(--nav-room)), 46dvh); margin: 10px var(--side) 0; transition: transform var(--press) var(--ease); }
 .l-page:has(.l-tags) { --tags: 30px; }
-@media (max-height: 700px) { .l-frame { min-height: 0; height: clamp(128px, calc(100dvh - var(--bar) - 104px - 254px - var(--tags, 0px) - var(--nav-room)), 46dvh); } }
+/* Large letters take the room from the photograph, so the three big buttons stay in sight. */
+@media (max-height: 700px) { .l-frame { min-height: 0; height: clamp(calc(248px - 7.5rem), calc(100dvh - var(--bar) - 104px - 110px - 9rem - var(--tags, 0px) - var(--nav-room)), 46dvh); } }
 .l-frame:active:not(:disabled) { transform: scale(.985); }
 .l-inframe { position: absolute; inset: 0; display: block; }
 .l-count { position: absolute; right: 14px; top: 14px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 14px; background: var(--surf); color: var(--ink); font-size: .875rem; font-weight: 800; }

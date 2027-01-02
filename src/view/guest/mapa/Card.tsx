@@ -72,11 +72,11 @@ export function Card({ pin, distance, middle, small, width, onUnfold }: Props) {
     if (el.current) router.push('guest.venue', { venueId: pin.id }, pressOf(event, el.current, `venue-${pin.id}`));
   };
   if (onUnfold) return (
-    <div ref={el} className="tuz" data-row="" data-morph={middle ? `venue-${pin.id}` : undefined} data-closed={isShut(pin) || undefined} {...barwa(pin)}>
+    <div ref={el} className="tuz" data-row={zoom() > 1.1 ? 'two' : ''} data-morph={middle ? `venue-${pin.id}` : undefined} data-closed={isShut(pin) || undefined} {...barwa(pin)}>
       <button type="button" className="tuz-in" data-press="" aria-expanded={false} aria-label={`${pin.name}. ${facts.join('. ')}`} onClick={() => (feel('rosnie'), onUnfold())}>
         <ZnakLokalu venue={pin} size={46} />
         <span className="tuz-say">
-          <span data-share="name"><Nazwa as="span" max={21} lines={2} width={width - 46 - 138} height={42 * zoom()}>{pin.name}</Nazwa></span>
+          <span data-share="name"><Nazwa as="span" max={21} lines={2} width={width - 46 - 58 - 80 * zoom()} height={42 * zoom()}>{pin.name}</Nazwa></span>
           <small className="tuz-note">{far ? <b>{far}</b> : null}<span>{opening}</span></small>
         </span>
       </button>

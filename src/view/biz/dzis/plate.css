@@ -16,7 +16,7 @@ button.tl-plan:active { transform: scale(.94); }
 .tl-plan-words > small[data-soon] { margin-left: -5px; padding: 1px 6px; border-radius: 8px; background: var(--onfull); color: var(--full); }
 .tl-name { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 54px; padding: 4px 14px 4px 11px; border-radius: 27px; color: inherit; text-align: left; transition: transform var(--press) var(--ease); }
 .tl-name:active { transform: scale(.96); }
-.tl-name > span:not([style]) { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: 1.0625rem; font-weight: 820; letter-spacing: -.02em; line-height: 1.08; }
-.tl-name > span[data-long] { font-size: .875rem; letter-spacing: -.01em; }
+.tl-name > span:not([style]) { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: min(1.0625rem, 4.9vw); font-weight: 820; letter-spacing: -.02em; line-height: 1.08; }
+.tl-name > span[data-long] { font-size: min(.875rem, 4.2vw); letter-spacing: -.01em; }
 .tl-name > .k-icon { flex: none; color: var(--p-sub, var(--sub)); }
 @media (max-width: 359px) { .tl-plan { gap: 6px; padding-right: 10px; } .tl-name { padding-inline: 8px 9px; } }
