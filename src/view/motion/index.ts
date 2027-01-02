@@ -6,3 +6,6 @@ export * from './gestures';
 export * from './strip';
 export * from './stretch';
 export * from './slide';
+export * from './lift';
+export * from './lzej';
+export * from './plynnosc';

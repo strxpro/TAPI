@@ -88,6 +88,11 @@ Najpierw stoi samo „t” i podskakuje w miejscu, gdy aplikacja się wczytuje. 
 - Najpierw wczytanie, potem animacja. „t” podskakuje samym CSS-em, więc zajęty skrypt go nie zatrzyma.
 - Wolny telefon pomija klatki, nie zwalnia. Zegar kończy powitanie nawet wtedy, gdy klatek nie ma wcale.
 - Co nie jest potrzebne na pierwszym ekranie (silnik mapy, kod następnych ekranów, dalsze piętra), czeka na `whenCalm()` albo `afterCalm()` z `shell/calm.ts`.
+- iPhone zacina się od pamięci i od rysowania, nie od skryptu. Budżet pilnuje `tests/e2e/plynnosc.spec.mjs` (każda zakładka, wizytówka, rozmowa): w bezruchu zero klatek i najwyżej jedna mała animacja bez końca, zero płócien poza mapą, gęstość najwyżej 2, zdjęcia ekranu razem do 8 Mpx, schowana zakładka nic nie trzyma.
+- Miejsce w ruchu pisze `move(el, 'translate(…)')` z `motion`: własna warstwa (`will-change`) istnieje tylko w czasie ruchu. W CSS nie ma stałego `will-change`.
+- Bez `filter`, `backdrop-filter`, `mix-blend-mode`, `mask` i rozmytego cienia na tym, co się rusza albo przewija. Zamiast `drop-shadow`: ten sam kształt pod spodem (`PinShape rim`), cień wpieczony w obrazek (`Wycinek edge`), płaska szyba z kolorem i przezroczystością.
+- Zdjęcie bierze tyle punktów, ile widać: `Photo`, `Okno` i `Wycinek` robią to same (`kit/kopia.ts`). Zwykłe `<img>` z dużym plikiem w małym polu to błąd; własny obrazek bierze adres z `useCopy(url, { w, h })`.
+- `lighter()` / `[data-lzej]`: telefon nie nadąża przy pierwszym przewijaniu albo ktoś włączył „Mniej ruchu”. Wtedy ozdoby w ruchu stoją; kolory, zdjęcia, arkusze i przejścia zostają.
 - Gdy aplikacja nie wczyta się w 12 s, zamiast powitania stoi „Spróbuj ponownie”; gdy nie ruszy sam widok, otwiera się raz od nowa (`native/Shell.tsx`).
 
 ## Konto

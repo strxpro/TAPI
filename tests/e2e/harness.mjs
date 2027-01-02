@@ -44,6 +44,9 @@ async function sharedBrowser() {
   return browser;
 }
 
+/** A busy computer is not a slow phone: no test turns lighter by itself (`motion/lzej.ts`). `{ 'tapi.lzej': '' }` measures. */
+const QUICK = { 'tapi.lzej': 'off' };
+
 /**
  * The fake phone: everything allowed, nothing chosen, a memory that survives a restart.
  * Methods and shapes: src/bridge/protocol.ts.
@@ -66,7 +69,7 @@ function phone({ locale, theme, location, safeArea, storage, boot: changes }) {
     ...changes,
     can: { push: 'yes', reminders: true, nfc: 'none', haptics: true, camera: true, voice: true, ...changes.can },
   };
-  const memory = { storage: { ...storage, ...changes.storage }, vault: {} };
+  const memory = { storage: { ...QUICK, ...storage, ...changes.storage }, vault: {} };
   const keep = (where) => ({ key, value }) => {
     if (value === null) delete memory[where][key];
     else memory[where][key] = value;
