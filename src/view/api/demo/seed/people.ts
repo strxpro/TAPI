@@ -52,6 +52,11 @@ const MY_VISITS: Visit[] = [
   [8, 'wieloryb', '16:40'], [8, 'siorb', '21:15'], [1, 'kromus', '08:35'], [1, 'trzask', '12:10'], [1, 'galgan', '15:20'],
 ];
 
+/** Who said „Idę”, in this order. */
+const GOING: readonly (readonly [Key, string])[] = [
+  ['zosia', 'spacer'], ['tytus', 'spacer'], ['kuba', 'jazz'], ['mati', 'jazz'], ['eulalia', 'targ'], ['ola', 'czytanie'], ['hortek', 'czytanie'],
+];
+
 type SampleReview = [who: Key, venue: string, daysAgo: number, stars: 1 | 2 | 3 | 4 | 5, text: string, reply?: string];
 const REVIEWS: SampleReview[] = [
   ['hortek', 'zorzyk', 12, 5, 'Przelew tak dobry, że zapomniałem o cukrze. Okno od rana całe w słońcu.', 'Dziękujemy! Miejsce przy oknie czeka.'],
@@ -207,9 +212,14 @@ export function peopleSeed(calendar: Calendar): BaseRows {
       { id: `${FIRST_PERSON}:${pid(key)}`, demo: true as const, personId: FIRST_PERSON, friendId: pid(key), since: at(34 - n * 5, '20:00') },
       { id: `${pid(key)}:${FIRST_PERSON}`, demo: true as const, personId: pid(key), friendId: FIRST_PERSON, since: at(34 - n * 5, '20:00') },
     ]),
-    saves: ['knotek', 'hortensja', 'lomot'].map((key, n) => ({
-      id: `${FIRST_PERSON}:venue:${venueId(key)}`, demo: true, personId: FIRST_PERSON, type: 'venue', thingId: venueId(key), at: at(4 + n, '20:00'),
-    })),
+    saves: [
+      ...['knotek', 'hortensja', 'lomot'].map((key, n) => ({
+        id: `${FIRST_PERSON}:venue:${venueId(key)}`, demo: true as const, personId: FIRST_PERSON, type: 'venue' as const, thingId: venueId(key), at: at(4 + n, '20:00'),
+      })),
+      ...GOING.map(([key, event], n) => ({
+        id: `${pid(key)}:event:e-${event}`, demo: true as const, personId: pid(key), type: 'event' as const, thingId: `e-${event}`, at: at(1, '09:00'), remind: false, goingAt: iso(ms(at(1, '09:00')) + n * MINUTE),
+      })),
+    ],
     bookings: [
       booking('kolacja', 'knotek', addDays(today, bookingDay), '19:00', 4, { note: 'Jeśli się da, stolik przy ścianie.' }, at(1, '12:30')),
       booking('pizza', 'zarko', addDays(today, -16), '19:30', 2, { status: 'arrived', reminded: true }, at(18, '18:00')),

@@ -66,6 +66,7 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 | `venues.nearby` | każdy | czyta | „Polecane obok”: najpierw lokale, które ten lokal sam poleca, potem najbliższe. Każdy z powodem. |
 | `venues.surprise` | każdy | czyta | „Nie wiem”: jedno otwarte miejsce. |
 | `venues.cards` | każdy | czyta | Polecane e-wizytówki: telefon, strona, Instagram, Facebook, profil Google, e-mail. |
+| `today.cards` | każdy | czyta | „Dziś dla Ciebie”: najwyżej pięć kart na dzień, każda z jednym powodem. |
 | `venues.viewed` | każdy | zmienia | Wizytówka naprawdę otwarta. Dodaje jeden do licznika dnia, nie zapisuje czyje. Woła się ją przez `countView()`. |
 | `usage.add` | każdy | zmienia | Ile razy otwarto części TAPI: paczka liczników bez osoby i bez telefonu. Woła się ją tylko przez `api/usage.ts`, który pilnuje wyłącznika. |
 | `venues.google` | każdy | zmienia | Które to miejsce w Google, żeby Google narysował swoją kartę. Liczy każde otwarcie. Domyślnie wyłączone (`google`). Opis: `docs/GOOGLE.md`. |
@@ -76,7 +77,7 @@ Lokal, którego nie ma, odpowiada tak samo jak cudzy: `not_allowed: role`. Baza 
 | `stories.list` | każdy | czyta | Relacje lokali, nieobejrzane najpierw. |
 | `stories.seen` | każdy | zmienia | Zapamiętuje obejrzane. |
 | `saves.list` | konto | czyta | Zapisane lokale i wydarzenia. |
-| `saves.set` | konto | zmienia | Zapisuje albo usuwa z zapisanych. Przy wydarzeniu także: przypomnij dzień wcześniej albo nie. |
+| `saves.set` | konto | zmienia | Zapisuje albo usuwa z zapisanych. Przy wydarzeniu także: przypomnij dzień wcześniej albo nie, i „Idę” (`going`). |
 | `follows.list` | konto | czyta | Obserwowane lokale, na górze te z nowościami. |
 | `follows.set` | konto | zmienia | Obserwuję albo nie, z dzwonkiem albo po cichu. |
 | `follows.seen` | konto | zmienia | Nowości obejrzane: kropka gaśnie. |
@@ -758,6 +759,10 @@ Supabase Realtime może kiedyś przysyłać samo „coś się zmieniło” (bez 
 `venues.nearby` zawsze mówi, skąd wziął lokal: `recommends` („Poleca Kawka”), `mutual` („Polecają się”), `near` (tylko blisko). Tych z `near` nie podpisujemy słowem „poleca”. Odległość `fromM` liczy się od lokalu na ekranie, nie od gościa.
 
 **Cechy** (`traits`: kawa speciality, naturalne wina, koktajle…) lokal wybiera z zamkniętej listy `TRAITS`, najwyżej `TRAIT.max`. **Popularne** znaczy różne osoby z ostatnich `POPULAR.days` dni i dopiero od `POPULAR.minGuests` osób. Poniżej progu lokal nie ma tego znaku, a `map.stats` nie podaje liczby gości (`null`). Wizyty próbne zespołu się nie liczą.
+
+**„Idę”.** `saves.set` z `going: true` zapisuje wydarzenie i mówi o tym znajomym. `EventCard.goingCount` widzi każdy, `friendsGoing` (najwyżej trzy osoby) tylko ich znajomi, nigdy ktoś zablokowany. `saved: false` cofa jedno i drugie, odwołane albo skończone odpowiada `expired`.
+
+**Dziś dla Ciebie.** `today.cards` układa dzień tą samą regułą w pokazie (`demo/rules/today.ts`) i w bazie (`0085`): znajomi, wolny stolik dla dwojga, wydarzenie z najbliższych dni (dzisiejsze stoją na górze ekranu), nowe miejsce, dobry adres, a gdy czegoś brakuje, coś z moich zainteresowań. Każdy lokal najwyżej raz, alkoholu nie podsuwamy. Losuje data i identyfikator (`lotOf` i `private.lot` dają tę samą liczbę), więc jutro jest inaczej, a nikt nie kupi miejsca. Czego dziś nie ma, to nie ma karty: w małym mieście jest ich mniej.
 
 **Przypomnienie o wydarzeniu** jest włączone przy zapisaniu, `saves.set` z `remind: false` je wyłącza. Odpowiedź mówi, kiedy przyjdzie (`remindAt`), albo `null`, gdy już za późno. Przesunięte wydarzenie przypomina się jeszcze raz, odwołane nie przypomina się wcale.
 

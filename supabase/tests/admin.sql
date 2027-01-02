@@ -377,7 +377,7 @@ select pg_temp.no(:A, 'admin.business.setGoal', '{"mrrGrosze":-1,"payingVenues":
 select jsonb_build_object('title', '{"pl":"Koncert"}'::jsonb, 'about', '{"pl":"Na rynku"}'::jsonb, 'kind', 'music', 'startsAt', private.iso(now() + interval '3 days'), 'endsAt', null, 'priceGrosze', 0, 'ticketUrl', 'https://bilety.pl/a', 'cover', null,
   'place', '{"name":"Rynek","address":"Rynek 1","lat":50.06,"lng":19.94}'::jsonb) as ev \gset
 select pg_temp.call(:A, 'admin.events.save', jsonb_build_object('event', :'ev'::jsonb)) as e \gset
-select pg_temp.yes('kształt wydarzenia', pg_temp.keys(:'e', 'id title kind startsAt endsAt priceGrosze venue place distanceM cover cancelled saved about ticketUrl district isNew remindAt town timezone currency') and :'e'::jsonb #>> '{place,name}' = 'Rynek' and :'e'::jsonb -> 'venue' = 'null');
+select pg_temp.yes('kształt wydarzenia', pg_temp.keys(:'e', 'id title kind startsAt endsAt priceGrosze venue place distanceM cover cancelled saved about ticketUrl district isNew remindAt town timezone currency going goingCount friendsGoing') and :'e'::jsonb #>> '{place,name}' = 'Rynek' and :'e'::jsonb -> 'venue' = 'null');
 select pg_temp.no(:A, 'admin.events.save', jsonb_build_object('event', '{"title":{"pl":"x"}}'::jsonb), 'invalid', '{"fields":{"kind":"required","startsAt":"required","place.name":"required","lat":"required"}}');
 select pg_temp.no(:A, 'admin.events.save', jsonb_build_object('event', :'ev'::jsonb || '{"title":{"pl":"Wieczór z wódką"}}'), 'alcohol');
 select pg_temp.no(:A, 'admin.events.save', jsonb_build_object('eventId', 'nie', 'event', :'ev'::jsonb), 'not_found');

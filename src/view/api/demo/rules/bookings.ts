@@ -1,10 +1,11 @@
-import type { BizBooking, Booking, BookingStatus, Id } from '../../contract';
+import type { BizBooking, Booking, BookingStatus, Id, Slot } from '../../contract';
 import { BOOKING } from '../../../config/business';
 import type { Ctx } from '../context';
 import type { BookingRow, VenueRow } from '../schema';
 import { DAY, HOUR, MINUTE, addDays, dateOf, instant, iso, ms } from '../time';
+import { slotStarts } from './hours';
 import { notify, shortDate, shortTime } from './notify';
-import { venueContact } from './venues';
+import { bookingHours, venueContact } from './venues';
 
 /** These sit at a table, or will. */
 const TAKES_SEATS: ReadonlySet<BookingStatus> = new Set(['pending', 'confirmed', 'arrived']);
@@ -17,6 +18,15 @@ export function seatsTaken(ctx: Ctx, venueId: Id, start: number, end: number, ex
     .filter((row) => TAKES_SEATS.has(row.status) && row.id !== except && row.startsAt < to && row.endsAt > from)
     .reduce((guests, row) => guests + row.party, 0);
 }
+
+/** From when to when tables are given out on that day. */
+export const bookingStarts = (venue: VenueRow, date: string) => slotStarts(bookingHours(venue), date, venue.booking.slotMin, BOOKING.lastSlotBeforeCloseMin);
+/** Hours that can still be taken that day, full ones too. */
+export const bookingSlots = (ctx: Ctx, venue: VenueRow, date: string, party: number): Slot[] =>
+  bookingStarts(venue, date).filter(({ at }) => at >= ctx.now + venue.booking.leadMin * MINUTE).map(({ time, at }) => {
+    const left = venue.booking.seats - seatsTaken(ctx, venue.id, at, at + venue.booking.stayMin * MINUTE) - party;
+    return { time, startsAt: iso(at), state: left < 0 ? 'full' : left <= BOOKING.fewSeats ? 'few' : 'free' };
+  });
 
 /** Variables of all messages about a booking. */
 export const bookingVars = (booking: BookingRow, venue: VenueRow, text = '') => (locale: 'pl' | 'en' | 'it') => ({

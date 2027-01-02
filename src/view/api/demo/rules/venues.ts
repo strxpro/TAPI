@@ -11,7 +11,8 @@ import { inTown, townHere } from '../towns';
 import { DAY, HOUR, addDays, dateOf, instant, iso, ms, toLocal, workDayOf } from '../time';
 import { audienceBlock, audienceOf, claimUntil, keepOf, usableBetween, visitsOf, windowOn } from './audience';
 import { openAround, openSpans, openState, weekAhead, windowSpans, hasHours } from './hours';
-import { balanceOf, flagOn, memberOf, roleIn } from './people';
+import { areFriends, eitherBlocks } from './friends';
+import { balanceOf, flagOn, memberOf, personView, roleIn } from './people';
 
 export function distanceM(a: LatLng, b: LatLng): number {
   const rad = Math.PI / 180;
@@ -231,15 +232,25 @@ export function remindOf(ctx: Ctx, event: EventRow): Iso | null {
   return at > ctx.now ? iso(at) : null;
 }
 
+/** Who said „Idę”, the first one first. */
+export const goingTo = (ctx: Ctx, eventId: Id) =>
+  ctx.db.by('saves', 'thingId', eventId).filter(({ type, goingAt }) => type === 'event' && goingAt !== undefined)
+    .sort((a, b) => ((a.goingAt ?? '') === (b.goingAt ?? '') ? (a.personId < b.personId ? -1 : 1) : (a.goingAt ?? '') < (b.goingAt ?? '') ? -1 : 1));
+
 export function eventCard(ctx: Ctx, event: EventRow, near?: LatLng): EventCard {
   const venue = event.venueId === null ? undefined : ctx.db.get('venues', event.venueId);
   const town = eventTown(ctx, event);
+  const { me } = ctx;
+  const going = goingTo(ctx, event.id);
   const place = event.place ?? { name: venue?.name ?? '', address: venue?.address ?? '', lat: venue?.lat ?? 0, lng: venue?.lng ?? 0 };
   return {
     id: event.id, title: event.title, kind: event.kind, startsAt: event.startsAt, endsAt: event.endsAt, priceGrosze: event.priceGrosze,
     venue: venue ? venueRef(venue) : null, place, distanceM: near ? distanceM(near, place) : null, cover: event.cover,
     cancelled: event.cancelled, saved: isSaved(ctx, 'event', event.id), district: venue?.district ?? null,
     isNew: ms(event.createdAt) > ctx.now - FRESH.eventHours * HOUR, remindAt: remindOf(ctx, event), town, timezone: zoneOf(ctx, event), currency: currencyIn(town),
+    going: me !== null && going.some(({ personId }) => personId === me.id), goingCount: going.length,
+    friendsGoing: me === null ? [] : going.filter(({ personId }) => areFriends(ctx, me.id, personId) && !eitherBlocks(ctx, me.id, personId)).slice(0, 3)
+      .flatMap(({ personId }) => { const person = ctx.db.get('people', personId); return person ? [personView(person)] : []; }),
   };
 }
 export const eventDetail = (ctx: Ctx, event: EventRow, near?: LatLng): EventDetail => ({ ...eventCard(ctx, event, near), about: event.about, ticketUrl: event.ticketUrl });

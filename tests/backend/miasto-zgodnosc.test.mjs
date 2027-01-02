@@ -11,6 +11,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isApiError } from '../../src/view/api/contract.ts';
+import { lotOf } from '../../src/view/api/demo/rules/today.ts';
 import { openAtlas } from '../../src/view/api/towns/atlas.ts';
 import { COUNTRIES, TERMS, TOWN, TRAITS } from '../../src/view/config/business.ts';
 import { databaseFor, hasPostgres, startShim } from './shim.mjs';
@@ -218,9 +219,50 @@ async function days(world, later) {
     await later(HOUR);
     assert.deepEqual(await told('Basia', /reminder/), ['event_reminder']);
     assert.equal((await ask('Basia', 'events.get', { eventId: koncert })).remindAt, null);
-    assert.deepEqual(await ask('Basia', 'saves.set', { type: 'event', id: koncert, saved: false }), { saved: false, remindAt: null });
+    assert.deepEqual(await ask('Basia', 'saves.set', { type: 'event', id: koncert, saved: false }), { saved: false, remindAt: null, going: false });
     const { my } = await ask('Basia', 'map.stats', {});
     assert.deepEqual([my.saved, my.followed], [1, 1]);
+  });
+
+  // Friday evening: the concert is tomorrow, three places are open and new.
+  await part('„Idę” i pięć kart na dziś', async () => {
+    const KRAKOW = { town: 'pl-krakow' };
+    const why = async (who, args = KRAKOW) => (await ask(who, 'today.cards', args)).cards.map((card) => card.why).sort();
+    await no('Basia', 'today.cards', { town: 'krakow' }, 'invalid: town unknown');
+    await no(null, 'today.cards', { near: { lat: 99, lng: 0 } }, 'invalid: near format');
+    assert.deepEqual(await why(null), ['address', 'new'], 'the nearest event already stands at the top');
+    assert.deepEqual(await why(null, { town: 'pl-skoczow' }), []);
+    await ask('Gosia', 'profile.update', { interests: ['coffee', 'live_music', 'sweets'] });
+    assert.deepEqual(await why('Gosia'), ['address', 'liked', 'new'], 'whichever place is left, she likes it');
+    await ask('Ola', 'biz.bookings.saveSettings', { venueId: kawka, settings: { enabled: true, slotMin: 30, seats: 4, stayMin: 90, maxParty: 3, leadMin: 0, autoConfirmUpTo: 3, hours: null } });
+    const table = async () => (await ask('Basia', 'today.cards', KRAKOW)).cards.find((card) => card.why === 'table');
+    assert.deepEqual([(await table()).venue.name, (await table()).party], ['Zielona Kawka', 2]);
+    const { time, date } = await table();
+    await ask('Gosia', 'bookings.create', { venueId: kawka, date, time, party: 3, name: 'Gosia', phone: '+48 600 100 200' });
+    assert.ok((await table()).time > time, 'the next one that is still free');
+
+    const { code } = await ask('Basia', 'friends.invite', {});
+    await ask('Gosia', 'friends.accept', { code });
+    const seen = async (who) => { const { going, goingCount, friendsGoing } = await ask(who, 'events.get', { eventId: koncert }); return [going, goingCount, friendsGoing.map(({ name: one }) => one.split(' ')[0])]; };
+    assert.deepEqual(await ask('Gosia', 'saves.set', { type: 'event', id: koncert, saved: true, going: true }), { saved: true, remindAt: null, going: true });
+    assert.equal((await ask('Gosia', 'saves.set', { type: 'event', id: koncert, saved: true })).going, true);
+    await no('Gosia', 'saves.set', { type: 'event', id: koncert, saved: true, going: 'tak' }, 'invalid: going format');
+    await ask('Ela', 'saves.set', { type: 'event', id: koncert, saved: true, going: true });
+    assert.deepEqual([await seen('Gosia'), await seen('Basia'), await seen(null)], [[true, 2, []], [false, 2, ['Gosia']], [false, 2, []]]);
+    const friend = (await ask('Basia', 'today.cards', KRAKOW)).cards.find((card) => card.why === 'friends');
+    assert.deepEqual([friend.person.name.split(' ')[0], friend.others, friend.venue, friend.event.title.pl], ['Gosia', 0, null, 'Kwartet w kuchni']);
+    // The café with the concert has its card already, so it gets no second one.
+    assert.deepEqual(await why('Basia'), ['address', 'friends', 'new']);
+
+    const second = (await ask('Ania', 'admin.events.save', { event: { ...event('Spacer próbny', inMs(3 * DAY), { kind: 'other' }), venueId: null, place: { name: 'Kładka', address: 'Kładka, Kraków', lat: 50.0466, lng: 19.9477 }, cover: null } })).id;
+    assert.deepEqual((await ask(null, 'today.cards', KRAKOW)).cards.find((card) => card.why === 'event')?.event.title.pl, 'Spacer próbny');
+    await ask('Ania', 'admin.events.cancel', { eventId: second });
+    await no('Gosia', 'saves.set', { type: 'event', id: second, saved: true, going: true }, 'expired');
+    assert.ok(!(await why(null)).includes('event'));
+    assert.deepEqual(await ask('Gosia', 'saves.set', { type: 'event', id: koncert, saved: true, going: false }), { saved: true, remindAt: null, going: false });
+    await ask('Ela', 'saves.set', { type: 'event', id: koncert, saved: false });
+    assert.deepEqual(await seen('Basia'), [false, 0, []]);
+    await ask('Ola', 'biz.bookings.saveSettings', { venueId: kawka, settings: { enabled: false, slotMin: 30, seats: 4, stayMin: 90, maxParty: 3, leadMin: 0, autoConfirmUpTo: 3, hours: null } });
   });
 
   await part('kupon, którego nie uznano', async () => {
@@ -374,19 +416,21 @@ async function days(world, later) {
   return { steps };
 }
 
-const MINE = /^(towns\.|venues\.(list|pins|get|nearby|cards|surprise)|search\.|map\.|follows\.|events\.|saves\.|inbox\.|biz\.(recommend\.|venue\.|results\.)|admin\.queue\.list|admin\.venues\.saveListed|profile\.wish)/;
+const MINE = /^(towns\.|today\.|venues\.(list|pins|get|nearby|cards|surprise)|search\.|map\.|follows\.|events\.|saves\.|inbox\.|biz\.(recommend\.|venue\.|results\.)|admin\.queue\.list|admin\.venues\.saveListed|profile\.wish)/;
 /**
  * The admin of the demo is one from the start; the export tells its story in the words of its own tables; the live client
  * adds a key by itself; every morning the demo has sample guests again, also in an empty city.
  */
 const FAIR = /Ania profile\.|account\.export |\.key: null ↔|\.document: "|\.city\.guestsToday: /;
 /** What another part of the app has in the demo and not yet in the database is for its own test to notice. */
-const OURS = /\.(traits|updatedAt|followed|followers|mine|isNew|popular|district|rating|cover|saved|remindAt|total|claim|followNotify|follows|discover|notify|why|fromM|town|logo|currency|timezone|hue|nearest|wished|listed|sample|kindName|alcohol|listing|checkedOn|venueId)(\.\w+)*: .* ↔ undefined$/;
+const OURS = /\.(going|goingCount|friendsGoing|cards|why|others|person|traits|updatedAt|followed|followers|mine|isNew|popular|district|rating|cover|saved|remindAt|total|claim|followNotify|follows|discover|notify|why|fromM|town|logo|currency|timezone|hue|nearest|wished|listed|sample|kindName|alcohol|listing|checkedOn|venueId)(\.\w+)*: .* ↔ undefined$/;
 const matters = (what) => !FAIR.test(what) && (!what.endsWith(' ↔ undefined') || (OURS.test(what) && !/prefs \.news: /i.test(what)));
 /** Pins, and equals on a list, stand in the order of their ids, and those are random. Where the order means something, the scenario says so. */
 const byName = (rows) => rows.toSorted((a, b) => a.name.localeCompare(b.name));
 const LISTS = { 'venues.list': 'items', 'venues.cards': 'cards' };
-const inOrder = ({ method, value }) => plain(method === 'venues.pins' ? byName(value) : LISTS[method] ? { ...value, [LISTS[method]]: byName(value[LISTS[method]]) } : value);
+/** Equal places draw by their ids, which differ: which one it was is left out, the reasons and their order stay. */
+const drawn = ({ venue, interest, ...card }) => ({ ...card, liked: Boolean(interest), ...(['new', 'address', 'liked'].includes(card.why) ? {} : { venue }) });
+const inOrder = ({ method, value }) => plain(method === 'today.cards' ? { ...value, cards: value.cards.map(drawn) } : method === 'venues.pins' ? byName(value) : LISTS[method] ? { ...value, [LISTS[method]]: byName(value[LISTS[method]]) } : value);
 
 test('a few days in the city: the demo and the database answer the same', { skip: (await hasPostgres()) ? false : 'no PostgreSQL to test on', timeout: 170_000 }, async () => {
   setAhead(START - Date.now());
@@ -430,6 +474,9 @@ test('the phone and the database put a pin in the same town', { skip: (await has
     for (const { id, town } of rows) assert.deepEqual(typeof town === 'string' ? JSON.parse(town) : town, atlas.get(id));
     points.push(...rows.slice(0, 1500).map(({ id }) => [atlas.get(id).lat, atlas.get(id).lng]));
     const said = await shim.sql('select private.town_at((x ->> 0)::float8, (x ->> 1)::float8) as id from jsonb_array_elements($1::jsonb) with ordinality u(x, n) order by n', [JSON.stringify(points)]);
+    const lots = ['', '2027-01-05:table', '2027-12-31:v-siorb', '2027-01-05:e0000000-0000-4000-8000-000000000002', ...rows.slice(0, 300).map(({ id }) => `2027-03-05:${id}`)];
+    const drawn = await shim.sql('select private.lot(x)::text as lot from jsonb_array_elements_text($1::jsonb) with ordinality u(x, n) order by n', [JSON.stringify(lots)]);
+    assert.deepEqual(drawn.map(({ lot }) => Number(lot)), lots.map(lotOf), 'the day draws the same on the phone and in the database');
     const wrong = points.flatMap(([lat, lng], n) => {
       const near = atlas.nearest({ lat, lng });
       const mine = near && near.km <= TOWN.reachKm ? near.town.id : null;

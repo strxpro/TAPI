@@ -182,7 +182,7 @@ select pg_temp.ok('venues.menu cudzego szkicu', r ->> 'error' = 'not_found', r) 
 select pg_temp.ok('venues.surprise', r ->> 'id' = 't-vip', r) from pg_temp.call(null, 'venues.surprise', '{"notIds":["t-otwarty"],"near":{"lat":50.05,"lng":19.945}}') r;
 select pg_temp.ok('venues.surprise: nic nie otwarte', r = 'null', r) from pg_temp.call(null, 'venues.surprise', '{"kinds":["bar"]}') r;
 select pg_temp.ok('events.list: bez odwołanych i poza planem', jsonb_path_query_array(r, '$.items[*].title.pl') = '["Degustacja drożdżówek","Targ na Rynku"]'
-  and pg_temp.keys(r #> '{items,0}') = 'cancelled cover currency distanceM district endsAt id isNew kind place priceGrosze remindAt saved startsAt timezone title town venue' and r #>> '{items,1,place,name}' = 'Rynek Główny' and r #> '{items,1,venue}' = 'null', r) from pg_temp.call(null, 'events.list') r;
+  and pg_temp.keys(r #> '{items,0}') = 'cancelled cover currency distanceM district endsAt friendsGoing going goingCount id isNew kind place priceGrosze remindAt saved startsAt timezone title town venue' and r #>> '{items,1,place,name}' = 'Rynek Główny' and r #> '{items,1,venue}' = 'null', r) from pg_temp.call(null, 'events.list') r;
 select pg_temp.ok('events.list: filtry', jsonb_array_length(pg_temp.call(null, 'events.list', '{"free":true}') -> 'items') = 1 and jsonb_array_length(pg_temp.call(null, 'events.list', '{"q":"targ rynek"}') -> 'items') = 1
   and jsonb_array_length(pg_temp.call(null, 'events.list', '{"kinds":["film"]}') -> 'items') = 0
   and jsonb_array_length(pg_temp.call(null, 'events.list', jsonb_build_object('from', to_char(now() + interval '2 days', 'YYYY-MM-DD'))) -> 'items') = 1);

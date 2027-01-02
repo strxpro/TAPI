@@ -8,9 +8,11 @@ import { openState } from '../rules/hours';
 import { notifyTeam } from '../rules/notify';
 import { isIn, visitsOf } from '../rules/people';
 import { isMutual, isWishFor, mayTell, newsOf, recommendationOf, recommendedBy } from '../rules/town';
+import { todayCards } from '../rules/today';
 import { checkTown, inTown } from '../towns';
 import { distanceM, eventEnd, eventTown, isPublic, isVisibleEvent, maySee, publicVenues, venueCard, venueRef } from '../rules/venues';
 import { venueOf } from './biz.shared';
+import { peopleHere } from './circle';
 import { checkNear } from './city';
 
 /* ─── the words under the search box ─── */
@@ -112,6 +114,16 @@ export const town: Handlers = {
       nearest: nearest.map(({ venue, fromM }) => ({ venue: venueCard(ctx, venue), fromM })),
       wished: ctx.me !== null && ctx.db.by('wishes', 'personId', ctx.me.id).some((wish) => isWishFor(wish, place)),
     };
+  },
+
+  'today.cards'(ctx, { near, town: id }) {
+    const check = new Check();
+    const at = checkNear(check, 'near', near);
+    const place = checkTown(check, id);
+    check.done();
+    const { me } = ctx;
+    const here = me ? peopleHere({ ...ctx, me }, place).flatMap(({ person, venue }) => (venue ? [{ person, venueId: venue.id }] : [])) : [];
+    return todayCards(ctx, place, place?.timezone, here, at);
   },
 
   'map.stats'(ctx, { town: id }) {

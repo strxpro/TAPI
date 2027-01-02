@@ -400,6 +400,8 @@ export interface SaveRow extends Row {
   at: Iso;
   /** Only of an event. Left out = yes. */
   remind?: boolean;
+  /** „Idę”, and since when. */
+  goingAt?: Iso;
   /** The beginning about which the message has already gone out: an event that moved is announced once more. */
   remindedFor?: Iso;
 }

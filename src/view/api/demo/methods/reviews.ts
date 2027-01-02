@@ -175,7 +175,7 @@ export const reviews: Handlers = {
           surprises: [...db.by('daily', 'personId', me.id)].sort((a, b) => (a.date < b.date ? -1 : 1)).map(({ date, kind, points }) => ({ date, kind, points })),
           coupons: db.by('claims', 'personId', me.id).map((row) => ({ ...claimView(ctx, row), token: undefined, code: undefined, venue: name(row.venueId) })),
           bookings: db.by('bookings', 'personId', me.id).map((row) => ({ ...bookingView(ctx, row), venue: name(row.venueId) })),
-          saved: db.by('saves', 'personId', me.id).map((row) => ({ type: row.type, at: row.at, name: row.type === 'venue' ? name(row.thingId) : (db.get('events', row.thingId)?.title.pl ?? null), ...(row.type === 'event' ? { remind: row.remind !== false } : {}) })),
+          saved: db.by('saves', 'personId', me.id).map((row) => ({ type: row.type, at: row.at, name: row.type === 'venue' ? name(row.thingId) : (db.get('events', row.thingId)?.title.pl ?? null), ...(row.type === 'event' ? { remind: row.remind !== false, goingSince: row.goingAt ?? null } : {}) })),
           followed: db.by('follows', 'personId', me.id).map((row) => ({ venue: name(row.venueId), since: row.at, notifySince: row.notifyAt })),
           plans: db.by('plans', 'personId', me.id).map(strip),
           reviews: db.by('reviews', 'personId', me.id).map((row) => ({ ...strip(row), venue: name(row.venueId) })),

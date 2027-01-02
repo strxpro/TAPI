@@ -39,7 +39,7 @@ const MOMENTS = process.env.TAPI_CLOCKS === 'all'
 /** Compared on evenings of their own: `firma-zgodnosc`, `wyglad-zgodnosc`, `miasto-zgodnosc` and `niespodzianka-zgodnosc`. */
 const ELSEWHERE = new Set([
   'venues.cards', 'venues.viewed', 'biz.photos.setLook', 'biz.results.setBill', 'biz.redeem.recent', 'biz.stickers.order', 'biz.plan.setRenewal',
-  'biz.invoices.list', 'biz.invoices.data', 'biz.invoices.saveData', 'daily.get', 'daily.open',
+  'biz.invoices.list', 'biz.invoices.data', 'biz.invoices.saveData', 'daily.get', 'daily.open', 'today.cards',
 ]);
 
 describe('the same evening at another hour', { skip: ready ? false : 'no PostgreSQL to test on' }, () => {

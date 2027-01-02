@@ -312,7 +312,7 @@ declare
 begin
   v := pg_temp.good('owner', 'biz.events.save', jsonb_build_object('event', event || jsonb_build_object('cover', pg_temp.photo('event', 'e'))));
   e := v ->> 'id';
-  perform pg_temp.yes('kształt EventDetail', pg_temp.keys(v) = 'about cancelled cover currency distanceM district endsAt id isNew kind place priceGrosze remindAt saved startsAt ticketUrl timezone title town venue');
+  perform pg_temp.yes('kształt EventDetail', pg_temp.keys(v) = 'about cancelled cover currency distanceM district endsAt friendsGoing going goingCount id isNew kind place priceGrosze remindAt saved startsAt ticketUrl timezone title town venue');
   perform pg_temp.yes('u nas', v #>> '{place,name}' = 'Od Admina' and v ->> 'priceGrosze' = '0' and v ->> 'startsAt' = event ->> 'startsAt');
   v := pg_temp.good('owner', 'biz.events.save', jsonb_build_object('eventId', e, 'event', event || '{"kind":"party"}'));
   perform pg_temp.yes('zmiana, okładka zostaje', v ->> 'kind' = 'party' and v -> 'cover' <> 'null');

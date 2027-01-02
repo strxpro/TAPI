@@ -1,10 +1,9 @@
-import type { Slot } from '../../contract';
 import { BOOKING, TEXT } from '../../../config/business';
 import { Check, fail, forUsers, newId, notAllowed, notFound, overLimit, page, type Ctx, type Handlers } from '../context';
 import type { VenueRow } from '../schema';
 import { MINUTE, addDays, dateOf, exactInstant, iso, isDate, isTime, ms } from '../time';
-import { bookingVars, bookingView, canCancel, seatsTaken } from '../rules/bookings';
-import { openSpans, openState, slotStarts } from '../rules/hours';
+import { bookingSlots, bookingStarts, bookingVars, bookingView, canCancel, seatsTaken } from '../rules/bookings';
+import { openSpans, openState } from '../rules/hours';
 import { notifyTeam } from '../rules/notify';
 import { bookingHours, isPublic, takesBookings } from '../rules/venues';
 
@@ -17,7 +16,6 @@ const lastDate = (ctx: Ctx, venue: VenueRow): string => addDays(dateOf(ctx.now, 
 function checkParty(check: Check, venue: VenueRow, party: number): void {
   check.int('party', party, 1, venue.booking.maxParty);
 }
-const starts = (venue: VenueRow, date: string) => slotStarts(bookingHours(venue), date, venue.booking.slotMin, BOOKING.lastSlotBeforeCloseMin);
 
 export const bookings: Handlers = {
   'bookings.slots'(ctx, { venueId, date, party }) {
@@ -27,13 +25,7 @@ export const bookings: Handlers = {
     checkParty(check, venue, party);
     check.done();
     const open = openSpans(bookingHours(venue), addDays(date, -1), 3).some(({ start, end }) => dateOf(start, venue.timezone) <= date && dateOf(end - 1, venue.timezone) >= date);
-    if (!takesBookings(ctx, venue) || date > lastDate(ctx, venue)) return { slots: [], open };
-    const earliest = ctx.now + venue.booking.leadMin * MINUTE;
-    const slots = starts(venue, date).filter(({ at }) => at >= earliest).map(({ time, at }): Slot => {
-      const left = venue.booking.seats - seatsTaken(ctx, venue.id, at, at + venue.booking.stayMin * MINUTE) - party;
-      return { time, startsAt: iso(at), state: left < 0 ? 'full' : left <= BOOKING.fewSeats ? 'few' : 'free' };
-    });
-    return { slots, open };
+    return { slots: takesBookings(ctx, venue) && date <= lastDate(ctx, venue) ? bookingSlots(ctx, venue, date, party) : [], open };
   },
 
   ...forUsers({
@@ -53,7 +45,7 @@ export const bookings: Handlers = {
       check.done();
 
       const at = exactInstant(date, time, venue.timezone);
-      const slot = starts(venue, date).find((one) => one.time === time);
+      const slot = bookingStarts(venue, date).find((one) => one.time === time);
       if (!slot) {
         // Shut at that hour, or an hour that is simply not on the list?
         const open = at !== null && openSpans(bookingHours(venue), addDays(date, -1), 3).some(({ start, end }) => start <= at && at < end);

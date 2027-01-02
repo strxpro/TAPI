@@ -1141,11 +1141,36 @@ export interface EventCard {
   town?: TownRef | null;
   /** The zone of `startsAt` on the poster: `useFormat().moment(startsAt, { timeZone })`. */
   timezone?: string;
+  /* Added on 2.01.2027, always sent. */
+  /** „Idę”: I said I am going. My friends see it, nobody else sees who. */
+  going?: boolean;
+  /** How many people said so, me too. */
+  goingCount?: number;
+  /** My friends who are going, the first to say so first, at most three. Without an account: none. */
+  friendsGoing?: Person[];
 }
 export interface EventDetail extends EventCard {
   about: L10n;
   ticketUrl: string | null;
 }
+
+/**
+ * „Dziś dla Ciebie”: at most five cards for the day, each with one reason. What there is not today has no card, so a small
+ * town has fewer of them. The order and the draw change every day and are the same for everybody; nobody can buy a place.
+ */
+export type TodayCard =
+  /** A free table this evening, or the first one left today. */
+  | { why: 'table'; venue: VenueCard; date: DateKey; time: HHmm; party: number }
+  /** One of the next days: today's events stand in `events.list`. */
+  | { why: 'event'; event: EventCard }
+  /** A friend says where they are now, or is going somewhere. `others`: how many more friends are there. Exactly one of `venue`, `event`. */
+  | { why: 'friends'; person: Person; others: number; venue: VenueCard | null; event: EventCard | null }
+  /** In TAPI for at most `FRESH.venueDays` days. */
+  | { why: 'new'; venue: VenueCard }
+  /** Only when a card of the day is missing: what I like (`interest`), or what guests rate best. */
+  | { why: 'liked'; venue: VenueCard; interest: InterestId | null }
+  /** A good address: open now if anything is. */
+  | { why: 'address'; venue: VenueCard };
 
 /** Where the button under a story leads. `menu`: the menu of the venue itself. */
 export type StoryAction = { to: 'offer' | 'event'; id: Id } | { to: 'menu' };
@@ -3060,6 +3085,7 @@ export interface Methods {
    * Say so beside the deck. `limit`: 1–30, by itself 12.
    */
   'venues.cards': R<'public', { near?: LatLng; town?: TownId; limit?: number }, { date: DateKey; cards: ContactCard[] }>;
+  'today.cards': R<'public', { near?: LatLng; town?: TownId }, { date: DateKey; cards: TodayCard[] }>;
   /** „Nie wiem”: one open place at random, `null` when nothing is open. */
   'venues.surprise': R<'public', { near?: LatLng; town?: TownId; kinds?: VenueKind[]; notIds?: Id[] }, VenueCard | null>;
   /** Not finished, by start. Without dates: from today on. */
@@ -3098,8 +3124,10 @@ export interface Methods {
   /**
    * A saved event is also remembered for the person: one message the day before (`remind: false` switches it off).
    * `remindAt` says when it comes, `null` = it will not: promise nothing then.
+   * `going` („Idę”) is only for an event, and whoever goes keeps it saved: `saved: false` takes back both. Left out = as it
+   * was. An event that is over or called off answers `expired`. The answer about an event always says `going`.
    */
-  'saves.set': W<'user', { type: 'venue' | 'event'; id: Id; saved: boolean; remind?: boolean }, { saved: boolean; remindAt?: Iso | null }>;
+  'saves.set': W<'user', { type: 'venue' | 'event'; id: Id; saved: boolean; remind?: boolean; going?: boolean }, { saved: boolean; remindAt?: Iso | null; going?: boolean }>;
   /** Those with the newest news first. `fresh`: how many have news I have not seen. */
   'follows.list': R<'user', { near?: LatLng }, { items: FollowedVenue[]; fresh: number }>;
   /**
@@ -3733,7 +3761,7 @@ export interface WriteInfo extends CommonInfo {
 type InfoOf<M extends MethodName> = { auth: Methods[M]['auth'] } & (Methods[M]['kind'] extends 'read' ? ReadInfo : WriteInfo);
 
 /** What the guest sees of a venue. */
-const VENUE = ['towns.get', 'venues.list', 'venues.pins', 'venues.get', 'venues.cards', 'venues.nearby', 'saves.list', 'follows.list', 'map.stats'] as const satisfies readonly ReadName[];
+const VENUE = ['towns.get', 'venues.list', 'venues.pins', 'venues.get', 'venues.cards', 'venues.nearby', 'today.cards', 'saves.list', 'follows.list', 'map.stats'] as const satisfies readonly ReadName[];
 /** Everything that appears or disappears together with a venue. */
 const PUBLIC = [...VENUE, 'coupons.list', 'events.list', 'events.get', 'stories.list'] as const satisfies readonly ReadName[];
 /** What pauses or wakes up when the plan of a venue changes. */
@@ -3743,7 +3771,7 @@ const CARD = ['biz.venue.get', 'biz.venues.mine', 'biz.today.get', 'admin.venues
 const POINTS = ['points.get', 'points.ledger', 'coupons.list'] as const satisfies readonly ReadName[];
 const OFFERS = ['coupons.list', 'biz.offers.list', 'biz.today.get', 'biz.plan.get', 'biz.venue.get'] as const satisfies readonly ReadName[];
 const BOOKINGS = [
-  'bookings.mine', 'bookings.get', 'bookings.slots',
+  'bookings.mine', 'bookings.get', 'bookings.slots', 'today.cards',
   'biz.bookings.list', 'biz.bookings.days', 'biz.today.get', 'biz.results.get',
 ] as const satisfies readonly ReadName[];
 /** A stand or stickers we were asked for. */
@@ -3791,13 +3819,14 @@ export const METHODS = {
   'venues.get': { auth: 'public', kind: 'read', errors: ['not_found'] },
   'venues.menu': { auth: 'public', kind: 'read', errors: ['not_found'] },
   'venues.cards': { auth: 'public', kind: 'read', errors: [] },
+  'today.cards': { auth: 'public', kind: 'read', errors: [] },
   'venues.surprise': { auth: 'public', kind: 'read', errors: [] },
   'events.list': { auth: 'public', kind: 'read', errors: [] },
   'events.get': { auth: 'public', kind: 'read', errors: ['not_found'] },
   'stories.list': { auth: 'public', kind: 'read', errors: [] },
   'stories.seen': { auth: 'public', kind: 'write', errors: [], invalidates: ['stories.list'] },
   'saves.list': { auth: 'user', kind: 'read', errors: [] },
-  'saves.set': { auth: 'user', kind: 'write', errors: ['not_found'], invalidates: [...VENUE, 'events.list', 'events.get', 'profile.counts'] },
+  'saves.set': { auth: 'user', kind: 'write', errors: ['not_found', 'expired'], invalidates: [...VENUE, 'events.list', 'events.get', 'profile.counts'] },
   'venues.nearby': { auth: 'public', kind: 'read', errors: ['not_found'] },
   'search.suggest': { auth: 'public', kind: 'read', errors: [] },
   'map.stats': { auth: 'public', kind: 'read', errors: [] },

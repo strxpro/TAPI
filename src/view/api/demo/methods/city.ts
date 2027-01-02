@@ -9,6 +9,7 @@ import {
   marksOf, venueCard, venueDetail, venueRef,
 } from '../rules/venues';
 import { openState } from '../rules/hours';
+import { lotOf } from '../rules/today';
 import { checkTown, inTown } from '../towns';
 
 /** Locations are used for the answer and forgotten. */
@@ -30,15 +31,6 @@ function words(ctx: Ctx, venue: VenueRow): string {
   return plain([venue.name, venue.listing?.fullName ?? '', pl, en, it, ...own, ...traits, venue.district ?? '', venue.tagline.pl, venue.tagline.en, venue.tagline.it, ...diets, ...dishes].join(' · '));
 }
 const matches = (text: string, q: string): boolean => plain(q).split(/\s+/).filter(Boolean).every((word) => text.includes(word));
-
-/** The lot a venue draws for the day: from its id and the date, so it is the same for everybody and nobody can buy a better one. */
-function lotOf(text: string): number {
-  let lot = 2_166_136_261;
-  for (const char of text) lot = Math.imul(lot ^ char.charCodeAt(0), 16_777_619);
-  lot = Math.imul(lot ^ (lot >>> 15), 2_246_822_519);
-  lot = Math.imul(lot ^ (lot >>> 13), 3_266_489_917);
-  return (lot ^ (lot >>> 16)) >>> 0;
-}
 
 export const likes = (interests: readonly InterestId[], venue: VenueRow): number => interests.filter((id) => INTERESTS[id].kinds.includes(venue.kind)).length;
 
@@ -259,23 +251,25 @@ export const city: Handlers = {
           .map((event) => eventCard(ctx, event, at)),
       };
     },
-    'saves.set'(ctx, { type, id, saved, remind }) {
+    'saves.set'(ctx, { type, id, saved, remind, going }) {
       const check = new Check();
       check.oneOf('type', type, ['venue', 'event']);
       check.oneOf('saved', saved, [true, false]);
       if (remind !== undefined) check.oneOf('remind', remind, [true, false]);
+      if (going !== undefined) check.oneOf('going', going, [true, false]);
       check.done();
       const key = `${ctx.me.id}:${type}:${id}`;
       if (!saved) {
         ctx.db.remove('saves', key);
-        return { saved: false, remindAt: null };
+        return { saved: false, remindAt: null, ...(type === 'event' && { going: false }) };
       }
       const venue = type === 'venue' ? ctx.db.get('venues', id) : undefined;
       const event = type === 'event' ? ctx.db.get('events', id) : undefined;
       if (!(venue && maySee(ctx, venue)) && !(event && isVisibleEvent(ctx, event))) return notFound();
+      if (event && going && (event.cancelled || eventEnd(event) <= ctx.now)) return fail('expired', { at: event.cancelled ? null : iso(eventEnd(event)) });
       const old = ctx.db.get('saves', key);
-      ctx.db.put('saves', { ...(old ?? { id: key, personId: ctx.me.id, type, thingId: id, at: ctx.at }), ...(event && remind !== undefined ? { remind } : {}) });
-      return { saved: true, remindAt: event ? remindOf(ctx, event) : null };
+      ctx.db.put('saves', { ...(old ?? { id: key, personId: ctx.me.id, type, thingId: id, at: ctx.at }), ...(event && remind !== undefined ? { remind } : {}), ...(event && going !== undefined ? { goingAt: going ? (old?.goingAt ?? ctx.at) : undefined } : {}) });
+      return { saved: true, remindAt: event ? remindOf(ctx, event) : null, ...(event && { going: ctx.db.get('saves', key)?.goingAt !== undefined }) };
     },
   }),
 };
