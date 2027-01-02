@@ -17,7 +17,8 @@
   .heroIn { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; min-height: min(100svh, 58rem); }
   .act > a:first-child { flex: 0 1 auto; }
   .turn { grid-column: 2; grid-row: 1 / 3; width: 124%; max-width: none; margin: 0 -14% 0 -10%; }
-  .words { align-self: end; } .heroLow { align-self: start; padding-top: 1.75rem; }
+  /* `emOf` counts without the tight spacing of a headline, hence the 0.85. */
+  .words { align-self: end; } .words h1 { font-size: min(13.4vw, 8.75rem, (min(100vw, var(--wrap)) - 2 * var(--edge)) * 0.55 / (var(--em) * 0.85)); } .heroLow { align-self: start; padding-top: 1.75rem; }
 }
 
 /* ── 2. three steps ── */
@@ -83,7 +84,7 @@
 .stand > div { display: grid; gap: var(--space-2); }
 .stand h2 { font-size: var(--t-1); }
 .standPrice { font-family: var(--font-head); font-weight: 900; font-size: var(--t-hero); letter-spacing: -0.045em; line-height: 0.9; }
-@media (min-width: 60rem) { .stand { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: var(--space-5); padding-bottom: 0; } .stand > img { width: 100%; max-width: 40rem; margin-block: 0; } }
+@media (min-width: 60rem) { .stand { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: var(--space-5); padding-bottom: 0; } .stand > img { width: 100%; max-width: 40rem; margin-block: 0; } .stand h2 { font-size: min(var(--t-1), (min(100vw, var(--wrap)) - 2 * var(--edge)) * 0.44 / (var(--em) * 0.85)); } }
 
 /* ── 6. fair play, and a letter ── */
 .rules { display: grid; gap: var(--space-3); padding-block: var(--air); }

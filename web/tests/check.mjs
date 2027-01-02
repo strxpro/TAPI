@@ -300,7 +300,7 @@ try {
     await page.waitForURL(/\/v\//);
     await page.close();
   });
-  await test('no heading breaks a word in two, on any width', async () => {
+  await test('no heading breaks a word in two, leaves the screen or goes under a picture, on any width', async () => {
     const context = await phone('pl-PL', { reducedMotion: 'reduce' });
     const page = await context.newPage();
     for (const [, prefix] of LOCALES) for (const path of [...PAGES, '/z/ZZZZZZZZ', '/v/ksiegarnia-pod-zaczytanym-wielorybem']) {
@@ -309,7 +309,17 @@ try {
         await page.setViewportSize({ width, height: 800 });
         const look = () => page.evaluate(() => {
           const found = [];
+          const stand = document.querySelector('[class*=turn]')?.getBoundingClientRect();
           for (const heading of document.querySelectorAll('h1, h2, h3')) {
+            // A word only for a screen reader lies cut off in a box of one pixel.
+            const last = [...heading.childNodes].filter((n) => n.nodeType === 3 || (n.nodeType === 1 && n.getBoundingClientRect().width > 1)).at(-1);
+            const whole = document.createRange();
+            whole.setStart(heading, 0);
+            whole.setEndAfter(last);
+            const ink = whole.getBoundingClientRect();
+            if (heading.checkVisibility({ visibilityProperty: true }) && ink.right > innerWidth - 12) found.push(`over the edge: ${heading.textContent}`);
+            // The picture of the stand has an empty margin of its own.
+            if (stand && innerWidth >= 960 && heading.tagName === 'H1' && ink.right > stand.left + stand.width * 0.16) found.push(`under the stand: ${heading.textContent}`);
             const walk = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
             for (let node = walk.nextNode(); node; node = walk.nextNode()) for (const word of node.data.matchAll(/[^\s-]+/g)) {
               const range = document.createRange();

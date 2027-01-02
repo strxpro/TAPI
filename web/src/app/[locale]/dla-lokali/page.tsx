@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import Image from 'next/image';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { PlanId } from '@tapi/api/contract';
 import { LeadForm } from '@/components/LeadForm';
 import { Telefon } from '@/components/Telefon';
@@ -14,6 +14,7 @@ import { count, money } from '@/lib/format';
 import { fill, localePath } from '@/lib/i18n';
 import { pageMeta } from '@/lib/meta';
 import { localeOf, type LocaleParams } from '@/lib/page';
+import { emOf, longest } from '@/lib/rzeczy';
 import s from '@/styles/site.module.css';
 import b from '@/styles/biz.module.css';
 import { PLANS, PRICES, TRIAL } from '@tapi/config/business';
@@ -67,7 +68,7 @@ export default async function ForVenues({ params }: LocaleParams) {
       <section className={b.hero}>
         <div className={`${s.wrap} ${b.heroIn}`}>
           <div className={b.words}>
-            <h1>{t.title.split('\n').map((line) => <span key={line} className={b.line}>{line} </span>)}</h1>
+            <h1 style={{ '--em': Math.max(...t.title.split('\n').map(emOf)) } as CSSProperties}>{t.title.split('\n').map((line) => <span key={line} className={b.line}>{line} </span>)}</h1>
             <p className={`${s.row} ${b.act}`}><a className={s.button} href="#start">{fill(t.start, { base: money(0, locale) })}{more}</a><a className={`${s.button} ${s.quiet}`} href="#ceny">{p.title}</a></p>
           </div>
           <div className={b.turn} data-spin={JSON.stringify(FRAMES.map((frame) => frame.src))}>
@@ -161,7 +162,7 @@ export default async function ForVenues({ params }: LocaleParams) {
         <div className={`${s.wrap} ${b.stand}`}>
           <Image src={FRAMES[2] ?? front} alt="" sizes="(min-width: 60rem) 34rem, 80vw" />
           <div>
-            <h2 id="stojak">{t.stand.title}</h2>
+            <h2 id="stojak" style={{ '--em': longest(t.stand.title) } as CSSProperties}>{t.stand.title}</h2>
             <p className={b.standPrice}>{money(PRICES.stand.one, locale)}</p>
             <p className={s.lead}>{fill(t.stand.body, { one: money(PRICES.stand.one, locale), three: money(PRICES.stand.three, locale), courier: money(PRICES.stand.courier, locale) })}</p>
           </div>
