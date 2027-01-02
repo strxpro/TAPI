@@ -15,12 +15,15 @@
 .near-head { position: relative; flex: none; display: flex; align-items: center; gap: 12px; min-height: 66px; padding: 14px var(--edge) 6px; cursor: grab; }
 .near-grip { position: absolute; left: 50%; top: 5px; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 24%, transparent); }
 .near-head > h2 { flex: 1; min-width: 0; font: 900 1.875rem/1 var(--font-head); letter-spacing: -.035em; }
-.near-head > h2 > b { margin-left: 9px; font-weight: 900; color: var(--deep); font-variant-numeric: tabular-nums; }
 .near-back { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--mist); transition: transform var(--press) var(--ease); }
 .near-back:active { transform: scale(.94); }
 .near-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 4px var(--edge) calc(var(--nav-room) + 18px); }
 .near-list::-webkit-scrollbar { display: none; }
 .near-foot { position: absolute; bottom: 0; width: 0; height: var(--nav-room); pointer-events: none; }
+.near-open { display: flex; gap: 6px; margin-bottom: 12px; }
+.near-open > button { flex: 1; text-align: center; min-height: 46px; padding: 0 12px; border-radius: 23px; background: var(--surf); color: var(--ink); box-shadow: 0 0 0 1px var(--hair); font-size: 1rem; font-weight: 800; letter-spacing: -.02em; transition: transform var(--press) var(--ease); }
+.near-open > button:active { transform: scale(.96); }
+.near-open > button[aria-checked=true] { background: var(--ink); color: var(--mist); }
 .near-ask { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 11px; margin-bottom: 12px; padding: 0 18px; border-radius: var(--r-mid); background: var(--ink); color: var(--mist); font-size: 1.0625rem; font-weight: 750; letter-spacing: -.015em; text-align: left; transition: transform var(--press) var(--ease); }
 .near-ask:active { transform: scale(.98); }
 .near-ask[data-busy] { opacity: .6; }
@@ -78,7 +81,14 @@
 .band-far > small { margin-top: 4px; font-size: 13px; font-weight: 650; white-space: nowrap; }
 .band-day { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 15px; background: var(--surf); color: var(--ink); }
 
-/* A low phone: the round things keep to the sides, so the chosen pin has the middle for itself. */
+/* A low phone: who, how far, until when, and the way in. A touch unfolds the rest. */
+.tuz[data-row] { flex-direction: row; align-items: center; padding-right: 10px; }
+.tuz[data-row] .tuz-in { align-self: stretch; align-items: center; padding: 8px 8px 8px 12px; }
+.tuz[data-row] .tuz-say > span:first-child { min-width: 0; }
+.tuz[data-row] .tuz-note { flex-wrap: nowrap; white-space: nowrap; }
+.tuz[data-row] .tuz-note > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tuz[data-row] > .tuz-go { flex: none; min-height: 48px; padding: 0 18px; border-radius: 18px; background: var(--ink); color: var(--mist); font-size: 1rem; font-weight: 800; letter-spacing: -.015em; transition: transform var(--press) var(--ease-spring); }
+.tuz[data-row] > .tuz-go:active { transform: scale(.94); }
 .tuz[data-small] .tuz-in { padding: 10px 12px 0 14px; }
 .tuz[data-small] .tuz-do { padding: 6px 10px 10px; }
 .tuz[data-small] .tuz-do > button { min-height: 44px; }

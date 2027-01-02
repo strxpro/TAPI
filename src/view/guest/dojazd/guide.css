@@ -7,6 +7,11 @@
 /* The ground goes into the light of the sky before it ends. */
 .gd-sky { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(var(--full) calc(60% - 238px), color-mix(in srgb, var(--full) 72%, transparent) calc(60% - 196px), transparent calc(60% - 118px)); }
 .gd-goal, .gd-ball { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; pointer-events: none; }
+.gd-goal > em { position: absolute; left: 0; top: 5px; transform: translateX(-50%); padding: 2px 9px 3px; border-radius: 11px; background: var(--surf); color: var(--ink); font-style: normal; font-size: 15px; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gd-goal[data-edge=left] > em::before { content: '‹ '; }
+.gd-goal[data-edge=right] > em::after { content: ' ›'; }
+/* In the last hundred metres the number is the headline. */
+.gd:is([data-close], [data-done]) .gd-goal > em { display: none; }
 .gd-ball { z-index: 3; }
 .gd-ball > i { position: absolute; }
 .gd-ball > i:last-child { left: -31px; top: -54px; transform-origin: 50% 86%; }
@@ -43,9 +48,6 @@
 .gd-track > span { position: absolute; left: 1px; top: 6px; width: calc(100% - 36px); pointer-events: none; transform: translateX(calc(var(--at) * 100%)); }
 .gd-track > span .dj-ball { display: block; }
 .gd-track:focus-visible { outline: 3px solid var(--deep); outline-offset: 2px; border-radius: 14px; }
-.gd-say { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; }
-.gd-say > span { text-wrap: balance; font-size: var(--t-small); line-height: 1.25; font-weight: 680; }
-.gd-say > :last-child { width: auto; }
 .gd-weak { font-size: var(--t-small); font-weight: 680; }
 .gd-next { display: grid; gap: 8px; padding-top: 4px; }
 .gd-do { display: grid; grid-template-columns: 54px 1fr 54px; align-items: center; gap: 10px; }

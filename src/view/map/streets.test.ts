@@ -8,7 +8,7 @@ import { DATA as pszczyna } from '../assets/mapy/pl-pszczyna';
 import { DATA as skoczow } from '../assets/mapy/pl-skoczow';
 import { distanceM } from './geo';
 import type { MiniData } from './mini';
-import { bearing, findWay, follow, headingAt, minutesOf, nextTurn, openStreets, openStreetsSoftly, spotAt, wholeM, type Spot, type Streets } from './streets';
+import { bearing, bendsOf, findWay, follow, headingAt, minutesOf, nextTurn, openStreets, openStreetsSoftly, spotAt, wholeM, type Spot, type Streets } from './streets';
 
 /* A town of a few streets, written the way tools/mapy writes it. One unit is about 2.5 m here. */
 const LETTERS = ' !#$%&()*+,-./0123456789:;=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~';
@@ -119,8 +119,25 @@ test('Kraków: z Rynku na Józefa idzie się Grodzką', () => {
   const streets = openStreets(krakow);
   const way = findWay(streets, { lat: 50.0614, lng: 19.9372 }, { lat: 50.0515, lng: 19.9455 }, 'walk')!;
   assert.ok(way.metres > 1400 && way.metres < 1900, `${way.metres} m`);
-  assert.deepEqual(way.turns.flatMap(({ street }) => street ?? []), ['Grodzka', 'Józefa']);
+  const names = way.turns.flatMap(({ street }) => street ?? []);
+  assert.deepEqual(names.filter((name, i) => name !== names[i - 1]), ['Grodzka', 'Józefa']);
   assert.ok(findWay(streets, { lat: 52.2297, lng: 21.0122 }, { lat: 50.0515, lng: 19.9455 }, 'walk') === null, 'z Warszawy nie ma drogi po tej mapie');
+});
+
+test('każdy zakręt drogi jest powiedziany, także do Siorba przez Dietla i Miodową', () => {
+  const streets = openStreets(krakow);
+  const ends: [number, number][] = [[50.05369, 19.94796], [50.0515, 19.9455], [50.0497, 19.9448], [50.0665, 19.945], [50.0571, 19.9262]];
+  for (const from of [[50.0619, 19.9369], [50.0553, 19.9379]] as const) {
+    for (const to of ends) {
+      const way = findWay(streets, { lat: from[0], lng: from[1] }, { lat: to[0], lng: to[1] }, 'walk')!;
+      for (const { m, turn } of bendsOf(way)) {
+        if (m <= 4 || way.metres - m <= 8) continue;
+        const said = way.turns.some((one) => Math.abs(one.m - m) < 18 && (one.side === 'back' || one.side.includes('left') === turn < 0));
+        assert.ok(said, `${to}: ${Math.round(turn)}° po ${Math.round(m)} m z ${Math.round(way.metres)} bez słowa`);
+      }
+      if (to === ends[0] && from[0] > 50.06) assert.deepEqual(way.turns.slice(-2).map(({ side, street }) => [side, street]), [['right', undefined], ['right', 'Miodowa']]);
+    }
+  }
 });
 
 test('każde miasto z własną mapą: prawie wszędzie da się dojść, nie krócej niż w linii prostej i bez wielkich kółek', () => {

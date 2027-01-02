@@ -65,7 +65,6 @@ export default function Guide({ params, active, entryKey }: ScreenProps<'guest.g
   const [m, setM] = useState(0);
   const [close, setClose] = useState(false);
   const [loose, setLoose] = useState(false);
-  const [touched, setTouched] = useState(false);
   const [arrived, setArrived] = useState(false);
 
   /* ── where the phone is on the way ── */
@@ -156,8 +155,8 @@ export default function Guide({ params, active, entryKey }: ScreenProps<'guest.g
     <div className="gd" data-morph="way-guide" data-close={close || undefined} data-done={done || undefined} {...barwa(hue)}>
       {found.state === 'way' ? (
         <Scene
-          ref={scene} found={found} hue={hue} ribbon={TRAVEL_HUE[mode]} live={on?.m ?? null} loose={loose} aside={on && on.aside > 6 && on.aside < ASTRAY ? spot : null} still={arrived} goal={goal}
-          onMove={onMove} onLoose={() => setLoose(true)} onTouched={() => setTouched(true)}
+          ref={scene} found={found} hue={hue} ribbon={TRAVEL_HUE[mode]} live={on?.m ?? null} loose={loose} still={arrived} goal={goal} far={f.distance}
+          onMove={onMove} onLoose={() => setLoose(true)}
         />
       ) : <div className="gd-blank">{found.state === 'opening' ? <Kulka size={96} /> : goal}</div>}
 
@@ -165,6 +164,7 @@ export default function Guide({ params, active, entryKey }: ScreenProps<'guest.g
         {found.state === 'opening' ? <p className="gd-one">{t('opening')}</p>
           : !way ? <div className="gd-words"><strong>{t('noWay')}</strong><span>{t('noWayText')}</span></div>
             : done ? <div className="gd-words gd-there"><strong>{t(arrived ? 'arrived' : 'itsHere')}</strong><span>{t(arrived ? 'arrivedText' : 'itsHereText', { name: params.name })}</span></div>
+              : middle ? <div className="gd-words"><strong>{t('preview')}</strong><span>{t('middle')}</span></div>
               : close ? <div className="gd-last"><strong>{f.distance(straight ?? left)}</strong><span>{t('closeText')}</span></div>
                 : (
                   <>
@@ -188,13 +188,14 @@ export default function Guide({ params, active, entryKey }: ScreenProps<'guest.g
           </div>
         ) : way ? (
           <>
-            <Track share={way.metres ? m / way.metres : 0} hue={TRAVEL_HUE[mode]} label={t('way')} text={t('leftM', { distance: f.distance(left) })} onHold={(part) => { setTouched(true); if (on) setLoose(true); scene.current?.hold(part * way.metres); }} />
-            <p className="gd-facts"><b>{f.duration(minutes)}</b><span>{t('leftM', { distance: f.distance(left) })}<br />{t('at', { time: f.time(new Date(Date.now() + minutes * MINUTE).toISOString()) })}</span></p>
+            <Track share={way.metres ? m / way.metres : 0} hue={TRAVEL_HUE[mode]} label={t('way')} text={t('leftM', { distance: f.distance(left) })} onHold={(part) => { if (on) setLoose(true); scene.current?.hold(part * way.metres); }} />
+            {/* Nobody starts from the middle of the town: no hour is promised there. */}
+            {middle ? null : <p className="gd-facts"><b>{f.duration(minutes)}</b><span>{t('leftM', { distance: f.distance(left) })}<br />{t('at', { time: f.time(new Date(Date.now() + minutes * MINUTE).toISOString()) })}</span></p>}
           </>
         ) : null}
         {way && !arrived ? (
           middle ? (
-            <div className="gd-say"><span>{touched ? t('preview') : t('previewHow')}</span><Button look="soft" size="small" busy={busy} onPress={() => (feel('dotyk'), void ask())}>{t('withMe')}</Button></div>
+            <Button icon="near" busy={busy} onPress={() => (feel('dotyk'), void ask())}>{t('fromMe')}</Button>
           ) : loose ? <Button look="soft" icon="near" onPress={() => (feel('zatrzask'), setLoose(false))}>{t('backToMe')}</Button>
             : me && me.accuracyM > 60 ? <p className="gd-weak">{t('weak')}</p> : null
         ) : null}

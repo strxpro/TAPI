@@ -205,6 +205,8 @@ export interface CityMapProps {
 
   /** `accuracyM` draws the honest circle around the dot. */
   user?: (LatLng & { accuracyM?: number }) | null;
+  /** What stands there instead of the blue dot; its middle is the place. Always over the pins. */
+  userNode?: ReactNode;
   route?: MapRoute | null;
 
   /** What the guest has found; everything else lies under ice. `undefined` = no ice at all, `null` = a guest without visits. */

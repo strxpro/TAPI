@@ -43,6 +43,12 @@ export const isShut = ({ open, why }: Pick<VenuePin, 'open' | 'why'>): boolean =
 export const closestFirst = <T extends LatLng>(all: readonly T[], from: LatLng): T[] =>
   all.map((one) => ({ one, far: metresBetween(from, one) })).sort((a, b) => a.far - b.far).map(({ one }) => one);
 
+/** What can be entered now, then what may be open, then what is shut: each from the nearest on. */
+export function openFirst(pins: readonly VenuePin[], from: LatLng): VenuePin[] {
+  const rank = (pin: VenuePin) => (pin.open ? 0 : isShut(pin) ? 2 : 1);
+  return closestFirst(pins, from).sort((a, b) => rank(a) - rank(b));
+}
+
 export function usePlaces() {
   const { town } = useTown();
   const query = useQuery('venues.pins', { town: town.id });
@@ -50,25 +56,10 @@ export function usePlaces() {
   return { query, pins, town };
 }
 
-export interface Discovery {
-  quarters: { seen: number; all: number };
-  places: { seen: number; all: number };
-  /** 0–1: quarters, the thing the fog is made of. */
-  share: number;
-}
-export function useDiscovery(pins: readonly VenuePin[]): Discovery {
-  const signedIn = Boolean(useSession()?.me);
-  const town = useTown().town.id;
-  const { data: fog, status } = useQuery('tap.fog', { town }, { enabled: signedIn });
-  // The number is known even when the picture of the fog has not come.
-  const counted = useQuery('map.stats', { town }, { enabled: signedIn && status === 'error' }).data?.my?.quarters;
-  return useMemo(() => {
-    const all = fog?.total ?? counted?.all ?? new Set(pins.map((pin) => fogCell(pin.lat, pin.lng))).size;
-    const seen = Math.min(fog?.cells.length ?? counted?.seen ?? 0, all);
-    // Only a sign can be touched, and a place from our list has none yet.
-    const ours = pins.filter((pin) => !pin.listed);
-    return { quarters: { seen, all }, places: { seen: ours.filter((pin) => pin.visited).length, all: ours.length }, share: all ? seen / all : 0 };
-  }, [fog, counted, pins]);
+/** How many places are mine already. Only a sign can be touched, and a place from our list has none yet. */
+export function discovered(pins: readonly VenuePin[]): { seen: number; all: number } {
+  const ours = pins.filter((pin) => !pin.listed);
+  return { seen: ours.filter((pin) => pin.visited).length, all: ours.length };
 }
 
 /** "5,0": always with one digit, so that the pins, the list and the card say the same. */

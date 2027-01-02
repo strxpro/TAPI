@@ -91,7 +91,10 @@ test('mapy, które się nie otworzą, mówią to i arkusz zostaje', { ...phone, 
 test('bez lokalizacji to podgląd: palec ciągnie miasto, pasek przenosi, na końcu jest cel', phone, async (h) => {
   await show(h, 'guest.guide', { ...ZORZYK, mode: 'walk' });
   await expect(guide(h).locator('.gd-scene[data-in]')).toHaveCount(1);
-  await expect(guide(h).locator('.gd-words')).toContainText(/w\s(lewo|prawo)/);
+  // Nobody knows where the guest is: no hour and no turns to follow, one button that changes it.
+  await expect(guide(h).locator('.gd-words')).toContainText(/Podgląd trasy\s*od środka miasta/);
+  await expect(guide(h)).not.toContainText(/w\s(lewo|prawo)|\d:\d\d/);
+  await expect(button(h, 'Licz ode mnie')).toBeVisible();
   await h.wait(1600);
   const before = await at(h);
   const finger = await h.finger({ x: 200, y: 440 });
@@ -99,7 +102,6 @@ test('bez lokalizacji to podgląd: palec ciągnie miasto, pasek przenosi, na ko�
   await finger.move(0, 0, 200);
   await expect.poll(() => at(h)).toBeGreaterThan(before + 3);
   await finger.up();
-  await expect(guide(h)).toContainText('Podgląd od środka miasta');
   const road = await guide(h).getByRole('slider').boundingBox();
   await h.page.touchscreen.tap(road.x + road.width - 8, road.y + road.height / 2);
   await expect(guide(h).getByText('To tutaj')).toBeVisible();
@@ -143,6 +145,8 @@ test('mały telefon, duże litery i mniej ruchu: oba pola pod palcem', { ...phon
   await expect(way(h).getByRole('button', { name: 'Apri nelle mappe' })).toBeInViewport({ ratio: 0.9 });
   expect(await h.page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await h.tap(way(h).getByRole('button', { name: 'Guidami in TAPI' }));
+  // Asked once, before the way begins.
+  await h.tap(button(h, 'Più tardi'));
   await expect.poll(() => screenName(h)).toBe('guest.guide');
-  await expect(guide(h).locator('.gd-words')).toContainText(/a\s(destra|sinistra)/);
+  await expect(guide(h).locator('.gd-words')).toContainText('Anteprima');
 });

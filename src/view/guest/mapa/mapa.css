@@ -19,10 +19,12 @@
 .map .tmap-credit, .map .tmap-note { --_h: var(--_page); padding: 0; background: none; font-size: 10px; line-height: 13px; font-weight: 550; letter-spacing: -.01em; white-space: nowrap; text-shadow: 1px 0 0 var(--_h), -1px 0 0 var(--_h), 0 1px 0 var(--_h), 0 -1px 0 var(--_h), 0 0 4px var(--_h); }
 /* Said by the pill under the kinds, where no card can cover it. */
 .map .tmap-note { display: none; }
-.map-offline { position: absolute; z-index: 5; left: 50%; top: calc(var(--safe-top, 0px) + 128px); transform: translateX(-50%); max-width: calc(100% - 2 * var(--edge)); min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 13px; border-radius: 22px; background: var(--surf); color: var(--ink); font-size: var(--t-small); font-weight: 680; white-space: nowrap; box-shadow: 0 10px 24px -14px var(--cast), 0 0 0 1px var(--hair); animation: k-in var(--quick) linear both; transition: opacity var(--fade), scale var(--press) var(--ease); }
-.map-offline:active { scale: .96; }
-.map-offline > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.map-offline > b { flex: none; padding: 7px 12px 8px; border-radius: 16px; background: var(--ink); color: var(--mist); font-weight: 780; }
+.map-offline { position: absolute; z-index: 5; left: var(--edge); top: calc(var(--safe-top, 0px) + 128px); max-width: calc(100% - 2 * var(--edge)); display: flex; align-items: center; border-radius: 22px; background: var(--surf); color: var(--ink); font-size: var(--t-small); font-weight: 700; box-shadow: 0 10px 24px -14px var(--cast), 0 0 0 1px var(--hair); }
+.map-offline > button { min-height: 44px; min-width: 44px; display: flex; align-items: center; gap: 8px; padding: 0 13px; text-align: left; }
+.map-offline > button > span { text-wrap: pretty; }
+.map-offline > .map-again { flex: none; min-height: 34px; margin: 5px; border-radius: 17px; background: var(--ink); color: var(--mist); font-weight: 780; }
+.map-offline > .map-again::before { content: ''; position: absolute; inset: 0 0 0 auto; width: 110px; }
+.map-offline > button:active { scale: .96; }
 .map-all[data-dialing] .map-offline { opacity: 0; pointer-events: none; }
 .map-all[data-dialing] .tmap-foot { opacity: 0; }
 
@@ -49,6 +51,7 @@
 .map-kinds > button:active { transform: scale(.94); }
 .map-kinds > button[aria-checked=true] { background: var(--full); color: var(--onfull); }
 .map-kinds > button[aria-checked=true]:first-child { background: var(--ink); color: var(--mist); }
+.map-kinds > button[data-new]::after { content: ''; width: 11px; height: 11px; margin-right: -4px; border-radius: 50%; background: var(--full); }
 .map-kinds b { font-size: 1rem; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
 
 /* ── round things on the map ── */
@@ -56,10 +59,17 @@
 .map-round:active, .map-list:active { scale: .94; }
 .map-round[data-on] { color: var(--deep); }
 .map-round[data-busy]::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--full); animation: map-ping 1.2s var(--ease) infinite; }
-.map-list { flex: none; min-width: 50px; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; border-radius: 25px; background: var(--surf); color: var(--ink); box-shadow: 0 10px 24px -14px var(--cast), 0 0 0 1px var(--hair); transition: scale var(--press) var(--ease); }
-/* The word is what the button does; under it how many there are. In a circle of 50 px it cannot grow with the letters of the phone without end. */
-:is(.map-list, .map-round) > small { font-size: min(.8125rem, 15px); font-weight: 780; line-height: 1.1; letter-spacing: -.01em; }
-.map-list > b { font: 900 min(1.0625rem, 19px)/1 var(--font-head); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.map-gap { flex: 1; }
+/* The list, and the one number on the map: what is open and how far it was looked for. */
+.map-list { flex: 1; min-width: 0; height: 50px; display: flex; align-items: center; gap: 10px; padding: 0 14px 0 15px; border-radius: 25px; background: var(--surf); color: var(--ink); text-align: left; box-shadow: 0 10px 24px -14px var(--cast), 0 0 0 1px var(--hair); transition: scale var(--press) var(--ease); }
+.map-list > span { min-width: 0; display: flex; flex-direction: column; }
+.map-list b { font-size: min(1rem, 18px); font-weight: 820; line-height: 1.15; letter-spacing: -.02em; }
+.map-list small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: min(var(--t-small), 15px); font-weight: 620; line-height: 1.2; }
+/* In a circle of 50 px the word cannot grow with the letters of the phone without end. */
+.map-round > small { font-size: min(.8125rem, 15px); font-weight: 780; line-height: 1.1; letter-spacing: -.01em; }
+/* Me: my face, or „Ja”, in the blue everybody knows from a map. */
+.map-self { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--surf); box-shadow: 0 0 0 4px var(--tmap-user), 0 0 0 6px var(--white), 0 8px 18px -4px var(--cast); }
+.map-self > b { color: var(--tmap-user); font: 900 17px/1 var(--font-head); letter-spacing: -.02em; }
 /* Friends stand at the shoulder of the pin of their place. */
 .map-friends { position: relative; display: flex; padding: 5px; transform: translate(calc(50% + 12px), -18px); transition: transform 320ms var(--ease-spring); }
 .map-friends[data-by=chosen] { transform: translate(calc(50% + 32px), -46px); }
@@ -119,23 +129,6 @@
 .sift[aria-pressed=true] > small { color: inherit; }
 .sift:disabled { opacity: .5; }
 
-.folk { display: flex; flex-direction: column; gap: 10px; }
-.folk > section { border-radius: var(--r-card); background: var(--pale); color: var(--ink); overflow: hidden; }
-.folk > section > button, .folk-row > .folk-one { width: 100%; min-height: 62px; display: flex; align-items: center; gap: 12px; padding: 8px 16px 8px 12px; text-align: left; }
-.folk-at { background: var(--full); color: var(--onfull); }
-.folk-at > .podpis { flex: 1; }
-.folk-row { display: flex; align-items: center; padding-right: 8px; }
-.folk-row > .folk-one { flex: 1; min-width: 0; padding-right: 4px; }
-.folk-one > span:nth-child(2), .folk-rank > b { flex: 1; min-width: 0; }
-.folk button:active { opacity: .82; }
-.folk-one b { display: block; font-size: 1.0625rem; font-weight: 750; letter-spacing: -.015em; }
-.folk-one small { font-size: var(--t-small); font-weight: 600; }
-.folk-rank { min-height: 66px; display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-radius: var(--r-card); background: var(--full); color: var(--onfull); text-align: left; }
-.folk-rank > b { font: 850 1.1875rem/1.1 var(--font-head); letter-spacing: -.025em; }
-.folk-rank small { display: block; font: 650 var(--t-small)/1.2 var(--font-text); letter-spacing: 0; }
-.folk-rank > span { display: flex; }
-.folk-rank > span > * { border: 2px solid var(--white); border-radius: 50%; box-sizing: content-box; }
-.folk-rank > span > * + * { margin-left: -10px; }
 
 @keyframes map-in { from { opacity: 0; transform: translateY(12px); } }
 @keyframes map-ping { from { transform: scale(1); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }

@@ -1,6 +1,6 @@
 /** „Twoja mapa”: how many places of the town are already mine, which ones still lie under the ice, the numbers behind it and the districts one by one. */
 import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react';
-import { districtAt, metresBetween, useQuery, useSession, useTown, type Here } from '../../api';
+import { metresBetween, useSession, useTown, type Here } from '../../api';
 import { useTrail } from '../../map';
 import type { VenuePin } from '../../api/contract';
 import { POINTS } from '../../config/business';
@@ -12,8 +12,7 @@ import type { SheetProps } from '../../shell/sheets';
 import { barwa } from '../../theme';
 import { ICE_BOX, SPLINTERS } from '../lokal/ice';
 import { copy } from './copy';
-import { inTown, useDiscovery, usePlaces } from './places';
-import { Ring } from './Ring';
+import { discovered, inTown, usePlaces } from './places';
 import './mapa.css';
 import './uncovered.css';
 
@@ -40,14 +39,11 @@ function useHere(): Here | null {
 export default function Uncovered({ close }: SheetProps<'uncovered'>) {
   const t = useT(copy);
   const f = useFormat();
-  const { pins: everywhere, town } = usePlaces();
+  const { pins: everywhere } = usePlaces();
   const pins = useMemo(() => everywhere.filter((pin) => !pin.listed), [everywhere]);
-  const { quarters, places, share } = useDiscovery(pins);
-  const my = useQuery('map.stats', { town: town.id }).data?.my;
+  const places = useMemo(() => discovered(pins), [pins]);
   const here = useHere();
   const { trail, forget } = useTrail(useSession()?.me?.id ?? null);
-  const name = f.pick(town.name);
-  const district = useMemo(() => (here ? districtAt(here, pins) : null), [here, pins]);
   const album = useMemo(() => {
     const far = (pin: VenuePin) => (here ? metresBetween(here, pin) : 0);
     const sorted = [...pins].sort((a, b) => far(a) - far(b));
@@ -64,17 +60,6 @@ export default function Uncovered({ close }: SheetProps<'uncovered'>) {
     return [...found].sort(([a, x], [b, y]) => y.seen / y.all - x.seen / x.all || y.all - x.all || a.localeCompare(b));
   }, [pins]);
 
-  const ahead = quarters.all - quarters.seen;
-  const left = places.all - places.seen;
-  const stats = [
-    { value: `${quarters.seen}/${quarters.all}`, name: t('quarters') },
-    { value: f.number(ahead, 0), name: t('ahead', { count: ahead }) },
-    ...(my ? [
-      { value: f.number(my.saved, 0), name: t('saved', { count: my.saved }) },
-      { value: f.number(my.followed, 0), name: t('followed', { count: my.followed }) },
-      { value: f.number(my.discoveryPoints, 0), name: t('discovery', { count: my.discoveryPoints }) },
-    ] : []),
-  ];
   const tap = () => {
     close();
     router.select('guest.tap');
@@ -96,20 +81,14 @@ export default function Uncovered({ close }: SheetProps<'uncovered'>) {
   return (
     <div className="un">
       <header>
-        <div>
-          <h1>{t('yourMap')}</h1>
-          <p className="un-count"><b>{f.number(places.seen, 0)}</b><span>{t('ofAll', { all: places.all })}<small>{t('known', { count: places.seen })}</small></span></p>
-        </div>
-        <Ring value={share} size={104} stroke={13} dot><b>{Math.round(share * 100)}%</b><small>{t('uncovered')}</small></Ring>
+        <h1>{t('yourMap')}</h1>
+        <p className="un-count"><b>{f.number(places.seen, 0)}</b><span>{t('ofFound', { all: places.all })}</span></p>
+        {places.seen < places.all ? null : <p>{t('leftNone')}</p>}
       </header>
-      <p className="un-where">{district ? t('youIn', { city: name, district }) : t(quarters.seen ? 'fogMoves' : 'fogStands', { city: name })}{places.seen ? <b>{left ? t('leftHere', { count: left }) : t('leftNone')}</b> : null}</p>
       {album.missing.length ? <section><h2>{t('missing')}</h2><ul className="un-pins">{album.missing.map(pinOf)}</ul></section> : null}
       <Button icon="scan" onPress={tap}>{t('toTap')}</Button>
       <p className="un-hint">{t('hint', { points: POINTS.visit + POINTS.firstVisit })}</p>
       {album.mine.length ? <section><h2>{t('mine')}</h2><ul className="un-pins">{album.mine.map(pinOf)}</ul></section> : null}
-      <dl className="un-stats">
-        {stats.map((stat) => <div key={stat.name}><dt>{stat.name}</dt><dd>{stat.value}</dd></div>)}
-      </dl>
       {districts.length ? (
         <section>
           <h2>{t('districts')}</h2>

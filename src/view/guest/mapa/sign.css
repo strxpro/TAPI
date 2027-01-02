@@ -38,6 +38,7 @@
 .sign[data-form=door] .sign-plate { padding: 9px 9px 8px; border-radius: 18px; max-width: 190px; }
 .sign[data-form=door] .sign-plate > b { max-width: 172px; font-size: 17px; line-height: 21px; }
 .sign-plate > em { display: flex; align-items: center; gap: 5px; margin: 6px 0 3px; padding: 7px 14px 8px; border-radius: 13px; background: var(--full); color: var(--onfull); font-style: normal; font-size: 15px; line-height: 18px; font-weight: 750; }
+.sign-plate[data-over] { top: auto; bottom: calc(100% + 7px); }
 @keyframes sign-say { from { opacity: 0; transform: translateX(-50%) translateY(-6px); } }
 
 /* On a low phone the name in big letters is right under the pin, on the card, and the pin leaves room for the ring. */

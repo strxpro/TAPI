@@ -20,6 +20,8 @@ interface Props {
   /** A low phone: a smaller picture, the same buttons. */
   small: boolean;
   width: number;
+  /** The card is one row: a touch makes it whole. */
+  onUnfold?(): void;
 }
 /** The frame of the photograph, px. */
 const FRAME = { tall: 112, small: 66 } as const;
@@ -51,7 +53,7 @@ function useKeep(pin: VenuePin): { on: boolean; toggle(): void } {
 }
 
 /** The whole card is the way in. The buttons lie on it. */
-export function Card({ pin, distance, middle, small, width }: Props) {
+export function Card({ pin, distance, middle, small, width, onUnfold }: Props) {
   const t = useT(copy);
   const f = useFormat();
   const w = glossary[useLocale()];
@@ -69,6 +71,18 @@ export function Card({ pin, distance, middle, small, width }: Props) {
     if (venue) rememberVenues([venue]);
     if (el.current) router.push('guest.venue', { venueId: pin.id }, pressOf(event, el.current, `venue-${pin.id}`));
   };
+  if (onUnfold) return (
+    <div ref={el} className="tuz" data-row="" data-morph={middle ? `venue-${pin.id}` : undefined} data-closed={isShut(pin) || undefined} {...barwa(pin)}>
+      <button type="button" className="tuz-in" data-press="" aria-expanded={false} aria-label={`${pin.name}. ${facts.join('. ')}`} onClick={() => (feel('rosnie'), onUnfold())}>
+        <ZnakLokalu venue={pin} size={46} />
+        <span className="tuz-say">
+          <span data-share="name"><Nazwa as="span" max={21} lines={2} width={width - 46 - 138} height={42 * zoom()}>{pin.name}</Nazwa></span>
+          <small className="tuz-note">{far ? <b>{far}</b> : null}<span>{opening}</span></small>
+        </span>
+      </button>
+      <button type="button" className="tuz-go" data-press="" onClick={(event) => (feel('rosnie'), enter(event))}>{t('enter')}</button>
+    </div>
+  );
   return (
     <div ref={el} className="tuz" data-small={small || undefined} data-morph={middle ? `venue-${pin.id}` : undefined} data-closed={isShut(pin) || undefined} {...barwa(pin)}>
       <button type="button" className="tuz-in" data-press="" aria-label={`${pin.name}. ${facts.join('. ')}`} onPointerDown={() => feel('ugiecie')} onClick={enter}>

@@ -10,14 +10,28 @@ const choose = async (h, id) => {
   await expect(middle(h)).toBeVisible();
   await h.wait(900);
 };
-/** Places, people, ice: the switch with the ball. */
-const mode = (h, name) => top(h).getByRole('radiogroup', { name: 'O czym jest mapa' }).getByRole('radio', { name });
+/** People and the ice stand at the end of the row of kinds. */
+const mode = (h, name) => top(h).getByRole('radiogroup', { name: 'Co pokazać' }).getByRole('radio', { name });
+const pick = async (h, name) => {
+  const one = mode(h, name);
+  await one.evaluate((el) => el.scrollIntoView({ inline: 'center', block: 'nearest' }));
+  await h.wait(350);
+  await h.tap(one);
+};
 const ring = (h) => top(h).getByRole('slider', { name: 'Krąg minut pieszo' });
+const range = async (h) => {
+  await h.tap(button(h, 'Zasięg'));
+  await expect(ring(h)).toBeVisible();
+  await h.wait(900);
+};
 /** The ring as wide as the town: every place is in the deck. */
 const whole = async (h) => {
-  await ring(h).focus();
-  for (let i = 0; i < 6; i++) await h.page.keyboard.press('ArrowUp');
+  await range(h);
+  const more = button(h, 'Dalej, większy krąg');
+  for (let i = 0; i < 6 && await more.isEnabled(); i++) await h.tap(more), await h.wait(350);
   await expect(ring(h)).toHaveAttribute('aria-valuetext', /^Całe miasto/);
+  await h.tap(button(h, 'Gotowe'));
+  await expect(middle(h)).toBeVisible();
   await h.wait(900);
 };
 
@@ -31,16 +45,16 @@ test('G-MAPA-02 postęp równa się prawdziwym wizytom, a bez wizyt ekran mówi,
   await show(h, 'guest.map');
   // A place from our list has no stand yet: there is nothing to touch, so it is not counted.
   const all = (await pins(h)).filter((pin) => !pin.listed);
-  await h.tap(mode(h, /^Odkryte/));
-  await expect(button(h, new RegExp(`^Odkryta mapa\\. Kwartały: 0 z \\d+\\. Miejsca: 0 z ${all.length}\\. Stuknij w lokalu, a lód pęknie\\.$`))).toBeVisible();
+  await pick(h, /^Odkryte/);
+  await expect(button(h, new RegExp(`^Odkryte miejsca: 0 z ${all.length}\\. Odwiedź lokal i zbliż telefon`))).toBeVisible();
   await signIn(h);
   for (const { code } of (await stands(h)).slice(0, 2)) await call(h, 'tap.checkIn', { code });
-  await expect(button(h, new RegExp(`Miejsca: 2 z ${all.length}`))).toBeVisible();
-  // One touch deeper: how many, which ones are still under the ice, the numbers and the districts.
+  await expect(button(h, new RegExp(`^Odkryte miejsca: 2 z ${all.length}\\.`))).toBeVisible();
+  // One touch deeper: how many, which ones are still under the ice, and the districts.
   await h.wait(3500);
-  await h.tap(button(h, /^Odkryta mapa/));
+  await h.tap(button(h, /^Odkryte miejsca/));
   const open = h.page.getByRole('dialog').last();
-  await expect(open.locator('.un-count')).toHaveText(`2z ${all.length}odkryte miejsca`);
+  await expect(open.locator('.un-count')).toHaveText(`2z ${all.length} odkrytych`);
   const iced = open.getByRole('button', { name: /pod lodem\. Pokaż na mapie$/ });
   await expect(iced).toHaveCount(Math.min(12, all.length - 2));
   await expect(open.getByRole('button', { name: /Masz stempel\. Pokaż na mapie$/ })).toHaveCount(2);
@@ -60,10 +74,11 @@ test('G-MAPA-03 filtr zmienia listę i pinezki od razu', phone, async (h) => {
   const kind = top(h).getByRole('radio', { name: 'Kawa' });
   await h.tap(kind);
   await expect(kind).toHaveAttribute('aria-checked', 'true');
-  await expect(top(h).locator('.map-list')).toContainText(String(coffee.length));
+  const open = coffee.filter((pin) => pin.open).length;
+  await expect(top(h).locator('.map-list')).toContainText(open ? `${open} otwart` : `${coffee.length} miejsc`);
   await h.wait(600);
   expect(coffee.map(({ name }) => name)).toContain((await middle(h).getByRole('button').first().getAttribute('aria-label')).split('. ')[0]);
-  await h.tap(button(h, 'Lista'));
+  await h.tap(top(h).locator('.map-list'));
   const list = top(h).getByRole('list', { name: 'Miejsca na mapie' });
   await expect(list.getByRole('listitem')).toHaveCount(coffee.length);
   for (const pin of coffee) await expect(list).toContainText(pin.name);
@@ -81,8 +96,8 @@ test('G-MAPA-04 zły lokal jest pominięty, reszta stoi', phone, async (h) => {
     };
   });
   await show(h, 'guest.map');
-  await h.tap(mode(h, /^Odkryte/));
-  await expect(button(h, new RegExp(`Miejsca: 0 z ${all.length}\\.`))).toBeVisible();
+  await pick(h, /^Odkryte/);
+  await expect(button(h, new RegExp(`^Odkryte miejsca: 0 z ${all.length}\\.`))).toBeVisible();
 });
 
 test('G-MAPA-05 karuzela idzie za palcem, mapa jedzie z nią, a w dół chowa się pod menu', phone, async (h) => {
@@ -153,7 +168,7 @@ test('W-05 brak odpowiedzi: jest „Spróbuj ponownie” i wraca', { ...phone, a
   await h.page.evaluate(() => window.addEventListener('pointerdown', () => { globalThis.__tapiFaults = {}; }, { capture: true, once: true }));
   await h.tap(button(h, 'Spróbuj ponownie'));
   await expect(middle(h)).toBeVisible();
-  await expect(top(h).locator('.krag-ball')).toBeVisible();
+  await expect(button(h, 'Zasięg')).toBeVisible();
 });
 
 test('G-MAPA-03 pinezka przyprowadza swoją kartę', phone, async (h) => {
@@ -173,7 +188,7 @@ test('G-MAPA-03 filtry z arkusza liczą się od razu i można je zdjąć jednym 
   const all = await pins(h);
   const open = all.filter((pin) => pin.open).length;
   await whole(h);
-  await h.tap(button(h, 'Lista'));
+  await h.tap(top(h).locator('.map-list'));
   await h.wait(700);
   await h.tap(button(h, 'Filtry'));
   const sheet = h.page.getByRole('dialog').last();
@@ -193,6 +208,8 @@ test('G-MAPA-06 kierunek na mapie: pasek „W drodze” i powrót do miejsc', ph
   await h.tap(middle(h).getByRole('button', { name: /^Idź do/ }));
   await h.wait(500);
   await h.tap(h.page.getByRole('button', { name: 'Prowadź w TAPI' }));
+  // Leading begins with knowing where from; a no leads from the middle of the town.
+  await h.tap(h.page.getByRole('button', { name: 'Później' }));
   await expect.poll(() => h.page.evaluate(() => window.router.screen.name)).toBe('guest.guide');
   await h.wait(900);
   // Out of the guide without ending the way: the map keeps it.
@@ -400,9 +417,9 @@ test('G-MAPA-09 lód pęka pod nogami, ślad zostaje w telefonie i da się go wy
   await show(h, 'guest.map');
   await expect(top(h).locator('.map-round[data-on]')).toHaveCount(1);
   await h.wait(900);
-  await h.tap(mode(h, /^Odkryte/));
+  await pick(h, /^Odkryte/);
   await h.wait(1500);
-  await h.tap(button(h, /^Odkryta mapa/));
+  await h.tap(button(h, /^Odkryte miejsca/));
   const open = h.page.getByRole('dialog').last();
   await expect(open).toContainText('Ślad zostaje tylko w tym telefonie.');
   await h.wait(500);
@@ -419,7 +436,6 @@ test('G-MAPA-10 wydarzenia są tą samą karuzelą i prowadzą na mapę', phone,
   await expect(middle(h).getByRole('button', { name: 'Zobacz' })).toBeVisible();
 });
 
-/** Where the ball of the ring is. */
 /** Where the ball stands, once it stands still: on a slow machine the spring of the last touch is still running. */
 const ball = async (h) => {
   const where = () => top(h).locator('.krag-ball').boundingBox();
@@ -435,12 +451,14 @@ const ball = async (h) => {
 const minutes = async (h) => Number(await top(h).locator('.krag-ball > b').textContent());
 
 for (const [name, size] of [['zwykły telefon', { width: 390, height: 844 }], ['mały telefon', { width: 360, height: 640 }]]) {
-  test(`G-MAPA-11 krąg minut: ${name}, kulka pod palcem, miejsca wchodzą i wychodzą, a talia słucha po puszczeniu`, { ...phone, ...size }, async (h) => {
+  test(`G-MAPA-11 „Zasięg”: ${name}, kulka pod palcem, miejsca wchodzą i wychodzą, a „Gotowe” oddaje kartę`, { ...phone, ...size }, async (h) => {
     await standing(h);
+    // The ring is not there until it is asked for, and the card makes room for it.
+    await expect(top(h).locator('.krag-ball')).toBeHidden();
+    await range(h);
+    await expect(top(h).locator('.near')).toHaveAttribute('data-pose', 'low');
     const first = await minutes(h);
     expect([5, 10, 15, 20, 30]).toContain(first);
-    const inside = async () => Number(await top(h).locator('.map-list b').textContent());
-    const before = await inside();
     const at = await ball(h);
     expect(at.x).toBeLessThan(size.width - 20);
     // Outwards, on the line from the middle of the ring to the ball.
@@ -450,45 +468,75 @@ for (const [name, size] of [['zwykły telefon', { width: 390, height: 844 }], ['
     await h.wait(120);
     await expect(top(h).locator('.map-all[data-pulling]')).toHaveCount(1);
     expect(await minutes(h)).toBeGreaterThan(first);
-    expect(await inside()).toBe(before);
     expect(await felt(h)).toContain('przeskok');
     await finger.up();
     await expect(top(h).locator('.map-all[data-pulling]')).toHaveCount(0);
     await h.wait(700);
     const now = await ring(h).getAttribute('aria-valuetext');
     expect(now).not.toMatch(new RegExp(`^${first} min`));
-    expect(await inside()).toBeGreaterThanOrEqual(before);
+    await h.tap(button(h, 'Gotowe'));
+    await expect(top(h).locator('.near')).toHaveAttribute('data-pose', 'deck');
+    await expect(top(h).locator('.krag-ball')).toBeHidden();
     expect(await screenName(h)).toBe('guest.map');
   });
 }
 
-test('G-MAPA-11 krąg z klawiatury i stuknięciem: następny krąg, całe miasto i z powrotem', phone, async (h) => {
+test('G-MAPA-11 krąg guzikami i z klawiatury: mniejszy, większy, całe miasto', phone, async (h) => {
   await standing(h);
-  const all = await pins(h);
+  const open = (await pins(h)).filter((pin) => pin.open).length;
   await whole(h);
-  await expect(top(h).locator('.map-list')).toContainText(String(all.length));
-  // From the whole town a touch goes back to the smallest one.
-  await h.tap(await ball(h));
+  await expect(top(h).locator('.map-list')).toContainText(new RegExp(`${open}\\sotwart\\S*\\sw\\smieście`));
+  await range(h);
+  await expect(button(h, 'Dalej, większy krąg')).toBeDisabled();
+  await h.tap(button(h, 'Bliżej, mniejszy krąg'));
+  await expect(ring(h)).toHaveAttribute('aria-valuetext', /^30 minut/);
+  await ring(h).focus();
+  for (let i = 0; i < 6; i++) await h.page.keyboard.press('ArrowDown');
   await expect(ring(h)).toHaveAttribute('aria-valuetext', /^5 minut/);
+  await expect(button(h, 'Bliżej, mniejszy krąg')).toBeDisabled();
   await h.wait(900);
+  // A touch of the ball itself is the next ring.
   await h.tap(await ball(h));
-  await expect(ring(h)).toHaveAttribute('aria-valuetext', /^10 minut/);
-  expect(await ring(h).getAttribute('aria-valuetext')).toMatch(/otwart|miejsc/);
+  await expect(ring(h)).toHaveAttribute('aria-valuetext', /^10 minut.*(otwart|miejsc)/);
 });
 
-test('G-MAPA-12 przełącznik: kulka toczy się za palcem do ludzi i do lodu, lód jest tylko tam', phone, async (h) => {
+test('G-MAPA-12 ludzie i lód stoją w rzędzie rodzajów, a dotknięty lód mówi, który lokal go rozbije', phone, async (h) => {
   await standing(h);
-  await expect(mode(h, 'Lokale')).toHaveAttribute('aria-checked', 'true');
-  const word = await mode(h, /^Ludzie/).boundingBox();
-  await h.drag({ x: 60, y: word.y + 25 }, [110, 0], { ms: 260, rest: 120 });
+  await expect(mode(h, 'Wszystko')).toHaveAttribute('aria-checked', 'true');
+  // A guest without an account has no people here.
+  await expect(mode(h, /^Ludzie/)).toHaveCount(0);
+  await signIn(h);
+  await pick(h, /^Ludzie/);
   await expect(mode(h, /^Ludzie/)).toHaveAttribute('aria-checked', 'true');
-  await expect(top(h).locator('.krag-ball')).toBeHidden();
+  await expect(mode(h, 'Wszystko')).toHaveAttribute('aria-checked', 'false');
   // Nobody has said where they are: a word, a way to be the first one, and the way to friends.
   await expect(button(h, 'Jestem tu')).toBeVisible();
   await expect(button(h, 'Wszyscy znajomi')).toBeVisible();
-  await h.tap(mode(h, /^Odkryte/));
-  await expect(button(h, /^Odkryta mapa/)).toBeVisible();
-  await h.tap(mode(h, 'Lokale'));
+  await pick(h, /^Odkryte/);
+  await expect(button(h, /^Odkryte miejsca/)).toBeVisible();
+  await h.wait(1600);
+  await h.tap({ x: 215, y: 420 });
   await expect(middle(h)).toBeVisible();
-  await expect(top(h).locator('.krag-ball')).toBeVisible();
+  await h.wait(500);
+  await h.tap({ x: 215, y: 420 });
+  await expect(button(h, /^Odkryte miejsca/)).toBeVisible();
+  await pick(h, 'Wszystko');
+  await expect(middle(h)).toBeVisible();
+});
+
+test('G-MAPA-13 „Ja” stoi na wierzchu jako duża kulka, a guzik przywozi mnie na wolny środek', { ...phone, native: { 'location.permission': 'granted', 'location.get': { status: 'ok', lat: 50.0614, lng: 19.9366, accuracyM: 8 } } }, async (h) => {
+  await show(h, 'guest.map');
+  const me = top(h).locator('.tmap-me');
+  await expect(me).toBeVisible();
+  await expect(middle(h)).toBeVisible();
+  await h.wait(1200);
+  await h.drag({ x: 200, y: 400 }, [120, -120], { ms: 200 });
+  await h.wait(400);
+  await h.tap(button(h, 'Pokaż mnie'));
+  await h.wait(1600);
+  const { x, y, width, height } = await me.boundingBox();
+  expect(Math.abs(x + width / 2 - 195)).toBeLessThan(12);
+  const row = await top(h).locator('.map-list').boundingBox();
+  expect(y + height).toBeLessThan(row.y);
+  expect(width).toBeGreaterThanOrEqual(38);
 });

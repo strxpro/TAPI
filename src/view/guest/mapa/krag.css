@@ -25,18 +25,13 @@
 .map-all[data-pulling] :is(.near, .map-top, .map-foot, .od-town, .map-offline) { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .krag-ball, .krag-say { transition: none; } }
 
-/* ── Lokale · Ludzie · Odkryte ── */
-.modes { flex: 1; min-width: 0; position: relative; height: 50px; border-radius: 25px; background: var(--ink); color: var(--mist); touch-action: none; }
-.modes-door { position: absolute; inset: 0; background: var(--full); }
-.modes > button { position: absolute; left: 0; top: 0; height: 50px; padding: 0; text-align: left; color: inherit; }
-.modes > button > span { display: inline-block; font-size: min(1rem, 4.1vw); line-height: 50px; font-weight: 800; letter-spacing: -.025em; white-space: nowrap; }
-.modes > button[data-here] > span { color: var(--onfull); }
-.modes > button > b { position: absolute; right: 0; top: -5px; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 11px; box-sizing: border-box; background: var(--full); color: var(--onfull); font-size: 12.5px; line-height: 21px; font-weight: 850; text-align: center; box-shadow: 0 0 0 2.5px var(--white); }
-.modes > button > .modes-new { min-width: 15px; width: 15px; height: 15px; padding: 0; top: -3px; }
-.modes-ball { position: absolute; left: 0; top: 11px; width: 28px; height: 28px; pointer-events: none; }
-.modes-ball > svg { display: block; }
-.modes-ball circle { fill: var(--white); }
-.modes-ball path { fill: var(--full); }
+/* ── „Zasięg”: the same ring by buttons, and the way back to the card ── */
+.map-reach { flex: 1; height: 54px; display: flex; align-items: center; gap: 2px; padding: 0 5px; border-radius: 27px; background: var(--ink); color: var(--mist); }
+.map-reach > b { flex: 1; text-align: center; font-size: 1.0625rem; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
+.map-reach > button { flex: none; min-width: 46px; height: 44px; display: grid; place-items: center; border-radius: 22px; background: color-mix(in srgb, var(--mist) 16%, transparent); color: inherit; transition: scale var(--press) var(--ease); }
+.map-reach > button:active { scale: .94; }
+.map-reach > button:disabled { opacity: .4; }
+.map-reach > .map-reached { margin-left: 8px; padding: 0 20px; background: var(--mist); color: var(--ink); font-size: 1rem; font-weight: 800; letter-spacing: -.02em; }
 
 /* ── a friend on the deck ── */
 .some-face { flex: none; align-self: center; display: grid; place-items: center; border-radius: 50%; box-shadow: 0 0 0 4px var(--white); margin: 0 14px 0 4px; }
@@ -53,5 +48,7 @@
 /* Three lines of a title in big letters would push the card over the names of the map's sources. */
 .found-say > b { font: 900 min(1.55rem, 26px)/1.02 var(--font-head); letter-spacing: -.035em; text-wrap: balance; }
 .found[data-small] .found-say > b { font-size: min(1.25rem, 22px); }
+.found[data-small] .found-say { gap: 4px; }
+.found[data-small] .found-say > :is(small, em) { font-size: min(.9375rem, 17px); }
 .found-say > small { font-size: min(1rem, 18px); line-height: 1.25; font-weight: 650; }
 .found-say > em { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-style: normal; font-size: min(1rem, 18px); font-weight: 800; }

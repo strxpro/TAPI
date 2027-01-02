@@ -481,6 +481,11 @@ class Heap {
 const LOOK = 16;
 /** Two corners closer than this are one turn: a street that goes on a few steps aside. */
 const ONE_TURN = 18;
+/** The way turned so much, degrees, between so many metres before a place and after it: it has to be said. */
+const BEND = 40;
+const STRIDE = 10;
+/** From one pavement to the other, m. */
+const ASIDE = 12;
 
 function wayOf(g: Graph, points: Spot[], corners: readonly { i: number; name: number }[], street: number, gait: Gait, from: Spot, to: Spot): Way {
   const line = points.filter((p, i) => i === 0 || i === points.length - 1 || Math.hypot(p.x - points[i - 1]!.x, p.y - points[i - 1]!.y) > 0.05);
@@ -510,7 +515,39 @@ function wayOf(g: Graph, points: Spot[], corners: readonly { i: number; name: nu
     }
     i = j + 1;
   }
-  return { ...way, turns };
+  // The way itself has the last word: a street that bends where nothing else begins, and a step aside and back, which together turn nowhere.
+  const bends = bendsOf(way).filter(({ m }) => m > 4 && metres - m > 8).flatMap(({ m, turn }): Turn[] => {
+    const side = sideOf(turn);
+    const name = corners.findLast(({ i: k }) => at[Math.min(k, at.length - 1)]! < m + STRIDE)?.name ?? street;
+    const known = turns.find((one) => Math.abs(one.m - m) < ONE_TURN && one.side.includes('left') === turn < 0);
+    return side ? [known ? { ...known, m } : { m, side, ...(name >= 0 && { street: g.names[name]! }) }] : [];
+  });
+  return { ...way, turns: [...bends, ...turns.filter((one) => bends.every(({ m }) => Math.abs(m - one.m) >= ONE_TURN))].sort((a, b) => a.m - b.m) };
+}
+
+/** Every place where the way turns by more than `BEND` within `2 * STRIDE` metres. Two to the same side close together are one, a few steps aside and back are none. */
+export function bendsOf(way: Pick<Way, 'line' | 'at' | 'metres'>): { m: number; turn: number }[] {
+  const found: { m: number; turn: number; from: number; to: number; most: number }[] = [];
+  for (const m of way.at.slice(1, -1)) {
+    const turn = turnBetween(way, m - 0.01, m + 0.01, STRIDE);
+    if (Math.abs(turn) < BEND) continue;
+    const last = found[found.length - 1];
+    if (!last || m - last.to > ONE_TURN || last.turn < 0 !== turn < 0) {
+      found.push({ m, turn, from: m, to: m, most: Math.abs(turn) });
+      continue;
+    }
+    last.to = m;
+    if (Math.abs(turn) > last.most) [last.m, last.most] = [m, Math.abs(turn)];
+    const whole = turnBetween(way, last.from - 0.01, m + 0.01, STRIDE);
+    last.turn = whole < 0 === turn < 0 && Math.abs(whole) > last.most ? whole : Math.sign(turn) * last.most;
+  }
+  for (let i = found.length - 2; i >= 0; i--) {
+    const [a, b] = [found[i]!, found[i + 1]];
+    if (!b || b.from - a.to > ASIDE || a.turn < 0 === b.turn < 0) continue;
+    const whole = a.turn + b.turn;
+    found.splice(i, 2, ...(Math.abs(whole) < BEND ? [] : [{ ...(whole < 0 === a.turn < 0 ? a : b), turn: whole }]));
+  }
+  return found.map(({ m, turn }) => ({ m, turn }));
 }
 
 /** How much one turns between two places of the way, degrees, right is plus. */

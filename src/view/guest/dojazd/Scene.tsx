@@ -32,18 +32,18 @@ export interface SceneHandle {
   hold(m: number): void;
 }
 
-export function Scene({ ref, found, hue, ribbon, live, loose, aside, still, goal, onMove, onLoose, onTouched }: {
+export function Scene({ ref, found, hue, ribbon, live, loose, still, goal, far, onMove, onLoose }: {
   ref: Ref<SceneHandle>; found: Known; hue: number; ribbon: number;
   /** How far along the phone is; `null`: only a preview. */
   live: number | null;
   /** The finger has taken the ball away from there. */
   loose: boolean;
-  /** Where the phone stands beside the way: the ball stands there and not on the ribbon. */
-  aside: Spot | null;
   /** Arrived: nothing moves any more. */
   still: boolean;
   goal: ReactNode;
-  onMove(m: number, /** The last hundred metres. */ close: boolean): void; onLoose(): void; onTouched(): void;
+  /** How far the goal is, in words: it stands by the pin, with an arrow where the pin waits at the edge. */
+  far(metres: number): string;
+  onMove(m: number, /** The last hundred metres. */ close: boolean): void; onLoose(): void;
 }) {
   const { way } = found;
   const { mini, streets } = found.known;
@@ -54,10 +54,11 @@ export function Scene({ ref, found, hue, ribbon, live, loose, aside, still, goal
   const ball = useRef<HTMLSpanElement>(null);
   const spin = useRef<HTMLElement>(null);
   const pin = useRef<HTMLSpanElement>(null);
-  const own = useRef<{ m: Spring; turn: Spring; low: Spring; off: [Spring, Spring]; drop: Spring; speed: number; held: number | null }>(null);
-  own.current ??= { m: new Spring(0, WALK), turn: new Spring(headingAt(way, 0), SPRINGS.soft), low: new Spring(0, SPRINGS.soft), off: [new Spring(0, WALK), new Spring(0, WALK)], drop: new Spring(calm() ? 1 : 0, SPRINGS.gum), speed: 0, held: null };
-  const latest = useRef({ onMove, onLoose, onTouched, still });
-  useEffect(() => void (latest.current = { onMove, onLoose, onTouched, still }));
+  const label = useRef<HTMLElement>(null);
+  const own = useRef<{ m: Spring; turn: Spring; low: Spring; drop: Spring; speed: number; held: number | null }>(null);
+  own.current ??= { m: new Spring(0, WALK), turn: new Spring(headingAt(way, 0), SPRINGS.soft), low: new Spring(0, SPRINGS.soft), drop: new Spring(calm() ? 1 : 0, SPRINGS.gum), speed: 0, held: null };
+  const latest = useRef({ onMove, onLoose, still, far });
+  useEffect(() => void (latest.current = { onMove, onLoose, still, far }));
 
   const limit = (m: number) => clamp(m, 0, way.metres);
   useImperativeHandle(ref, () => ({
@@ -71,16 +72,10 @@ export function Scene({ ref, found, hue, ribbon, live, loose, aside, still, goal
     if (live !== null && !loose) own.current!.speed = 0, own.current!.m.tune(WALK).to(limit(live));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live, loose, way]);
-  useEffect(() => {
-    const on = live !== null && !loose && aside ? spotAt(way, limit(live)) : null;
-    own.current!.off[0].to(on && aside ? aside.x - on.x : 0);
-    own.current!.off[1].to(on && aside ? aside.y - on.y : 0);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aside, live, loose, way]);
 
   useLayoutEffect(() => {
     const [box, stage] = [root.current!, world.current!];
-    const { m, turn, low, off, drop } = own.current!;
+    const { m, turn, low, drop } = own.current!;
     if (m.p > way.metres) m.set(0);
     turn.set(headingAt(way, m.p));
     const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -134,8 +129,7 @@ export function Scene({ ref, found, hue, ribbon, live, loose, aside, still, goal
     let tens = 0;
     let flat = -1;
     const draw = () => {
-      const spot = spotAt(way, m.p);
-      const ballAt = { x: spot.x + off[0].p, y: spot.y + off[1].p };
+      const ballAt = spotAt(way, m.p);
       const away = Math.hypot(goalAt.x - ballAt.x, goalAt.y - ballAt.y);
       const left = way.metres - m.p;
       // The way of the camera: the shorter way round, never through the whole circle.
@@ -166,6 +160,10 @@ export function Scene({ ref, found, hue, ribbon, live, loose, aside, still, goal
         const fall = drop.p < 1 ? (1 - drop.p) * -60 : 0;
         pin.current.style.transform = seen ? `translate(${clamp(seen.x, 44, size.w - 44)}px,${y + fall}px) scale(${lerp(seen.size * 0.92, 1.72, down * clamp(1 - away / LAST_M, 0, 1))})` : 'translate(-200px,0)';
         pin.current.style.zIndex = y > eye.y ? '4' : '2';
+        const edge = !seen || seen.x < 44 ? 'left' : seen.x > size.w - 44 ? 'right' : '';
+        if (pin.current.dataset.edge !== edge) pin.current.dataset.edge = edge;
+        const words = latest.current.far(Math.round(away / 10) * 10);
+        if (label.current && label.current.textContent !== words) label.current.textContent = words;
       }
       const whole = Math.round(m.p);
       if (whole !== told || sink !== flat) {
@@ -191,8 +189,8 @@ export function Scene({ ref, found, hue, ribbon, live, loose, aside, still, goal
     };
   }, [way, mini, streets, hue, ribbon, look]);
   useEffect(() => () => {
-    const { m, turn, low, off, drop } = own.current!;
-    [m, turn, low, ...off, drop].forEach((one) => one.stop());
+    const { m, turn, low, drop } = own.current!;
+    [m, turn, low, drop].forEach((one) => one.stop());
   }, []);
 
   const drag = useDrag({
@@ -203,7 +201,6 @@ export function Scene({ ref, found, hue, ribbon, live, loose, aside, still, goal
       me.held = me.m.p;
       me.m.set(me.m.p);
       feel('ugiecie');
-      latest.current.onTouched();
       if (live !== null) latest.current.onLoose();
     },
     // Down pulls the street towards oneself. Metres on the ground right under the ball are as long as the way of the finger.
@@ -227,7 +224,7 @@ export function Scene({ ref, found, hue, ribbon, live, loose, aside, still, goal
     <div ref={root} className="gd-scene" data-own-drag="" aria-hidden="true" style={{ ...drag.style, background: colours.land }} onPointerDown={(event) => { own.current!.speed = 0; drag.onPointerDown(event); }}>
       <div ref={world} className="gd-world" />
       <div className="gd-sky" />
-      <span ref={pin} className="gd-goal">{goal}</span>
+      <span ref={pin} className="gd-goal">{goal}<em ref={label} /></span>
       <span ref={ball} className="gd-ball"><i className="gd-shade" /><i ref={spin}><Kulka size={62} /></i></span>
     </div>
   );

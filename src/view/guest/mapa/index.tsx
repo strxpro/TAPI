@@ -11,8 +11,6 @@ declare module '../../shell/sheets' {
     /** „Twoja mapa”: how much of the town is out of the ice. A place or a district is an answer: the map goes there. */
     uncovered: { params: Record<never, never>; result: { district?: string; venueId?: Id; /** The path of my walks has been wiped. */ forget?: true } };
     'map-filters': { params: { filter: Filter }; result: Filter };
-    /** Friends who say they are somewhere now. The answer: whose place the map should show. */
-    'map-friends': { params: Record<never, never>; result: { venueId: Id } };
   }
 }
 
@@ -23,6 +21,6 @@ export default defineFeature({
   routes: { 'guest.map': () => import('./Map') },
   sheets: {
     where: () => import('./Where'), uncovered: () => import('./Uncovered'),
-    'map-filters': () => import('./Filters'), 'map-friends': () => import('./People'),
+    'map-filters': () => import('./Filters'),
   },
 });

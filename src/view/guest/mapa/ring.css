@@ -2,7 +2,5 @@
 .ring > svg { position: absolute; inset: 0; }
 .ring-track { stroke: color-mix(in srgb, var(--ink) 12%, transparent); }
 .ring-line { stroke: var(--full); stroke-linecap: round; transition: stroke-dashoffset 900ms var(--ease); }
-.ring-orbit { fill: var(--ink); transform-origin: center; animation: ring-orbit 9s linear infinite; }
 .ring-in { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1; }
-@keyframes ring-orbit { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .ring-orbit { animation: none; } .ring-line { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ring-line { transition: none; } }

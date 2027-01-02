@@ -33,6 +33,8 @@ const MINUTE = 60_000;
 const PIN_SIZE = window.innerHeight < 700 ? 42 : 62;
 /** A thing flies into the hole so long, ms. */
 const FALL = 240;
+/** Until the app is closed: one question is enough. */
+let refused = false;
 
 export default function Jak({ params, active, close }: SheetProps<'way'>) {
   const { lat, lng, name, distanceM, person } = params;
@@ -108,8 +110,10 @@ export default function Jak({ params, active, close }: SheetProps<'way'>) {
     void storage.set(KEY, one);
   };
   /** A tap on a hole: the chosen thing goes there by itself. */
-  const throwIn = (hole: Hole) => {
+  const throwIn = async (hole: Hole) => {
     if (hole === 'here' && !canLead) return feel('opor');
+    // Leading begins with knowing where from. Whoever says no sees the way from the middle of the town, and is not asked again.
+    if (hole === 'here' && middle && !refused && !(await ask())) refused = true;
     // Which map is still to be chosen: the thing waits on the road.
     if (hole === 'maps' && !app) return into(hole);
     const rect = rectAt(hole);
@@ -175,9 +179,9 @@ export default function Jak({ params, active, close }: SheetProps<'way'>) {
         </div>
       ) : (
         <div className="dj-holes" data-one={canLead ? undefined : ''}>
-          {canLead ? <HoleButton ref={holes.here} icon="route" main onPress={() => throwIn('here')}>{t('lead')}</HoleButton> : null}
+          {canLead ? <HoleButton ref={holes.here} icon="route" main onPress={() => void throwIn('here')}>{t('lead')}</HoleButton> : null}
           <div>
-            <HoleButton ref={holes.maps} icon="map" onPress={() => throwIn('maps')} {...(app && { label: t(OPEN_IN[app]) })}>{app ? t(app) : t('openIn')}</HoleButton>
+            <HoleButton ref={holes.maps} icon="map" onPress={() => void throwIn('maps')} {...(app && { label: t(OPEN_IN[app]) })}>{app ? t(app) : t('openIn')}</HoleButton>
             {app && apps.length > 1 ? <button type="button" className="dj-other" data-press="" aria-label={t('other')} onClick={() => (feel('przeskok'), setChoosing(true))}><Icon name="more" size={20} weight={2.8} /></button> : null}
           </div>
         </div>

@@ -25,6 +25,8 @@ export interface KragHandle {
   dotAt(at: { x: number; y: number }): string | null;
   /** The map comes so close that the ring fills what is free. */
   frame(ms?: number): void;
+  /** To another rest, as if it had been pulled there. */
+  pull(stop: number): void;
 }
 interface Props {
   ref?: Ref<KragHandle>;
@@ -54,6 +56,8 @@ interface Props {
   hue: Barwa;
   /** The land of the map: what lies outside goes pale in this colour. */
   land: string;
+  /** What is farther than the ring lies on the map as dots, also when the ring itself is away. */
+  flat: boolean;
   shown: boolean;
 }
 
@@ -77,7 +81,7 @@ const along = ({ lat, lng }: LatLng, metres: number, angle: number): LatLng =>
   ({ lat: lat - (Math.sin(angle) * metres) / M_LAT, lng: lng + (Math.cos(angle) * metres) / (M_LAT * Math.cos(lat * RAD)) });
 const apart = (a: number, b: number): number => Math.abs(((a - b + Math.PI * 3) % (2 * Math.PI)) - Math.PI);
 
-export function Krag({ ref, map, ground, room, centre, stop, onStop, onPull, onHold, dots, chosen, reach, count, free, width, height, hue, land, shown }: Props) {
+export function Krag({ ref, map, ground, room, centre, stop, onStop, onPull, onHold, dots, chosen, reach, count, free, width, height, hue, land, flat, shown }: Props) {
   const t = useT(copy);
   const canvas = useRef<HTMLCanvasElement>(null);
   const ball = useRef<HTMLButtonElement>(null);
@@ -94,9 +98,9 @@ export function Krag({ ref, map, ground, room, centre, stop, onStop, onPull, onH
   }));
   /** The hand that has it, or the way back after it. */
   const use = useRef<{ held: boolean; bias: number; off: LatLng; since: number; grab: number; from: { x: number; y: number }; moved: boolean; minute: number; stop: number; edge: boolean } | null>(null);
-  const latest = useRef({ centre, stop, dots, chosen, count, free, land, shown, onStop, onPull, onHold, reach, hue });
+  const latest = useRef({ centre, stop, dots, chosen, count, free, land, flat, shown, onStop, onPull, onHold, reach, hue });
   useLayoutEffect(() => {
-    latest.current = { centre, stop, dots, chosen, count, free, land, shown, onStop, onPull, onHold, reach, hue };
+    latest.current = { centre, stop, dots, chosen, count, free, land, flat, shown, onStop, onPull, onHold, reach, hue };
   });
 
   /** 1 → 0 while the map comes from where it was to where the ring wants it. */
@@ -134,7 +138,8 @@ export function Krag({ ref, map, ground, room, centre, stop, onStop, onPull, onH
     pen.clearRect(0, 0, width, height);
     const on = clamp(there.p, 0, 1);
     knob.style.visibility = on < 0.02 ? 'hidden' : 'visible';
-    if (on < 0.01) return;
+    const dotted = latest.current.flat;
+    if (on < 0.01 && !dotted) return;
     const [full, white] = [dye(latest.current.hue), WHITE()];
     // The ring: where it is held it goes out to the ball, the rest runs after it.
     const whole = latest.current.reach.at(WHOLE);
@@ -150,7 +155,7 @@ export function Krag({ ref, map, ground, room, centre, stop, onStop, onPull, onH
       else path.moveTo(p.x, p.y);
     }
     path.closePath();
-    if (gone < 1) {
+    if (gone < 1 && on > 0) {
       const veil = new Path2D(path);
       veil.rect(0, 0, width, height);
       pen.globalAlpha = 0.5 * on * (1 - gone);
@@ -166,7 +171,7 @@ export function Krag({ ref, map, ground, room, centre, stop, onStop, onPull, onH
       pen.stroke(path);
     }
     // What is outside lies flat: far places are small, as everything there is.
-    pen.globalAlpha = on;
+    pen.globalAlpha = dotted ? 1 : on;
     if (gone < 1) for (const dot of all) {
       if (dot.id === mine || metresBetween(at, dot) <= metres) continue;
       const p = handle.point(dot);
@@ -242,7 +247,7 @@ export function Krag({ ref, map, ground, room, centre, stop, onStop, onPull, onH
   useImperativeHandle(ref, () => ({
     dotAt({ x, y }) {
       const { centre: at, dots: all, chosen: mine } = latest.current;
-      if (latest.current.stop === WHOLE || !latest.current.shown) return null;
+      if (latest.current.stop === WHOLE || !latest.current.flat) return null;
       const metres = metresNow();
       let best: { id: string; far: number } | null = null;
       for (const dot of all) {
@@ -258,6 +263,7 @@ export function Krag({ ref, map, ground, room, centre, stop, onStop, onPull, onH
       const px = far.at(rest);
       void map.current?.flyTo(at, { zoom: zoomFor(at.lat, far.metres(px), px), ...(ms !== undefined && { ms }) });
     },
+    pull: (to) => hands.current.goTo(to),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [map]);
 
@@ -340,8 +346,8 @@ export function Krag({ ref, map, ground, room, centre, stop, onStop, onPull, onH
     feel('zatrzask');
     goTo(latest.current.reach.stop(r.p));
   };
-  const hands = useRef({ take, pull, letGo, polar });
-  hands.current = { take, pull, letGo, polar };
+  const hands = useRef({ take, pull, letGo, polar, goTo });
+  hands.current = { take, pull, letGo, polar, goTo };
 
   const down = (event: Press<HTMLElement>) => {
     if (event.button) return;

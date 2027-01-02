@@ -51,7 +51,7 @@ export const WIDTH: Record<Form, number> = { group: 50, small: 46, photo: 66, ch
 /** The sign inside the pin, and in the corner of the open window, px. */
 const LOGO = 28;
 
-export const Sign = memo(function Sign({ spot, form, count, others, above, covered }: { spot: Spot; form: Form; count: number; others: readonly VenueKind[]; /** The chosen pin stands under this one: „Reklama” goes over the head. */ above: boolean; /** It lies under the chosen one: its label would stick out from behind. */ covered: boolean }) {
+export const Sign = memo(function Sign({ spot, form, count, others, above, covered, lifted }: { spot: Spot; form: Form; count: number; others: readonly VenueKind[]; /** The chosen pin stands under this one: „Reklama” goes over the head. */ above: boolean; /** It lies under the chosen one: its label would stick out from behind. */ covered: boolean; /** I stand right under it: its name goes over its head. */ lifted?: boolean }) {
   const t = useT(copy);
   const open = form === 'photo' || form === 'door' || form === 'chosen';
   // A window that has opened once keeps its photo, so it can close and open again without a blink.
@@ -74,7 +74,7 @@ export const Sign = memo(function Sign({ spot, form, count, others, above, cover
       {spot.offer ? <i className="sign-offer"><Icon name="tag" size={12} weight={2.2} /></i> : null}
       {form === 'small' && spot.sponsored && !covered ? <small className="sign-ad" data-above={above || undefined}>{t('ad')}</small> : null}
       {open ? (
-        <span className="sign-plate">
+        <span className="sign-plate" data-over={(lifted && form === 'chosen') || undefined}>
           <b>{spot.name}</b>
           {form === 'door' ? <em>{t('enter')}<Icon name="next" size={13} weight={2.8} /></em> : null}
           {form === 'chosen' ? <small>{spot.sponsored ? t('ad') : null}</small> : <small>{[spot.sponsored ? t('ad') : null, spot.rating && form === 'photo' ? `★\u00a0${spot.rating}` : null, spot.state ?? (form === 'door' ? spot.note : null)].filter(Boolean).join(' · ')}</small>}

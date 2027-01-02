@@ -1,6 +1,6 @@
 /** The circle of minutes: how far one walks in so many, how big the circle is on the screen then, and how close the map comes for it. */
 import { PLANNER } from '../../config/business';
-import { clamp } from '../../motion';
+import { clamp } from '../../motion/spring';
 
 /** Where the ring rests. After the last one there is the whole town. */
 export const STOPS = [5, 10, 15, 20, 30] as const;
@@ -54,6 +54,8 @@ const RAD = Math.PI / 180;
 export const perPx = (lat: number, zoom: number): number => (GROUND_M * Math.cos(lat * RAD)) / 2 ** zoom;
 /** So close that `metres` are `px`. */
 export const zoomFor = (lat: number, metres: number, px: number): number => Math.log2((GROUND_M * Math.cos(lat * RAD) * px) / metres);
+/** Metres of ground in one pixel. */
+export const groundPx = (lat: number, zoom: number): number => (GROUND_M * Math.cos(lat * RAD)) / 2 ** zoom;
 
 /** The first rest with at least so many places in it: the map never begins with an empty ring. */
 export const ENOUGH = 6;

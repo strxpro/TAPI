@@ -443,7 +443,7 @@ export function CityMap(props: CityMapProps) {
       {overlay && user && (
         <Standing {...overlay} at={user} className="tmap-user" scale>
           {user.accuracyM !== undefined && user.accuracyM > 15 && <span className="tmap-accuracy" style={cssVars({ '--radius': user.accuracyM })} />}
-          <span className="tmap-dot" role="img" aria-label={words.you} />
+          {props.userNode ? <span className="tmap-me" role="img" aria-label={words.you}>{props.userNode}</span> : <span className="tmap-dot" role="img" aria-label={words.you} />}
         </Standing>
       )}
       {overlay && !picking && (

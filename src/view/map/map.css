@@ -35,6 +35,7 @@
 .tmap-at[data-group] { z-index: 3; }
 .tmap-at[data-selected] { z-index: 6; }
 .tmap-user { z-index: 4; pointer-events: none; }
+.tmap-user:has(> .tmap-me) { z-index: 7; }
 .tmap-route { z-index: 5; pointer-events: none; }
 .tmap-marker { z-index: 5; }
 
@@ -76,6 +77,8 @@
   position: absolute; width: 24px; height: 24px; margin: -12px; box-sizing: border-box; border-radius: 50%;
   background: var(--tmap-user); border: 4px solid var(--white); box-shadow: 0 4px 12px var(--cast);
 }
+/* Somebody with a name: their face in the same blue rim. */
+.tmap-me { position: absolute; display: block; transform: translate(-50%, -50%); }
 /* Drawn once at 200 px and scaled: a circle that changes size on every frame must not cause layout. */
 .tmap-accuracy {
   position: absolute; width: 200px; height: 200px; margin: -100px; border-radius: 50%; background: var(--tmap-user); opacity: .14;
