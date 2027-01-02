@@ -1,0 +1,26 @@
+/* „Gdzie mieszkasz?” */
+.rj-home { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.ws-step-body > .rj-home { flex: 1 1 0; }
+.rj-home > .k-search { flex: none; }
+.rj-towns { flex: 1 1 0; min-height: 0; overflow: hidden auto; scrollbar-width: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(5.5rem, 1fr); gap: 10px; max-height: 420px; }
+.sd .rj-towns { flex: none; }
+.rj-towns > button { display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; min-width: 0; padding: 13px 15px; border-radius: var(--r-card); background: var(--full); color: var(--onfull); text-align: left; transition: transform 220ms var(--ease-spring); }
+.rj-towns > button:first-child { grid-column: 1 / -1; }
+.rj-towns > button:nth-child(even):last-child:nth-child(n+3) { grid-column: 1 / -1; }
+.rj-towns > button:is(:active, [data-picked]) { transform: scale(0.97); transition-duration: var(--press); }
+.rj-towns > button[aria-pressed=true] { box-shadow: inset 0 0 0 4px var(--onfull); }
+.rj-towns b { font: 900 1.625rem/1 var(--font-head); letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.rj-towns > button:first-child b { font-size: 2.25rem; }
+.rj-towns small { font-size: 0.875rem; font-weight: 680; line-height: 1.15; }
+.rj-found { flex: 1 1 0; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+.sd .rj-found { flex: none; min-height: 240px; }
+.rj-found ul { margin: 0; padding: 0; list-style: none; }
+.rj-found li > button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 8px 4px; text-align: left; }
+.rj-found li > button[data-picked] { opacity: 0.6; }
+.rj-found svg { flex: none; }
+.rj-found span { display: flex; flex-direction: column; min-width: 0; }
+.rj-found b { font-size: 1.1875rem; font-weight: 800; line-height: 1.2; }
+.rj-found small { font-size: 0.9375rem; font-weight: 620; }
+.rj-found p { padding: 12px 4px; font-size: 1.0625rem; font-weight: 640; }
+@media (max-height: 700px) { .rj-home { gap: 9px; } .rj-towns b { font-size: 1.3125rem; } .rj-towns > button:first-child b { font-size: 1.75rem; } .rj-towns > button { padding: 10px 13px; } }
+@media (prefers-reduced-motion: reduce) { .rj-towns > button { transition: none; } }

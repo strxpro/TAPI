@@ -36,14 +36,15 @@ export default function Planner({ entryKey }: ScreenProps<'guest.planner'>) {
   useLight(entryKey, PLAN_HUE);
   const { town } = useTown();
   const currency = currencyIn(town);
-  const mine = useSession()?.me?.interests ?? NONE;
+  const me = useSession()?.me;
+  const mine = me?.interests ?? NONE;
   const now = serverNow();
   const today = venueToday(now, town.timezone);
   const minute = minutesOf(toVenueTime(now, town.timezone).time);
   const [{ text, asked }, setState] = useState(() => {
     const before = pickUp();
     const wish = takeWish();
-    const start = before?.asked ?? firstAsked(readMoney(currency), today, minute);
+    const start = before?.asked ?? firstAsked(readMoney(currency, me?.goesWith), today, minute);
     const said = wish || before?.text || '';
     return { text: said, asked: heard(understand(said, today), understand(before?.text ?? '', today), start.date < today ? { ...start, date: today } : start, today, currency) };
   });

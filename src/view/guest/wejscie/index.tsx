@@ -1,9 +1,10 @@
 import { defineFeature } from '../../shell/routes';
+import type { Quick } from '../rejestracja/asked';
 
 declare module '../../shell/sheets' {
   interface SheetMap {
-    /** „Skąd o nas wiesz?”: one question, asked from the Profile. */
-    heard: { params: Record<never, never>; result: void };
+    /** What may be left after making an account: where one knows us from, with whom one goes out, where one lives. One after another, from the card in „Profil”. */
+    heard: { params: { /** Only this one, also when it has been answered. */ ask?: Quick }; result: void };
   }
 }
 

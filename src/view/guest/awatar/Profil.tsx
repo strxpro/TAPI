@@ -236,7 +236,9 @@ function More({ me }: { me: Me }) {
     <Group title={t('more')}>
       <Row icon="pin" hue={37} sub={f.pick(town.name)} onPress={() => void sheets.open('town', {})}>{t('town')}</Row>
       <Row icon="star" hue={78} sub={likes || t('likesPick')} onPress={(press) => router.push('guest.interests', {}, press)}>{t('likes')}</Row>
-      <Row icon="chat" hue={293} sub={me.heardFrom ? h(me.heardFrom) : t('heardPick')} onPress={() => void sheets.open('heard')}>{t('heard')}</Row>
+      <Row icon="chat" hue={293} sub={me.heardFrom ? h(me.heardFrom) : t('heardPick')} onPress={() => void sheets.open('heard', { ask: 'heard' })}>{t('heard')}</Row>
+      <Row icon="people" hue={22} sub={me.goesWith ? h(me.goesWith) : t('heardPick')} onPress={() => void sheets.open('heard', { ask: 'with' })}>{t('with')}</Row>
+      <Row icon="home" hue={203} sub={me.home ? f.pick(me.home.name) : t('heardPick')} onPress={() => void sheets.open('heard', { ask: 'home' })}>{t('home')}</Row>
     </Group>
   );
 }

@@ -1,4 +1,4 @@
-import { BOOKING, CAPSULE, GROUP, LIMITS, MOMENT, ROOM, TALK } from '../config/business';
+import { BOOKING, CAPSULE, CROWD, GROUP, LIMITS, MOMENT, ROOM, TALK, USAGE } from '../config/business';
 import type { Content, Filled } from './types';
 
 export const privacyPl = (o: Filled): Content => ({
@@ -31,7 +31,7 @@ export const privacyPl = (o: Filled): Content => ({
           ids: ['account', 'visits', 'coupons', 'saved', 'bookings', 'friends', 'talks', 'here', 'moments', 'capsules', 'groups', 'evenings', 'reviews', 'notifications', 'offers', 'cases', 'security', 'letters'],
           rows: [
             [
-              'Konto: e-mail, imię, rok urodzenia albo potwierdzenie wieku, język, zainteresowania, ustawienia prywatności, dzień założenia i ostatniego użycia, przyjęta wersja regulaminu. Nazwisko, zdjęcie, nick, telefon, miasto i to, skąd o nas wiesz, jeśli je podasz. Nazwiska nie widzi żaden inny gość ani lokal. Miasta i języki, o które nas prosisz',
+              'Konto: e-mail, imię, rok urodzenia albo potwierdzenie wieku, język, zainteresowania, ustawienia prywatności, dzień założenia i ostatniego użycia, przyjęta wersja regulaminu. Nazwisko, zdjęcie albo narysowaną twarz, nick, telefon, miejscowość, dzień urodzin, parę słów o sobie oraz to, skąd o nas wiesz i z kim najczęściej wychodzisz, jeśli je podasz. Nazwiska nie widzi żaden inny gość ani lokal. Miasta i języki, o które nas prosisz',
               'Żeby Cię zalogować, zwracać się po imieniu i pokazywać TAPI po Twojemu',
               'Umowa (art. 6 ust. 1 lit. b)',
               'Do usunięcia konta',
@@ -43,7 +43,7 @@ export const privacyPl = (o: Filled): Content => ({
               'Do usunięcia konta. Potem zostaje sama liczba wizyt w lokalu, bez Ciebie',
             ],
             [
-              'Punkty i kupony: historia punktów, odebrane i wykorzystane kupony',
+              'Punkty i kupony: historia punktów, codzienne nagrody, odebrane i wykorzystane kupony',
               'Rozliczenie punktów i nagród, wykrywanie nadużyć',
               'Umowa (lit. b), nasz uzasadniony interes: uczciwe zasady (lit. f)',
               'Do usunięcia konta',
@@ -236,6 +236,15 @@ export const privacyPl = (o: Filled): Content => ({
         ],
         'To jest potrzebne, żeby aplikacja działała, więc nie pytamy o to osobno. Nie używamy plików ani identyfikatorów do reklam.',
         'Obraz z aparatu służy do odczytania kodu i zostaje w telefonie. Wysyłamy tylko zdjęcia, które dodasz, bez zapisanego w nich miejsca i daty. Treści cudzych wiadomości telefon nie zapisuje.',
+      ],
+    },
+    {
+      id: 'liczniki',
+      title: 'Liczniki, które pomagają ulepszać TAPI',
+      body: [
+        'Liczymy, które części TAPI są używane. Zapisujemy dzień, miejscowość, nazwę ekranu, czynność i ile razy, na przykład: „Skoczów, mapa, otwarta 3 razy”.',
+        `W tych liczbach nie ma Twojego konta, numeru telefonu, godziny ani lokalu, więc nie da się z nich dowiedzieć, kto co robił. Kasujemy je po ${USAGE.keepDays} dniach. Wyłączysz je w Ustawieniach: „Pomagaj ulepszać TAPI”.`,
+        `Wiek, to, co lubisz, z kim wychodzisz, gdzie mieszkasz i skąd o nas wiesz, oglądamy tylko jako liczby dla wszystkich razem. Grupy mniejszej niż ${CROWD.min} osób nie pokazujemy nawet sobie.`,
       ],
     },
     {

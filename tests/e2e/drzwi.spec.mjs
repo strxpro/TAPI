@@ -13,18 +13,19 @@ const greeted = async (h) => {
   await expect(door(h, 0)).toBeVisible({ timeout: 8000 });
   await h.wait(900);
 };
-const step = (h) => h.page.locator('.ws-guide').getByRole('button', { name: /^(Dalej|Do miasta)$/ });
+const top = (h) => h.page.locator('.ws-paint:not([inert]):not(:has(.ws-paint))').last();
+const step = (h) => top(h).getByRole('button', { name: /^(Dalej|Do miasta)$/ });
 
-test('pierwszy start: „Siemka!”, trzy sceny, miasto; za drugim razem od razu miasto', first, async (h) => {
+test('pierwszy start: „Siemka!”, cztery kroki, miasto; za drugim razem od razu miasto', first, async (h) => {
   await greeted(h);
   await door(h, 0).tap();
   const said = new Set();
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     await h.wait(900);
-    said.add(await h.page.locator('.ws-paint:not([inert]) .ws-words').first().textContent());
+    said.add(await top(h).getByRole('heading').first().textContent());
     await step(h).tap();
   }
-  expect(said.size).toBe(3);
+  expect(said.size).toBe(4);
   await expect(h.page.locator('.ws')).toHaveCount(0);
   await expect(screen(h, 'guest.city')).toBeVisible();
   await h.restart('recovered');
@@ -171,4 +172,32 @@ test('liczniki menu: sprawy w Panelu, pytania o stolik w Firmie, a przyjęte pyt
   const before = Number(await count('biz.bookings').textContent());
   await h.tap(screen(h, 'biz.today').getByRole('button', { name: 'Przyjmij' }).first());
   await expect.poll(async () => ((await count('biz.bookings').count()) ? Number(await count('biz.bookings').textContent()) : 0)).toBe(before - 1);
+});
+
+/** No word on a door lies under the thing that stands there: at least 12 px of air between them. */
+const apart = (h) => h.page.locator('.ws-door').evaluateAll((doors) => doors.map((one) => {
+  const words = [...one.querySelectorAll('.nazwa span')].map((line) => line.getBoundingClientRect().right);
+  return { word: one.textContent.trim(), air: Math.round(one.querySelector('.ws-door-in > i').getBoundingClientRect().left - Math.max(...words)) };
+}));
+for (const [width, height, locale] of [[390, 844, 'pl'], [360, 640, 'pl'], [360, 640, 'it']]) {
+  test(`powitanie ${width}×${height} „${locale}”: nic nie nachodzi na słowa drzwi`, { ...first, width, height, locale }, async (h) => {
+    await greeted(h);
+    for (const { word, air } of await apart(h)) expect(air, word).toBeGreaterThanOrEqual(12);
+  });
+}
+
+test('pierwszy raz w miejscu, o którym przewodnik nie mówi: jedno zdanie, i tylko raz', first, async (h) => {
+  await greeted(h);
+  await h.page.getByRole('button', { name: 'Pomiń', exact: true }).tap();
+  await expect(h.page.locator('.ws')).toHaveCount(0);
+  await h.wait(3200);
+  const tab = (name) => h.page.getByRole('navigation').getByRole('button', { name });
+  const said = h.page.locator('.k-say-one').filter({ hasText: 'Na mapie są też miejsca, których jeszcze nie znasz' });
+  await h.tap(tab(/^W pobliżu|^Mapa/));
+  await expect(said).toBeVisible({ timeout: 6000 });
+  await h.tap(tab(/^Odkrywaj/));
+  await expect(said).toHaveCount(0, { timeout: 12_000 });
+  await h.tap(tab(/^W pobliżu|^Mapa/));
+  await h.wait(2500);
+  await expect(said).toHaveCount(0);
 });

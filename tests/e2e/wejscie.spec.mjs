@@ -1,5 +1,5 @@
 import { expect, test } from './harness.mjs';
-import { meets, on, page, skipMeeting } from './wejscie/poznaj.mjs';
+import { ALL, ASKS, HELLO, meets, on, page, skipMeeting } from './wejscie/poznaj.mjs';
 
 const city = { now: '2027-01-05T13:00:00Z', boot: { start: 'recovered' } };
 const button = (h, name) => h.page.getByRole('button', { name });
@@ -223,51 +223,136 @@ test('G-WEJSCIE rezygnacja przy imieniu nic nie zapisuje, a „Dokończ” otwie
   await expect(dialog(h).getByRole('heading', { name: 'Jak masz na imię?' })).toBeInViewport({ ratio: 1 });
   await fillIn(h);
   await h.tap(enter(h));
-  // Finished in „Profil”, not in the middle of something: the two questions come now.
+  // Finished in „Profil”, not in the middle of something: the questions come now.
   await skipMeeting(h);
 });
 
-test('G-WEJSCIE pierwszy start: z imienia da się zawrócić do „Siemka!”, a „Mam już konto” prowadzi prosto do niego', { storage: { 'shell.siemka': null }, now: city.now }, async (h) => {
-  const door = h.page.locator('.ws-door').nth(1);
-  const greeted = async () => {
-    await expect(h.page.locator('.intro')).toHaveCount(0, { timeout: 8000 });
-    await expect(door).toBeVisible({ timeout: 8000 });
-    await h.wait(900);
-  };
-  await greeted();
-  await h.tap(door);
+/* ── the first evening: one thing on a screen ── */
+const fresh = { storage: { 'shell.siemka': null }, sample: false, now: city.now };
+const door = (h, n) => h.page.locator('.ws-door').nth(n);
+async function greeted(h) {
+  await expect(h.page.locator('.intro')).toHaveCount(0, { timeout: 8000 });
+  await expect(door(h, 1)).toBeVisible({ timeout: 8000 });
+  await h.wait(900);
+}
+const wheel = (h) => page(h).getByRole('spinbutton', { name: 'Rok urodzenia' });
+/** Turns the wheel to a year the way a thumb does: near it first, then a touch on the year itself. */
+async function toYear(h, year) {
+  await expect(on(h, 'Przekręć koło')).toBeDisabled();
+  await h.drag(wheel(h), [0, -76], { ms: 260 });
+  await h.wait(800);
+  await wheel(h).getByText(String(year), { exact: true }).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await h.wait(500);
+  await expect(wheel(h)).toHaveAttribute('aria-valuenow', String(year));
+}
+const progress = (h, at, of) => expect(page(h).getByRole('img', { name: `${at} z ${of}` })).toBeVisible();
+
+test('G-WEJSCIE-03 konto krok po kroku: imię i nazwisko, rok na kole, zgody, cztery pytania i „Siemka”', fresh, async (h) => {
+  await greeted(h);
+  await h.tap(door(h, 1));
   await expect(email(h)).toBeVisible();
   await h.wait(700);
-  await toPage(h, await toCode(h));
-  await h.emit('back', {});
-  await greeted();
-  await h.tap(door);
-  await toPage(h);
-  await fillIn(h);
-  await h.tap(enter(h));
-  // Three taps and the city: two balls, one tile.
+  const digits = await toCode(h, 'claudio@poczta.pl');
+  await code(h).fill(digits);
+  // Somebody who may have an account is not told how long it takes; now that it is a new one, they are.
+  await meets(h, 'Jak masz na imię?');
+  await progress(h, 1, 7);
   await listen(h);
+  await h.tap(on(h, 'Dalej'));
+  await expect(h.page.getByText('Wpisz imię, najwyżej 40 znaków.')).toBeVisible();
+  await name(h).fill('Claudio');
+  await h.page.getByRole('textbox', { name: 'Nazwisko' }).fill('Hopik-Testowy');
+  await h.tap(on(h, 'Dalej'));
+  await meets(h, 'Z którego jesteś roku?');
+  await progress(h, 2, 7);
+  await toYear(h, 1999);
+  await h.tap(on(h, 'Mój rok to 1999'));
+  await meets(h, 'Jeszcze zgody');
+  // The year has said that this person is grown up: nobody has to tick it once more.
+  await expect(age(h)).toHaveCount(0);
+  await expect(terms(h)).toHaveAttribute('aria-checked', 'false');
+  expect(await written(h)).toEqual([]);
+  // A finger to the right brings every page back with what was given there.
+  await h.drag({ x: 8, y: 200 }, [300, 0], { ms: 200 });
+  await meets(h, 'Z którego jesteś roku?');
+  await expect(wheel(h)).toHaveAttribute('aria-valuenow', '1999');
+  await h.drag({ x: 8, y: 200 }, [300, 0], { ms: 200 });
+  await meets(h, 'Jak masz na imię?');
+  await expect(name(h)).toHaveValue('Claudio');
+  await h.tap(on(h, 'Dalej'));
+  await meets(h, 'Z którego jesteś roku?');
+  await h.tap(on(h, 'Mój rok to 1999'));
+  await meets(h, 'Jeszcze zgody');
+  await h.tap(terms(h));
+  await h.tap(enter(h));
+
   await meets(h, 'Co lubisz?');
+  await progress(h, 4, 7);
   await expect(on(h, 'Dotknij, co lubisz')).toBeDisabled();
   for (const ball of ['Pizza', 'Kawa']) await h.tap(page(h).getByRole('checkbox', { name: ball, exact: true }));
   await h.tap(on(h, 'Biorę 2'));
   await meets(h, 'Skąd o nas wiesz?');
   await h.tap(on(h, /^Naklejka/));
-  await meets(h, 'Cześć, Ala!');
-  expect((await written(h)).filter((method) => method === 'profile.update')).toHaveLength(2);
+  await meets(h, 'Z kim najczęściej wychodzisz?');
+  await h.tap(on(h, /^Ze znajomymi/));
+  await meets(h, 'Gdzie mieszkasz?');
+  await progress(h, 7, 7);
+  await h.page.getByRole('searchbox', { name: 'Inna miejscowość' }).or(h.page.getByRole('textbox', { name: 'Inna miejscowość' })).first().fill('Cieszyn');
+  await h.tap(page(h).getByRole('button', { name: /^Cieszyn/ }).first());
+  await meets(h, HELLO('Claudio'));
   await h.tap(on(h, 'Do miasta'));
   await expect(h.page.locator('.ws')).toHaveCount(0, { timeout: 8000 });
   await expect(h.page.locator('[data-screen="guest.city"]:not([data-away])')).toBeVisible();
   // For half a second the menu takes no finger: it was still meant for „Do miasta”.
   await h.wait(700);
-  // Answered: „Profil” does not ask again.
+  // Everything is with us: „Profil” does not ask again.
+  await expect.poll(() => Object.values(h.memory.storage).join('')).toContain('"goesWith":"friends"');
+  for (const part of ['"surname":"Hopik-Testowy"', '"birthYear":1999', '"heardFrom":"sticker"', '"home":{"id":"pl-cieszyn"']) expect(Object.values(h.memory.storage).join('')).toContain(part);
   await toProfile(h);
-  await expect(h.page.getByRole('heading', { name: 'Ala', exact: true })).toBeVisible();
+  await expect(h.page.getByRole('heading', { name: 'Claudio', exact: true })).toBeVisible();
   await expect(h.page.locator('.ty-slip').filter({ hasText: /Co lubisz|Skąd o nas/ })).toHaveCount(0);
 });
 
-test('G-WEJSCIE po koncie: wstecz wraca do pierwszego pytania, a z pierwszego omija oba', { ...city, width: 360, height: 640 }, async (h) => {
-  await expect(button(h, /^Gałgan/)).toBeVisible();
+test('G-WEJSCIE pierwszy start: z imienia da się zawrócić do „Siemka!”, a „Mam już konto” prowadzi prosto do niego', fresh, async (h) => {
+  await greeted(h);
+  await h.tap(door(h, 1));
+  await expect(email(h)).toBeVisible();
+  await h.wait(700);
+  await code(h).or(email(h)).first().waitFor();
+  const digits = await toCode(h);
+  await code(h).fill(digits);
+  await meets(h, 'Jak masz na imię?');
+  await h.emit('back', {});
+  await greeted(h);
+  await h.tap(door(h, 1));
+  // The account is there already: straight to what is missing, without a mail and a code.
+  await meets(h, 'Jak masz na imię?');
+  await expect(email(h)).toHaveCount(0);
+});
+
+test('G-WEJSCIE przez Google pyta tylko o to, czego brakuje, a za młody rok nie przechodzi dalej', { ...fresh, width: 360, height: 640 }, async (h) => {
+  await greeted(h);
+  await h.tap(door(h, 1));
+  await expect(email(h)).toBeVisible();
+  await h.wait(700);
+  await h.tap(button(h, 'Wejdź przez Google'));
+  // Google has said the name.
+  await meets(h, 'Z którego jesteś roku?');
+  await progress(h, 1, 6);
+  await toYear(h, 2018);
+  await expect(page(h).getByText('TAPI jest od 16 lat. Wpadnij do nas później.')).toBeVisible();
+  await expect(on(h, 'Mój rok to 2018')).toBeDisabled();
+  await wheel(h).getByText('2000', { exact: true }).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await h.wait(500);
+  await h.tap(on(h, 'Mój rok to 2000'));
+  await meets(h, 'Jeszcze zgody');
+  await h.tap(terms(h));
+  await h.tap(enter(h));
+  await skipMeeting(h, 'Ola', ASKS);
+});
+
+test('G-WEJSCIE po koncie: wstecz wraca do poprzedniego pytania, a z pierwszego omija resztę', { ...city, width: 360, height: 640 }, async (h) => {
+  await expect(button(h, /^Wejdź: Spacer nad Wisłą/)).toBeVisible();
   await toProfile(h);
   await h.tap(button(h, 'Załóż konto').first());
   await expect(email(h)).toBeVisible();
@@ -278,14 +363,18 @@ test('G-WEJSCIE po koncie: wstecz wraca do pierwszego pytania, a z pierwszego om
   await meets(h, 'Co lubisz?');
   await whole(h, on(h, 'Pomiń'), { step: 'likes' });
   await whole(h, on(h, 'Dotknij, co lubisz'), { step: 'likes' });
-  await h.tap(on(h, 'Pomiń'));
-  await meets(h, 'Skąd o nas wiesz?');
-  await whole(h, on(h, 'Pomiń'), { step: 'heard' });
-  for (const tile of await page(h).locator('.sd-ways > button').all()) await whole(h, tile, { step: 'heard' });
+  for (const [i, ask] of ALL.entries()) {
+    await meets(h, ask);
+    await whole(h, on(h, 'Pomiń'), { step: ask });
+    for (const tile of await page(h).locator('.sd-ways > button, .rj-towns > button').all()) await whole(h, tile, { step: ask });
+    if (i < ALL.length - 1) await h.tap(on(h, 'Pomiń'));
+  }
+  for (const ask of [...ALL].reverse().slice(1)) {
+    await h.emit('back', {});
+    await meets(h, ask);
+  }
   await h.emit('back', {});
-  await meets(h, 'Co lubisz?');
-  await h.emit('back', {});
-  await meets(h, 'Cześć, Ala!');
+  await meets(h, HELLO('Ala'));
   await whole(h, on(h, 'Do miasta'), { step: 'hello' });
   await h.emit('back', {});
   await expect(h.page.locator('.ws')).toHaveCount(0, { timeout: 8000 });
@@ -310,7 +399,7 @@ async function whole(h, one, { keyboard = 0, step = '' } = {}) {
 }
 
 test('G-WEJSCIE-03 niski telefon: na każdym kroku przycisk widać w całości, także nad klawiaturą', { ...city, width: 360, height: 640 }, async (h) => {
-  await expect(button(h, /^Gałgan/)).toBeVisible();
+  await expect(button(h, /^Wejdź: Spacer nad Wisłą/)).toBeVisible();
   await toProfile(h);
   await h.tap(button(h, 'Załóż konto').first());
   await expect(email(h)).toBeVisible();

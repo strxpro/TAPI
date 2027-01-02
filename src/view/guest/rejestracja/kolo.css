@@ -1,0 +1,8 @@
+/* The wheel of years. Its rows are of one height; only the seven in sight are scaled. */
+.kolo { --row: 4.75rem; position: relative; flex: 1 1 0; min-height: 0; margin: 0 -20px; }
+.kolo-run { position: absolute; inset: 0; z-index: 1; overflow: hidden auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; outline: 0; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+.kolo-run::-webkit-scrollbar { display: none; }
+.kolo-run > div { padding: calc((var(--high, 400px) - var(--row)) / 2) 0; }
+.kolo-run b { display: grid; place-items: center; height: var(--row); font: 900 4.5rem/1 var(--font-head); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; scroll-snap-align: center; opacity: 0; }
+.kolo-band { position: absolute; left: 50%; top: 50%; width: 14.75rem; height: 5.5rem; margin: -2.75rem 0 0 -7.375rem; border-radius: 30px; background: color-mix(in srgb, var(--we-ink, var(--ink)) 14%, transparent); }
+.kolo-run:focus-visible + .kolo-band { outline: 3px solid var(--we-ink, var(--ink)); }

@@ -16,7 +16,8 @@ import { afterCalm } from '../../shell/calm';
 import { preload } from '../../shell/routes';
 import { barwa } from '../../theme';
 import { useCard, type CardOfDay } from '../pocztowka/useCard';
-import { maybeAsked } from '../rejestracja/asked';
+import { maybeAsked, quickLeft } from '../rejestracja/asked';
+import { copy as asks } from '../rejestracja/copy';
 import { Thing } from '../rejestracja/rzeczy';
 import { isBirthday } from './birthday';
 import { copy } from './copy';
@@ -123,12 +124,16 @@ const ASKS: Record<Ask, { thing: Parameters<typeof Thing>[0]['thing']; open(pres
 function useAsk(): Ask | null {
   const me = useSession()?.me;
   if (!me) return null;
-  return !me.interests.length ? 'askLikes' : !me.avatar ? 'askFace' : !me.heardFrom && maybeAsked() ? 'askHeard' : null;
+  return !me.interests.length ? 'askLikes' : !me.avatar ? 'askFace' : quickLeft(me).length && maybeAsked() ? 'askHeard' : null;
 }
 function Asked({ ask }: { ask: Ask }) {
   const t = useT(copy);
+  const q = useT(asks);
+  const me = useSession()?.me;
+  // The sheet begins with the first one that is still without an answer, and so does the card.
+  const [left] = ask === 'askHeard' && me ? quickLeft(me) : [];
   const { thing, open } = ASKS[ask];
-  return <Slip what={t('nowAsk')} big={t(ask)} sub={t(`${ask}Why`)} picture={<Thing thing={thing} size={THING} />} onPress={open} />;
+  return <Slip what={t('nowAsk')} big={left ? q(`${left}Ask`) : t(ask)} sub={left ? q(`${left}Why`) : t(`${ask}Why`)} picture={<Thing thing={thing} size={THING} />} onPress={open} />;
 }
 
 export function Teraz() {

@@ -38,6 +38,12 @@ function choice(): TownChoice {
   return (made = one);
 }
 
+/** For what is not a screen: the town somebody chose, `null` while it is only our guess. */
+export function chosenTown(): TownId | null {
+  const { town, source } = choice().state();
+  return source === 'default' ? null : town.id;
+}
+
 /** The phone is asked only when it has already been allowed: this never opens the question of the system. */
 async function followQuietly(): Promise<void> {
   if (choice().state().source === 'typed') return;

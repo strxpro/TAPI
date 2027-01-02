@@ -6,7 +6,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type { Session } from '../api/contract';
 import { boot, storage } from '../feel/bridge';
-import type { Box } from '../kit';
 import { deafFor } from '../kit/swallow';
 import { barwa } from '../theme';
 import './welcome.css';
@@ -27,8 +26,8 @@ const Start = lazy(load);
 /** The paper of the greeting, so nothing changes its colour when it comes. */
 const FIRST = 37;
 
-/** What comes right after a new account that was made elsewhere: it opens out of `from`, and `onCovered` says that nothing behind it can be seen. */
-export interface After { from: Box | null; onCovered(): void }
+/** What comes right after a new account that was made elsewhere. `onCovered`: nothing behind it can be seen any more. */
+export interface After { onCovered(): void }
 let ask: ((after?: After) => void) | null = null;
 /** „Pokaż powitanie jeszcze raz”. The frame puts it over whatever is on the screen. */
 export const showWelcome = (): void => ask?.();

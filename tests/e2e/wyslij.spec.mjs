@@ -19,7 +19,7 @@ test('A-WYSLIJ-01 podgląd powiadomienia ma szerokość ekranu także wtedy, gdy
   // The greeting draws a phone as well: its stylesheet stays in the document for good.
   const there = await h.page.evaluate(async () => {
     await globalThis.__tapi.load('guest-wejscie').catch(() => null);
-    return [...document.styleSheets].some((sheet) => [...sheet.cssRules].some(({ selectorText }) => selectorText === '.ws-phone'));
+    return [...document.styleSheets].some((sheet) => [...sheet.cssRules].some(({ selectorText }) => selectorText === '.ws-step'));
   });
   expect(there).toBe(true);
   await write(h, 'Weekend w Rynku, trzy lokale i parada');

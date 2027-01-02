@@ -1,9 +1,9 @@
 /** Coming in, the same in the sheet and on the whole screen: e-mail, six figures, and for a new person two ticks. */
 import { useRef, useState, type ReactNode } from 'react';
-import { isApiError, useCountdown, useMutation, useProblem, useProviders, useQuery, useSignIn } from '../../api';
+import { data, isApiError, useCountdown, useMutation, useProblem, useProviders, useQuery, useSignIn } from '../../api';
 import type { Session } from '../../api/contract';
 import { Button, feel, Field, Icon, say, shake, SwitchRow, TextButton } from '../../kit';
-import { LIMITS, TEXT } from '../../config/business';
+import { LIMITS, oldEnough, TEXT } from '../../config/business';
 import { calm } from '../../motion';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { CONSENTS, DOC_NAMES, type DocId } from '../../legal';
@@ -12,6 +12,8 @@ import { copy } from './copy';
 
 /** Only what is surely not an address; the rest is decided by the letter that arrives. */
 const looksRight = (email: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(email);
+/** By the clock of the server: on a phone somebody may have set any year. */
+export const thisYear = (): number => new Date(data.serverNow()).getFullYear();
 export const cleanName = (name: string): string => name.trim().replace(/\s+/g, ' ');
 
 export function useEntry() {
@@ -114,8 +116,11 @@ function Tick({ id, checked, onChange, missed, children }: { id: Tickable; check
 }
 type Tickable = 'age' | 'terms';
 
-/** The age, the terms, and apart from them the offers. Nothing is ticked in advance; saying no to offers costs nothing. */
-export function useTicks(session: Session | undefined, onDoc: (id: DocId) => void) {
+/**
+ * The age, the terms, and apart from them the offers. Nothing is ticked in advance; saying no to offers costs nothing.
+ * `born`: the year has been said already, so the age is asked only in the one year of life in which the year does not settle it.
+ */
+export function useTicks(session: Session | undefined, onDoc: (id: DocId) => void, born?: number | null) {
   const t = useT(copy);
   const f = useFormat();
   const locale = useLocale();
@@ -127,6 +132,7 @@ export function useTicks(session: Session | undefined, onDoc: (id: DocId) => voi
   const [how, setHow] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const accept = useMutation('profile.acceptTerms');
+  const aged = !born || oldEnough(born, thisYear(), LIMITS.minAge) === 'ask';
   const problem = useProblem(accept.error);
   const labelOf = (id: 'terms' | 'age' | 'offers') => {
     const { label, doc } = CONSENTS[id];
@@ -135,7 +141,7 @@ export function useTicks(session: Session | undefined, onDoc: (id: DocId) => voi
   const fields: ReactNode = (
     <>
       <div ref={box} className="we-ticks">
-        <Tick id="age" checked={age} missed={missed === 'age'} onChange={(on) => { setAge(on); setMissed(null); }}>{labelOf('age')}</Tick>
+        {aged ? <Tick id="age" checked={age} missed={missed === 'age'} onChange={(on) => { setAge(on); setMissed(null); }}>{labelOf('age')}</Tick> : null}
         {missed === 'age' ? <p id="we-missed" className="we-note" role="alert">{t('ageMissed', { age: LIMITS.minAge })}</p> : null}
         <div className="we-pair">
           <Tick id="terms" checked={terms} missed={missed === 'terms'} onChange={(on) => { setTerms(on); setMissed(null); }}>{labelOf('terms')}</Tick>
@@ -156,7 +162,7 @@ export function useTicks(session: Session | undefined, onDoc: (id: DocId) => voi
     fields, busy: accept.busy, nameError: problem?.fields.name,
     /** `name`: only for somebody who has none yet. */
     async send(name: string | null): Promise<boolean> {
-      const lacks: Tickable | null = !age ? 'age' : !terms ? 'terms' : null;
+      const lacks: Tickable | null = aged && !age ? 'age' : !terms ? 'terms' : null;
       if (lacks) {
         feel('odmowa');
         setMissed(lacks);
@@ -166,10 +172,13 @@ export function useTicks(session: Session | undefined, onDoc: (id: DocId) => voi
         return false;
       }
       if (!session) return false;
-      const done = await accept.run({ version: session.terms.guest, ...(name && { name }), age16: true, offersConsent: offers, locale });
+      const done = await accept.run({ version: session.terms.guest, ...(name && { name }), ...(born && { birthYear: born }), ...(aged && { age16: true as const }), offersConsent: offers, locale });
       if (!done.ok && isApiError(done.error, 'conflict')) setTerms(false);
-      if (done.ok) feel('zgoda');
-      return done.ok;
+      if (!done.ok) return false;
+      // What is sent next must not be held at the door: for the gate the terms are still missing until the session has been read again.
+      data.set('session.get', {}, done.value);
+      feel('zgoda');
+      return true;
     },
   };
 }

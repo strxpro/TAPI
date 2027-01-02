@@ -7,6 +7,7 @@ import { glossary } from '../../i18n/glossary';
 import { feel, PageHead, Person, say, Screen, SwitchRow, TextButton } from '../../kit';
 import { router, sheets, useScroll } from '../../shell/app';
 import type { ScreenProps } from '../../shell/routes';
+import { Pomagaj } from '../rejestracja/Pomagaj';
 import { Here } from './Card';
 import { copy } from './copy';
 import { Enter, Group, Row, sayWhy, useStanding, useWish } from './parts';
@@ -74,6 +75,7 @@ export default function Privacy({ entryKey, active }: ScreenProps<'guest.privacy
         {standing === 'stranger' || standing === 'terms' ? <><p className="me-lead">{t('privacyStranger')}</p><Enter /></> : null}
         {standing === 'ready' ? <><Switches /><Blocked /></> : null}
         <Group><Here active={active} /></Group>
+        <Group><Pomagaj /></Group>
         <Group title={t('documents')}>
           {standing !== 'stranger' && standing !== 'unknown' ? <Row icon="download" hue={172} sub={t('myDataText')} onPress={(press) => router.push('guest.account', {}, press)}>{t('myDataTitle')}</Row> : null}
           <Row icon="doc" hue={250} onPress={() => sheets.open('legal', { doc: 'privacy' })}>{t('policy')}</Row>

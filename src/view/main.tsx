@@ -6,12 +6,15 @@ import { listenToHands } from './feel/hands';
 import { watchLightness } from './motion/lzej';
 import { router, startShell, useNav } from './shell/app';
 import { Boot } from './shell/Boot';
+import { afterCalm } from './shell/calm';
 import { shellFeature } from './shell/DemoBadge';
 import { dress, Frame, linkFailed } from './shell/Frame';
 import { preload, registerFeatures } from './shell/routes';
 import { welcomeWaits } from './shell/Welcome';
 
 const INTRO_KEY = 'tapi.intro';
+/** The counters of use can wait until everything that is seen has come. */
+const QUIETLY_MS = 2500;
 
 /** Once per start of the app; in a browser once per tab. A link goes straight to its place. */
 function firstStart(): boolean {
@@ -47,6 +50,7 @@ async function load() {
   const api = await startApi({ demo: () => import('./api/demo').then(({ createDemo }) => createDemo()) });
   startShell({ api, features: [], onSessionNeeded, onLinkFailed: linkFailed });
   await screen;
+  afterCalm(() => void import('./guest/wejscie/quietly').catch(() => {}), QUIETLY_MS);
   // A link may have led somewhere else by now.
   await screenReady();
   return <App />;

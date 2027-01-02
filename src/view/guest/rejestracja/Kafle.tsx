@@ -1,8 +1,8 @@
-/** The six ways somebody may have heard of us. A touch is the whole answer. */
+/** One question, a few big tiles. A touch is the whole answer. */
 import { useState, type ReactNode } from 'react';
 import { useMutation } from '../../api';
-import type { HeardFrom } from '../../api/contract';
-import { HEARD_FROM } from '../../config/business';
+import type { GoesWith, HeardFrom } from '../../api/contract';
+import { GOES_WITH, HEARD_FROM } from '../../config/business';
 import { useT } from '../../i18n/core';
 import { feel, type SampleId } from '../../kit';
 import { barwa } from '../../theme';
@@ -11,7 +11,8 @@ import { copy } from './copy';
 import { Thing } from './rzeczy';
 import './skad.css';
 
-const WAYS: Record<HeardFrom, { hue: number; cut?: readonly [SampleId, number, number]; drawn?: 'heart' | 'play' | 'sign'; size: number }> = {
+interface Look { hue: number; cut?: readonly [SampleId, number, number]; drawn?: 'heart' | 'play' | 'sign'; size: number }
+const WAYS: Record<HeardFrom, Look> = {
   friend: { hue: 293, cut: ['rzecz-kapelusz', 220, 174], size: 92 },
   instagram: { hue: 325, drawn: 'heart', size: 84 },
   tiktok: { hue: 203, drawn: 'play', size: 84 },
@@ -19,32 +20,37 @@ const WAYS: Record<HeardFrom, { hue: number; cut?: readonly [SampleId, number, n
   venue: { hue: 22, cut: ['wycinek-burger', 768, 860], size: 124 },
   other: { hue: 262, cut: ['rzecz-rower', 420, 259], size: 116 },
 };
+const PEOPLE: Record<GoesWith, Look> = {
+  friends: { hue: 22, cut: ['wycinek-pizza', 632, 640], size: 84 },
+  partner: { hue: 355, cut: ['wycinek-swieca', 342, 620], size: 108 },
+  family: { hue: 203, cut: ['rzecz-lody', 347, 460], size: 104 },
+  alone: { hue: 262, cut: ['rzecz-ksiazki', 248, 520], size: 108 },
+  work: { hue: 92, cut: ['rzecz-kawa', 420, 299], size: 104 },
+};
 
-/** `onSaved`: the answer is with us; `tile` is what was touched. */
-export function Kafle({ onSaved }: { onSaved(tile: Element): void }) {
+/** `said`: the answer given before. `onSaved`: the new one is with us. */
+export function Kafle({ ask, said, onSaved }: { ask: 'heard' | 'with'; said?: string | null | undefined; onSaved(): void }) {
   const t = useT(copy);
   const update = useMutation('profile.update');
-  const [picked, setPicked] = useState<HeardFrom | null>(null);
-  const pick = async (heardFrom: HeardFrom, tile: Element) => {
+  const [picked, setPicked] = useState<string | null>(null);
+  const pick = async (id: string, answer: { heardFrom: HeardFrom } | { goesWith: GoesWith }) => {
     if (picked) return;
     feel('zatrzask');
-    setPicked(heardFrom);
-    const done = await update.run({ heardFrom });
-    if (done.ok) return onSaved(tile);
+    setPicked(id);
+    const done = await update.run(answer);
+    if (done.ok) return onSaved();
     setPicked(null);
     sayWhy(done.error);
   };
+  const tile = (id: HeardFrom | GoesWith, { hue, cut, drawn, size }: Look, answer: { heardFrom: HeardFrom } | { goesWith: GoesWith }) => (
+    <button key={id} type="button" data-press="" data-picked={(picked ?? said) === id || undefined} aria-pressed={said ? (picked ?? said) === id : undefined} {...barwa(hue)} onClick={() => void pick(id, answer)}>
+      <b>{t(id)}</b><small>{t(`${id}Say`)}</small>
+      <span className="sd-thing" data-from={id}>{cut ? <Thing thing={{ cut }} size={size} /> : drawn ? <svg className="rysunek" viewBox="0 0 100 100" width={size} height={size} aria-hidden="true">{DRAWN[drawn]}</svg> : null}</span>
+    </button>
+  );
   return (
     <div className="sd-ways" aria-busy={update.busy || undefined}>
-      {HEARD_FROM.map((from) => {
-        const { hue, cut, drawn, size } = WAYS[from];
-        return (
-          <button key={from} type="button" data-press="" data-picked={picked === from || undefined} {...barwa(hue)} onClick={({ currentTarget }) => void pick(from, currentTarget)}>
-            <b>{t(from)}</b><small>{t(`${from}Say`)}</small>
-            <span className="sd-thing" data-from={from}>{cut ? <Thing thing={{ cut }} size={size} /> : drawn ? <svg className="rysunek" viewBox="0 0 100 100" width={size} height={size} aria-hidden="true">{DRAWN[drawn]}</svg> : null}</span>
-          </button>
-        );
-      })}
+      {ask === 'heard' ? HEARD_FROM.map((id) => tile(id, WAYS[id], { heardFrom: id })) : GOES_WITH.map((id) => tile(id, PEOPLE[id], { goesWith: id }))}
     </div>
   );
 }

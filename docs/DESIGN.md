@@ -99,17 +99,25 @@ Najpierw stoi samo „t” i podskakuje w miejscu, gdy aplikacja się wczytuje. 
 
 ## Konto
 
-- Nowe konto to jedna strona (`guest/wejscie/Consents.tsx`, ta sama w arkuszu i na pełnym ekranie): imię, wiek, regulamin, przełącznik ofert, „Wchodzę”. Guzik nigdy nie jest szary: naciśnięty za wcześnie mówi, czego brakuje, i potrząsa tym miejscem.
-- Zaraz po założeniu konta (z powitania, z przewodnika i z „Załóż konto” w Profilu) są dwa ekrany i „Cześć, Claudio!” (`guest/rejestracja/Poznaj.tsx`): „Co lubisz?” z kulą na cały ekran i „Skąd o nas wiesz?”, gdzie jedno dotknięcie odpowiada i idzie dalej. Każdy ma swój kolor, następny otwiera się pinezką z miejsca, którego się dotknęło, każdy da się pominąć, a pytamy tylko o to, czego nie wiemy. Potem jest miasto.
+- Z powitania konto powstaje krok po kroku, jedna rzecz na ekranie (`guest/wejscie/start/Account.tsx`): e-mail i kod albo Google, imię (nazwisko obok, można pominąć), rok urodzenia na kole pod palcem (`guest/rejestracja/Kolo.tsx`), zgody. Google podaje imię, więc o nie już nie pytamy. Rok mówi sam, czy ktoś ma 16 lat; haczyk jest tylko wtedy, gdy rok tego nie rozstrzyga. Pasek u góry pokazuje, ile zostało, palec w prawo cofa i oddaje to, co było wpisane.
+- W arkuszu, w środku czegoś innego, to samo jest jedną stroną (`guest/wejscie/Consents.tsx`): imię, wiek, regulamin, przełącznik ofert, „Wchodzę”. Guzik nigdy nie jest szary: naciśnięty za wcześnie mówi, czego brakuje, i potrząsa tym miejscem.
+- Zaraz po założeniu konta są pytania i „Siemka, Claudio! Miło, że jesteś” (`guest/rejestracja/Poznaj.tsx`): „Co lubisz?” z kulą, „Skąd o nas wiesz?”, „Z kim najczęściej wychodzisz?”, „Gdzie mieszkasz?”, a po koncie z arkusza jeszcze rok urodzenia. Jedno dotknięcie odpowiada i idzie dalej, pod pytaniem stoi jednym zdaniem, po co pytamy, każde da się pominąć i pytamy tylko o to, czego nie wiemy. To zdanie musi być prawdą: „z kim wychodzisz” ustawia liczbę osób w planie dnia (`guest/plan/money.ts`), „co lubisz” kolejność miejsc.
 - Kto zakłada konto w środku czegoś („Zapisz”, „Weź kupon”, „Dodaj lokal”), wraca prosto do tego i nie dostaje żadnych pytań.
-- Pominięte pytania i awatar czekają w Profilu na karcie „O Tobie” (`ja/Teraz.tsx`), po jednym.
+- Pominięte pytania i awatar czekają w Profilu na karcie „O Tobie” (`ja/Teraz.tsx`). Arkusz `heard` pyta po kolei o wszystko, na co wystarcza jedno dotknięcie.
 - Kula zainteresowań (`guest/rejestracja/Kule.tsx`) nie ma końca: dziewiętnaście kulek w plastrze miodu wypełnia płaszczyznę bez dziur, więc ta, która schowa się za krawędzią, wychodzi po drugiej stronie, a każda jest dokładnie raz. Stuknięcie wybiera i niczego nie przesuwa. Przy ograniczonym ruchu jest zwykłą siatką.
 
 ## Przewodnik
 
-- Trzy sceny to jedna liczba (`guest/wejscie/start/Guide.tsx`, `live.pos`): znajdź lokal, zbierz punkty przy kasie, umów się ze znajomymi. Palec prowadzi ją kciukiem z górki „Dalej”, stuknięcie sprężyną. W połowie można stanąć, cofnąć albo złapać. Kształt wejścia każdej sceny jest w `start/pour.ts`. Więcej niż trzy sceny nikt nie czyta: reszta tłumaczy się sama na swoim ekranie.
-- **Żółta pinezka ma jednego właściciela.** Scena rusza nią tylko wtedy, gdy ma ją na własność (`Loan` w `start/held.ts`); spóźnione polecenie jest tylko zapamiętane. Zawsze widać ją całą i stoi nad „Dalej”; pilnuje tego w każdej klatce `tests/e2e/przewodnik.spec.mjs`.
-- Ostatnia scena daje „Do miasta” i „Załóż konto”. Po wejściu do miasta nic nie zasłania relacji, a dolne menu przez pół sekundy nie słucha: palec, który stukał „Dalej”, nie otwiera aparatu.
+- Cztery kroki, każdy to jedno zwykłe zdanie i kawałek prawdziwej aplikacji, którego się dotyka (`guest/wejscie/start/Fragments.tsx`): przesuń to, co dziś w mieście (prawdziwe wydarzenia i lokale tej miejscowości), dotknij stojaka i zobacz +100, zdrap nagrodę, stuknij „Idę tam”. Dłoń pokazuje ruch i znika, gdy ktoś go zrobi; dopiero wtedy „Dalej” robi się ciemne, ale przejść można zawsze. Żadnych przenośni i abstrakcyjnych scen.
+- Ekrany jadą z prawej na lewą, palec w prawo cofa o jeden aż do „Siemka!” (`start/Pages.tsx`). Rusza się tylko `transform`, a w bezruchu tylko dłoń.
+- Resztę (mapa, kapsuła, plan, nagrody, grupy, kartka, relacja) każdy ekran mówi sam, jednym zdaniem, gdy nowa osoba wejdzie tam pierwszy raz (`guest/wejscie/first.ts`).
+- Przykłady są podpisane „przykład”, a liczby pochodzą z `config/business.ts`.
+- Ostatni krok daje „Załóż konto” i „Do miasta”. Po wejściu do miasta dolne menu przez pół sekundy nie słucha: palec, który stukał „Dalej”, nie otwiera aparatu.
+
+## Liczniki użycia
+
+- „Pomagaj ulepszać TAPI”: dzień, miejscowość, ekran, czynność, ile razy, bez osoby i bez telefonu (`api/usage.ts`, tabela w 0080). Liczby zbierają się w telefonie i idą paczką, gdy aplikacja schodzi w tło albo stoi bez ruchu, najwyżej co pięć minut. Wyłącznik (`guest/rejestracja/Pomagaj.tsx`) stoi w Ustawieniach → „Kto Cię widzi”. Nowy ekran dopisuje się do `SCREENS` w `api/usage.ts` i do `USAGE.screens` w `config/business.ts`.
+- Panel „Kto i co” (`admin/ludzie/Crowd.tsx`) pokazuje je obok odpowiedzi gości. Grupa mniejsza niż 5 osób ma zamiast liczby „za mało osób”, a każde zdanie wniosku jest liczone z danych (`admin/ludzie/says.ts`).
 
 ## Profil
 

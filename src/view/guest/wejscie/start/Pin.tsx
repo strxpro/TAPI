@@ -15,8 +15,9 @@ export function PinView({ held, label, onPlay, onPointerDown }: { held: Held; la
   useLayoutEffect(() => {
     const draw = () => {
       if (!el.current) return;
-      const { x, y, w } = held.seen;
+      const [x, y, w] = [held.x.p, held.y.p, Math.max(0, held.s.p)];
       const k = w / 100;
+      el.current.style.willChange = held.still ? '' : 'transform';
       el.current.style.visibility = w > 1 ? 'visible' : 'hidden';
       // Turned around its middle: around its corner it would swing over the edge of the glass.
       el.current.style.transform = `translate(${(x - 50).toFixed(1)}px,${(y - 50 * PIN).toFixed(1)}px) rotate(${held.turn.p.toFixed(2)}deg) scale(${k.toFixed(4)})`;

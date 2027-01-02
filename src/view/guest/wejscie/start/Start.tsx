@@ -1,24 +1,27 @@
-/** The first evening with the app: a greeting, three steps to play with, and the city through the pin. The account is a door, not a wall. */
+/**
+ * The first evening with the app: a greeting, four moves to try, and the city. The account is a door, not a wall. Everything slides sideways,
+ * and a finger brings the last page back; at the end the whole of it goes up like a curtain.
+ */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { data } from '../../../api';
 import type { Session } from '../../../api/contract';
-import { feel, PIN, windowPath, type Box } from '../../../kit';
-import { calm, lerp, onDraw, smooth, Spring } from '../../../motion';
+import { usedStep } from '../../../api/usage';
+import { feel } from '../../../kit';
+import { calm, onDraw, Spring } from '../../../motion';
 import { router, worlds } from '../../../shell/app';
 import { showWelcome, type After } from '../../../shell/Welcome';
-import { barwa } from '../../../theme';
 import { Poznaj } from '../../rejestracja/Poznaj';
+import { beginFirst } from '../first';
 import { Account } from './Account';
 import { Guide } from './Guide';
-import type { Flight, Spot } from './held';
 import { DOOR_HUE, Hi, type Door } from './Hi';
-import { Opening } from './Opening';
+import { Pages, usePages } from './Pages';
 import './start.css';
 import '../wejscie.css';
 
 export interface StartProps {
   session: Session | undefined;
-  /** Only what comes after a new account that was made in „Profil”. */
+  /** Only the questions after a new account that was made in „Profil”. */
   after: After | undefined;
   onEnd(): void;
 }
@@ -42,78 +45,84 @@ async function toVenue(): Promise<void> {
   void until(() => router.world !== 'biz').then(covered).then(() => data.lack() === 'session' && showWelcome());
 }
 
+type Part = 'hi' | 'guide' | 'account' | 'after';
+/** The colour behind each part is the colour of its first page: the door opens into it. */
+const HUES: Record<Part, number> = { hi: 37, guide: DOOR_HUE.start, account: DOOR_HUE.have, after: DOOR_HUE.have };
+const CURTAIN = { k: 120, c: 22 };
+
 export default function Start({ session, after, onEnd }: StartProps) {
   const box = useRef<HTMLDivElement>(null);
-  const [part, setPart] = useState<'hi' | 'guide' | 'after'>(after ? 'after' : 'hi');
+  const pages = usePages<Part>(() => (after ? 'after' : 'hi'));
+  const { at, over, go, back, swap } = pages;
   const [door, setDoor] = useState<Door | null>(null);
-  const [inside, setInside] = useState<'have' | 'new' | null>(null);
-  /** Every return to the greeting is a new one: the pin falls again. */
-  const [visit, setVisit] = useState(0);
-  /** The ice cream between the greeting and the guide: it is the same one, and it flies. */
-  const [thing, setThing] = useState<Flight | null>(null);
-  const onGlass = (spot: Spot | null): Flight | null => (spot && box.current ? { ...spot, room: { w: box.current.clientWidth, h: box.current.clientHeight } } : null);
+  const [kind, setKind] = useState<'have' | 'new'>('have');
+  /** The greeting has been seen: on the way back it only stands there. */
+  const seen = useRef(false);
   const busy = useRef(false);
   const name = session?.me?.name.trim() || null;
 
-  // A question after the account takes the focus itself.
-  useEffect(() => { if (!after) box.current?.focus({ preventScroll: true }); }, [visit, part]);
-  /** The whole evening goes back into the pin, and around it stands the city. */
-  const leave = useCallback((from: Box | null, hole = false) => {
+  /** 0: over the app, 1: gone over its upper edge. */
+  const curtain = useCallback((from: number, to: number, done: () => void) => {
     const el = box.current;
-    if (!el || busy.current) return;
-    busy.current = true;
-    if (calm()) return onEnd();
-    const { clientWidth: w, clientHeight: h } = el;
-    const size = 74;
-    const last = from ?? { x: w / 2 - size / 2, y: h * 0.6, w: size, h: size * PIN };
-    const p = new Spring(1, { k: 120, c: 20 });
+    if (!el || calm()) return done();
+    const p = new Spring(from, CURTAIN);
+    el.style.willChange = 'transform';
     const off = onDraw(() => {
-      const at = p.p;
-      if (at < 0.012) {
-        off();
-        p.stop();
-        return onEnd();
-      }
-      if (hole) {
-        // The other way round: the pin is a hole in the colours, and the city comes through it.
-        const open = 1 - at;
-        const pin = windowPath({ x: lerp(last.x, 0, open), y: lerp(last.y, 0, open), w: lerp(last.w, w, open), h: lerp(last.h, h, open) }, smooth(open, 0.45, 0.98), 0);
-        el.style.clipPath = `path(evenodd, 'M0 0H${w}V${h}H0Z${pin}')`;
-        return;
-      }
-      const now = { x: lerp(last.x, 0, at), y: lerp(last.y, 0, at), w: lerp(last.w, w, at), h: lerp(last.h, h, at) };
-      el.style.clipPath = `path('${windowPath(now, smooth(at, 0.4, 0.97), 0)}')`;
+      el.style.transform = `translate3d(0,${(p.p * 101).toFixed(3)}%,0)`;
+      if (Math.abs(p.p - to) > 0.004) return;
+      off();
+      p.stop();
+      el.style.willChange = el.style.transform = '';
+      if (to) el.style.visibility = 'hidden';
+      done();
     });
-    p.to(0);
-  }, [onEnd]);
-
-  const greet = useCallback((from: Flight | null = null) => {
-    setThing(from);
-    setInside(null);
-    setDoor(null);
-    setPart('hi');
-    setVisit((n) => n + 1);
+    p.to(to);
   }, []);
-  const pick = (next: Door, from: () => Spot | null) => {
+  const leave = useCallback(() => {
+    if (busy.current) return;
+    busy.current = true;
+    curtain(0, -1, onEnd);
+  }, [curtain, onEnd]);
+  // Opened over „Profil”: it comes up from below, and only then the sheet under it goes.
+  useEffect(() => { if (after) curtain(1, 0, () => after.onCovered()); }, []);
+  // A question after the account takes the focus itself.
+  useEffect(() => { if (at === 'hi') { box.current?.focus({ preventScroll: true }); usedStep('hi'); beginFirst(); } }, [at]);
+
+  const pick = (next: Door) => {
     if (door) return;
     setDoor(next);
-    if (next === 'city') return void setTimeout(() => leave(null), calm() ? 0 : 420);
-    if (next === 'biz') return void setTimeout(() => void toVenue().then(onEnd), calm() ? 0 : 300);
+    seen.current = true;
     setTimeout(() => {
-      if (next === 'have') return setInside(next);
-      setThing(onGlass(from()));
-      setPart('guide');
-    }, calm() ? 0 : 300);
+      if (next === 'city') return leave();
+      if (next === 'biz') return void toVenue().then(onEnd);
+      if (next === 'have') setKind('have');
+      swap(next === 'have' ? 'account' : 'guide');
+      setDoor(null);
+    }, calm() ? 0 : next === 'city' ? 420 : 300);
   };
+  const greet = () => { feel('cofnij'); setDoor(null); back('hi'); };
+  /** What lies to the left of the account: the door it was opened by. */
+  const beforeAccount = (): void => {
+    if (kind === 'have') return greet();
+    feel('cofnij');
+    back('guide');
+  };
+  const before = (part: Part): Part | null => (part === 'guide' ? 'hi' : part === 'account' ? (kind === 'have' ? 'hi' : 'guide') : null);
   return (
-    <div ref={box} className="ws" data-part={part} tabIndex={-1}>
-      {part === 'after' ? (session?.me ? <Opening from={after?.from ?? null} onOpen={after?.onCovered}><Poznaj me={session.me} onEnd={() => leave(null)} /></Opening> : null) : part === 'hi' ? <Hi key={visit} name={name} venues={session?.flags.biz_signup !== false} open={door} back={thing} onPick={pick} onSkip={leave} />
-        : <Guide thing={thing} onEnd={(from) => leave(from, true)} onLeave={leave} onAccount={name ? undefined : () => setInside('new')} onBackOut={(from) => { feel('cofnij'); greet(onGlass(from)); }} />}
-      {inside ? (
-        <div className="ws-layer ws-inside" {...barwa(DOOR_HUE.have)}><Account kind={inside} onBackOut={() => (inside === 'new' ? setInside(null) : greet())}
-          // After a new account, and from the end of the guide, there is only the city left. Somebody we know is greeted by name.
-          onDone={(isNew) => (isNew || inside === 'new' ? leave(null) : greet())} /></div>
-      ) : null}
+    <div ref={box} className="ws" tabIndex={-1} style={after && !calm() ? { transform: 'translate3d(0,101%,0)' } : undefined}>
+      <Pages pages={pages} hue={(part) => HUES[part]} before={before} onBack={() => (at === 'account' ? beforeAccount() : greet())}>{(part) => {
+        switch (part) {
+          case 'hi':
+            return <Hi name={name} venues={session?.flags.biz_signup !== false} open={door} still={seen.current} onPick={pick} onSkip={leave} />;
+          case 'guide':
+            return <Guide atEnd={over === 'account' || at === 'account'} covered={at !== 'guide'} onEnd={leave} onAccount={name ? undefined : () => { setKind('new'); go('account'); }} onBackOut={greet} />;
+          case 'account':
+            // After a new account, and from the end of the guide, there is only the city left. Somebody we know is greeted by name.
+            return <Account kind={kind} onBackOut={beforeAccount} onDone={(isNew) => (isNew || kind === 'new' ? leave() : greet())} />;
+          case 'after':
+            return session?.me ? <Poznaj me={session.me} onEnd={leave} /> : null;
+        }
+      }}</Pages>
     </div>
   );
 }

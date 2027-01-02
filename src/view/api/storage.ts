@@ -48,6 +48,8 @@ export const NOTE = {
   outbox: 'api.outbox',
   /** Venues to be told about when they are close, of one person. Never sent anywhere. Gone with the sign-out. */
   near: 'api.near',
+  /** "no" = „Pomagaj ulepszać TAPI” is switched off on this phone: nothing is counted (`usageCounter.ts`). */
+  usage: 'api.usage',
   /** The chosen town and the last few of them: like the language, it stays on the phone after the sign-out. Never a position. */
   town: 'api.town',
   /** Venue cards already counted today (`venues.viewed`). Replaced on the next day. */

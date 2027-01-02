@@ -56,8 +56,20 @@ test('O Tobie: po jednym pytaniu, każde da się pominąć, odpowiedź chowa kar
   await expect(h.page.locator('.ty-face img')).toBeVisible();
   await h.wait(600);
 
+  // Everything with one touch for an answer is asked in one go.
   await open(h, 'Skąd o nas wiesz?');
   await h.tap(button(h, /^Naklejka/));
+  await expect(h.page.getByRole('heading', { name: 'Z kim najczęściej wychodzisz?' })).toBeVisible();
+  await h.wait(500);
+  await h.tap(button(h, /^We dwoje/));
+  await expect(h.page.getByRole('heading', { name: 'Gdzie mieszkasz?' })).toBeVisible();
+  await h.wait(500);
+  await h.tap(h.page.locator('.rj-towns > button').first());
+  await expect(h.page.getByRole('heading', { name: 'Z którego jesteś roku?' })).toBeVisible();
+  await h.wait(500);
+  await h.drag(h.page.getByRole('spinbutton', { name: 'Rok urodzenia' }), [0, -76], { ms: 260 });
+  await h.wait(900);
+  await h.tap(button(h, /^Mój rok to/));
   await expect(h.page.getByText('Dzięki, to nam pomaga')).toBeVisible();
   await expect(card(h)).toHaveCount(0);
 });

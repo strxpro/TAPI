@@ -1,0 +1,100 @@
+/* The four moves of the guide: a phone with a piece of the app in it, and the stand at the till. Flat colours and `transform`, nothing else. */
+.ws-step-body > :is(.pf-phone, .pf-till) { flex: 1 1 0; min-height: 0; animation: ws-rise 420ms var(--ease) both; }
+/* Its lower edge is behind the button. */
+.pf-phone { align-self: center; width: min(100%, 336px); margin-top: 4px; padding: 10px 10px 0; border-radius: 48px 48px 0 0; background: var(--black); }
+/* On the dark ground a black phone would be a hole. */
+[data-theme=dark] :is(.pf-phone, .pf-small) { box-shadow: 0 0 0 2px color-mix(in srgb, var(--we-ink) 34%, transparent); }
+.pf-glass { --f: var(--mist); --i: var(--ink); position: relative; height: 100%; overflow: hidden; border-radius: 38px 38px 0 0; background: var(--mist); color: var(--ink); }
+.pf-eye { position: absolute; z-index: 3; left: 50%; top: 10px; width: 84px; height: 23px; margin-left: -42px; border-radius: 12px; background: var(--black); }
+/* For a screen reader and a keyboard; a finger has the thing itself. */
+.ws-quiet { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* 1. the carousel of the day */
+.pf-see { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 46px 0 14px; touch-action: none; }
+.pf-town { display: flex; align-items: center; gap: 6px; padding: 0 18px; font-size: 1.125rem; }
+.pf-town b { font-weight: 850; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-window { flex: 1 1 0; min-height: 0; margin: 0 22px 0 16px; }
+.pf-track { display: flex; gap: 10px; height: 100%; }
+.pf-track > article, .pf-meet > article { position: relative; flex: 0 0 100%; display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 28px; background: var(--full); color: var(--onfull); }
+.pf-track > article > .k-photo, .pf-meet > article > .k-photo { flex: 1 1 0; pointer-events: none; }
+.pf-track > article > div, .pf-meet > article > div { flex: none; display: flex; flex-direction: column; gap: 3px; padding: 11px 15px 14px; }
+.pf-track b, .pf-meet > article b { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: 900 1.5rem/1.02 var(--font-head); letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.pf-track > article > div > span, .pf-meet > article > div > span { font-size: 1rem; font-weight: 750; line-height: 1.2; }
+.pf-track small, .pf-meet > article small { overflow: hidden; font-size: 0.875rem; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.pf-dots { display: flex; justify-content: center; gap: 6px; }
+.pf-dots i { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 24%, transparent); }
+.pf-dots i[data-on] { background: var(--ink); }
+
+/* 2. the stand at the till: the counter goes on to the edge of the glass, under the button. */
+.ws-step:has(.pf-till) > .ws-step-body { overflow: visible; }
+.ws-step:has(.pf-till) > footer { background: none; }
+.pf-till { position: relative; margin: 0 -20px; touch-action: none; }
+.pf-counter { position: absolute; left: -12%; right: -12%; bottom: -60vh; height: calc(24% + 60vh); border-radius: 50% 50% 0 0 / 60px 60px 0 0; background: var(--l, var(--glow)) var(--d, var(--surf)); }
+.pf-stand { position: absolute; left: 50%; bottom: 12%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 158px; height: min(176px, 38%); margin-left: -104px; border-radius: 30px 30px 22px 22px; background: var(--black); color: var(--white); outline-offset: 4px; }
+[data-theme=dark] .pf-stand { box-shadow: 0 0 0 2px var(--full); }
+.pf-stand b { font: 900 1.375rem/1 var(--font-head); letter-spacing: 0.02em; }
+.pf-small { position: absolute; z-index: 1; left: 50%; top: 4px; width: 164px; height: min(276px, 54%); margin-left: -40px; padding: 7px; border-radius: 34px; background: var(--black); touch-action: none; }
+.pf-small > .pf-glass { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 30px 10px 12px; border-radius: 27px; background: var(--full); color: var(--onfull); text-align: center; }
+.pf-small .pf-eye { top: 8px; width: 54px; height: 16px; margin-left: -27px; }
+.pf-small b { font: 900 3.5rem/0.95 var(--font-head); letter-spacing: -0.055em; font-variant-numeric: tabular-nums; }
+.pf-small span { font-size: 1.0625rem; font-weight: 800; line-height: 1.15; }
+.pf-small small { font-size: 0.875rem; font-weight: 680; line-height: 1.2; text-wrap: balance; }
+
+/* 3. the scratch card */
+.pf-card { position: absolute; left: 18px; right: 18px; top: 48px; bottom: 58px; max-height: 380px; margin: auto 0; overflow: hidden; border-radius: 30px; }
+.pf-prize { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: inherit; background: var(--full); color: var(--onfull); }
+.pf-prize b { font: 900 4.5rem/0.95 var(--font-head); letter-spacing: -0.055em; }
+.pf-prize span { font-size: 1.25rem; font-weight: 850; }
+.pf-prize small { margin-top: 4px; font-size: 0.875rem; font-weight: 650; }
+.pf-foil { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; background-color: var(--full); color: var(--onfull); touch-action: none; transition: opacity 260ms linear; }
+.pf-foil[data-painted] { background: none; }
+.pf-foil[data-off] { opacity: 0; pointer-events: none; }
+.pf-next { position: absolute; left: 16px; right: 16px; bottom: 18px; font-size: 1.0625rem; font-weight: 750; text-align: center; opacity: 0; transition: opacity 260ms linear; }
+.pf-next[data-on] { opacity: 1; }
+
+/* 4. „Idę tam” */
+.pf-meet { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; padding: 46px 16px 42px; }
+.pf-meet > article { flex: 1 1 0; min-height: 0; max-height: 300px; }
+.pf-faces { display: flex; align-items: center; gap: 12px; min-height: 58px; font-size: 1.125rem; font-weight: 800; line-height: 1.15; }
+.pf-faces > span { display: flex; flex: none; }
+.pf-faces > span > * + * { margin-left: -14px; }
+.pf-me { display: block; animation: we-jump 420ms cubic-bezier(0.25, 1.5, 0.45, 1) both; }
+.pf-go { position: relative; }
+
+/* ── the hand ── */
+.ws-finger { position: absolute; z-index: 4; left: 50%; bottom: 20%; pointer-events: none; }
+.ws-finger > span { display: flex; align-items: center; gap: 2px; margin-left: -29px; animation: ws-finger-tap 2.2s var(--ease) infinite; }
+.ws-finger svg { flex: none; display: block; fill: var(--white); stroke: var(--black); stroke-width: 3.500px; stroke-linejoin: round; transform: rotate(-12deg); }
+.ws-finger b { padding: 7px 13px 8px; border-radius: 15px; background: var(--black); color: var(--white); font-size: 1.0625rem; font-weight: 800; line-height: 1.1; white-space: nowrap; }
+/* On the picture, not on the words under it. */
+.ws-finger[data-way=slide] { bottom: 46%; }
+.ws-finger[data-way=slide] > span { animation-name: ws-finger-slide; }
+.ws-finger[data-way=rub] { bottom: 30%; }
+.ws-finger[data-way=rub] > span { animation-name: ws-finger-rub; }
+@keyframes ws-finger-slide { 0% { opacity: 0; transform: translateX(70px); } 16% { opacity: 1; transform: translateX(62px); } 62% { opacity: 1; transform: translateX(-74px); } 78%, 100% { opacity: 0; transform: translateX(-78px); } }
+@keyframes ws-finger-tap { 0%, 100% { transform: translateY(10px); } 40%, 54% { transform: translateY(-6px); } 47% { transform: translateY(2px) scale(0.93); } }
+@keyframes ws-finger-rub { 0%, 100% { transform: translate(-46px, 14px); } 25% { transform: translate(34px, -20px); } 50% { transform: translate(-26px, 26px); } 75% { transform: translate(48px, -4px); } }
+
+@media (max-height: 700px) {
+  .ws-step-body > .pf-phone { width: min(100%, 300px); }
+  .pf-small { width: 138px; }
+  .pf-small b { font-size: 2.875rem; }
+  .pf-small span { font-size: min(0.9375rem, 17px); }
+  .pf-small > .pf-glass { gap: 2px; padding-top: 22px; }
+  .pf-stand { width: 138px; }
+  /* The hand lies there; the mark says it already. */
+  .pf-stand b { display: none; }
+  .pf-track b, .pf-meet > article b { font-size: 1.3125rem; }
+  .pf-prize b { font-size: 3.5rem; }
+  .pf-track b { -webkit-line-clamp: 1; }
+  .pf-faces { min-height: 50px; font-size: 1rem; }
+  .pf-meet { gap: 9px; padding: 42px 14px 30px; }
+  .pf-meet > article { flex: 1 0 auto; flex-direction: row; }
+  .pf-meet > article > .k-photo { flex: 0 0 36%; }
+  .pf-meet > article > div { flex: 1 1 0; min-width: 0; justify-content: center; padding: 8px 12px; }
+}
+html[data-covered] .ws-finger > span { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .ws-finger > span, .pf-me, .ws-step-body > :is(.pf-phone, .pf-till), .ws-hi-word > p { animation: none; }
+  .pf-foil, .pf-next { transition: none; }
+}

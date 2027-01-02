@@ -6,7 +6,7 @@ import { gate } from '../../shell/app';
 import { useT } from '../../i18n/core';
 import { Button, feel, Icon, pinPath, pressOf, say, SwitchRow, type IconName, type Press } from '../../kit';
 import { barwa, type Barwa } from '../../theme';
-import { copy } from './copy';
+import { askCopy } from './askCopy';
 import './ustawienia.css';
 
 const PIN = { clipPath: `path('${pinPath(42)}')` };
@@ -123,7 +123,7 @@ export function useStanding(): 'unknown' | 'stranger' | 'terms' | 'blocked' | 'r
 
 /** The way in for somebody who is not ready: to sign in, or to finish the account. */
 export function Enter({ reason = 'account' }: { reason?: GateReason }) {
-  const t = useT(copy);
+  const t = useT(askCopy);
   const standing = useStanding();
   return <Button arrow onPress={() => void gate.ask(reason)}>{standing === 'terms' ? t('finish') : t('signIn')}</Button>;
 }

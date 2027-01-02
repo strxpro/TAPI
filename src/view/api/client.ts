@@ -193,6 +193,8 @@ export class DataClient {
   /** Server clock minus phone clock. */
   #offset = 0;
   #listeners = new Set<() => void>();
+  /** A write has gone through. Only its name: the counters of use need no more. */
+  onWritten: ((method: MethodName) => void) | null = null;
 
   constructor(private readonly now: () => number = Date.now) {}
 
@@ -339,6 +341,7 @@ export class DataClient {
       const result = await this.#ask(method, args, more.onceKey);
       const same = era === this.#era;
       lift(same);
+      this.onWritten?.(method);
       // In the demo the guest, the venue and the admin live in one phone and asking costs nothing.
       if (this.#engine?.mode === 'demo') this.refreshAll();
       else if (same) this.#invalidate(touched, patched);

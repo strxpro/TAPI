@@ -11,7 +11,7 @@ export const copy = defineCopy({
   pl: {
     settings: 'Ustawienia', likes: 'Co lubisz', likesText: 'Od tego zależy, co widzisz pierwsze', look: 'Motyw', light: 'Dzień', dark: 'Noc', phone: 'Jak telefon', accent: 'Kolor akcentu', las: 'Malina', kobalt: 'Kobalt', glina: 'Glina', sliwka: 'Śliwka',
     feel: 'Dotyk i dźwięk', feelText: 'Telefon odpowiada na to, co robisz.', notify: 'Powiadomienia', privacy: 'Prywatność', privacyText: 'Znajomi, nick i zablokowane osoby', help: 'Pomoc', account: 'Konto', documents: 'Dokumenty',
-    signIn: 'Załóż konto', finish: 'Dokończ',
+    signIn: 'Załóż konto',
     language: 'Język', languageTitle: 'Język aplikacji', pl: 'Polski', en: 'Angielski', it: 'Włoski',
 
     nBookings: 'Rezerwacje', nBookingsText: 'Odpowiedź lokalu i przypomnienie przed wizytą', nSocial: 'Znajomi', nSocialText: 'Czat, zdjęcia i odpowiedzi na opinie', nPoints: 'Punkty', nPointsText: 'Zwroty za kupony i zmiany punktów', nOffers: 'Okazje i wydarzenia',
@@ -78,7 +78,7 @@ export const copy = defineCopy({
   en: {
     settings: 'Settings', likes: 'What you like', likesText: 'It decides what you see first', look: 'Theme', light: 'Day', dark: 'Night', phone: 'Like phone', accent: 'Accent colour', las: 'Raspberry', kobalt: 'Cobalt', glina: 'Clay', sliwka: 'Plum',
     feel: 'Touch and sound', feelText: 'The phone answers what you do.', notify: 'Notifications', privacy: 'Privacy', privacyText: 'Friends, nickname and blocked people', help: 'Help', account: 'Account', documents: 'Documents',
-    signIn: 'Create an account', finish: 'Finish',
+    signIn: 'Create an account',
     language: 'Language', languageTitle: 'App language', pl: 'Polish', en: 'English', it: 'Italian',
 
     nBookings: 'Bookings', nBookingsText: 'The venue’s answer and a reminder before your visit', nSocial: 'Friends', nSocialText: 'Chat, photos and replies to reviews', nPoints: 'Points', nPointsText: 'Coupon refunds and changes to your points', nOffers: 'Deals and events',
@@ -145,7 +145,7 @@ export const copy = defineCopy({
   it: {
     settings: 'Impostazioni', likes: 'Cosa ti piace', likesText: 'Decide cosa vedi per primo', look: 'Tema', light: 'Giorno', dark: 'Notte', phone: 'Come telefono', accent: 'Colore d’accento', las: 'Lampone', kobalt: 'Cobalto', glina: 'Argilla', sliwka: 'Prugna',
     feel: 'Tatto e suono', feelText: 'Il telefono risponde a quello che fai.', notify: 'Notifiche', privacy: 'Privacy', privacyText: 'Amici, nickname e persone bloccate', help: 'Aiuto', account: 'Account', documents: 'Documenti',
-    signIn: 'Crea un account', finish: 'Completa',
+    signIn: 'Crea un account',
     language: 'Lingua', languageTitle: 'Lingua dell’app', pl: 'Polacco', en: 'Inglese', it: 'Italiano',
 
     nBookings: 'Prenotazioni', nBookingsText: 'La risposta del locale e un promemoria prima della visita', nSocial: 'Amici', nSocialText: 'Chat, foto e risposte alle recensioni', nPoints: 'Punti', nPointsText: 'Rimborsi dei coupon e variazioni dei punti', nOffers: 'Offerte ed eventi',

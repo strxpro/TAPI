@@ -1,4 +1,4 @@
-import { BOOKING, CAPSULE, GROUP, LIMITS, MOMENT, ROOM, TALK } from '../config/business';
+import { BOOKING, CAPSULE, CROWD, GROUP, LIMITS, MOMENT, ROOM, TALK, USAGE } from '../config/business';
 import type { Content, Filled } from './types';
 
 export const privacyIt = (o: Filled): Content => ({
@@ -31,7 +31,7 @@ export const privacyIt = (o: Filled): Content => ({
           ids: ['account', 'visits', 'coupons', 'saved', 'bookings', 'friends', 'talks', 'here', 'moments', 'capsules', 'groups', 'evenings', 'reviews', 'notifications', 'offers', 'cases', 'security', 'letters'],
           rows: [
             [
-              'Account: e-mail, nome, anno di nascita o conferma dell’età, lingua, interessi, impostazioni sulla privacy, giorno di iscrizione e di ultimo utilizzo, versione delle condizioni accettata. Cognome, foto, nickname, telefono, città e come ci hai trovato, se li indichi. Il cognome non lo vede nessun altro ospite e nessun locale. Le città e le lingue che ci chiedi',
+              'Account: e-mail, nome, anno di nascita o conferma dell’età, lingua, interessi, impostazioni sulla privacy, giorno di iscrizione e di ultimo utilizzo, versione delle condizioni accettata. Cognome, foto o viso disegnato, nickname, telefono, località, compleanno, due parole su di te, come ci hai trovato e con chi esci di più, se li indichi. Il cognome non lo vede nessun altro ospite e nessun locale. Le città e le lingue che ci chiedi',
               'Per farti accedere, chiamarti per nome e mostrarti TAPI a modo tuo',
               'Contratto (art. 6, par. 1, lett. b)',
               'Fino all’eliminazione dell’account',
@@ -43,7 +43,7 @@ export const privacyIt = (o: Filled): Content => ({
               'Fino all’eliminazione dell’account. Poi al locale resta solo il numero di visite, senza di te',
             ],
             [
-              'Punti e coupon: storico dei punti, coupon presi e usati',
+              'Punti e coupon: storico dei punti, premi di ogni giorno, coupon presi e usati',
               'Conteggio corretto di punti e premi, ricerca di abusi',
               'Contratto (lett. b), nostro legittimo interesse a regole eque (lett. f)',
               'Fino all’eliminazione dell’account',
@@ -231,6 +231,15 @@ export const privacyIt = (o: Filled): Content => ({
         ],
         'Servono a far funzionare l’app, quindi non li chiediamo a parte. Non usiamo file o identificatori per la pubblicità.',
         'L’immagine della fotocamera serve a leggere un codice e resta sul telefono. Inviamo solo le foto che aggiungi, senza il luogo e la data salvati al loro interno. Il telefono non salva ciò che ti scrivono gli altri.',
+      ],
+    },
+    {
+      id: 'liczniki',
+      title: 'Contatori che aiutano a migliorare TAPI',
+      body: [
+        'Contiamo quali parti di TAPI vengono usate. Salviamo il giorno, la località, il nome della schermata, l’azione e quante volte, per esempio: «Skoczów, mappa, aperta 3 volte».',
+        `In questi numeri non ci sono il tuo account, il numero di telefono, l’ora o il locale, quindi non dicono chi ha fatto cosa. Li cancelliamo dopo ${USAGE.keepDays} giorni. Puoi disattivarli nelle Impostazioni: «Aiuta a migliorare TAPI».`,
+        `Età, gusti, con chi esci, dove vivi e come ci hai trovato li vediamo solo come numeri di tutti insieme. Un gruppo con meno di ${CROWD.min} persone non viene mostrato, nemmeno a noi.`,
       ],
     },
     {

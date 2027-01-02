@@ -57,6 +57,21 @@ test('G-USTAWIENIA-05 prywatność startuje bezpiecznie, zmiana zostaje', async 
   await expect(toggle(h, /moje wizyty/)).toBeChecked();
 });
 
+test('„Pomagaj ulepszać TAPI”: wyłącza się jednym ruchem także bez konta i zostaje wyłączone', emptyGuest, async (h) => {
+  const help = () => toggle(h, /^Pomagaj ulepszać TAPI/);
+  await settings(h);
+  await open(h, /^Kto Cię widzi/);
+  await expect(help()).toBeChecked();
+  await help().evaluate((one) => one.scrollIntoView({ block: 'center' }));
+  await h.tap(help());
+  await expect(help()).not.toBeChecked();
+  await expect(h.page.getByText('Nic nie liczymy na tym telefonie.').last()).toBeVisible();
+  await h.restart('cold');
+  await settings(h);
+  await open(h, /^Kto Cię widzi/);
+  await expect(help()).not.toBeChecked();
+});
+
 test('W-02 odmowa: przełącznik wraca i mówi dlaczego', async (h) => {
   await settings(h, 1);
   await open(h, /^Kto Cię widzi/);
