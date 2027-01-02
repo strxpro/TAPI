@@ -120,6 +120,13 @@ Najpierw stoi samo „t” i podskakuje w miejscu, gdy aplikacja się wczytuje. 
 - Droga wstecz to strzałka po lewej; × mają tylko arkusze. Na ekranach otwartych z Profilu dolne menu stoi na „Profil”.
 - Pusta rzecz nie dostaje zakładki ani wiersza. To, czego używa się rzadko (kolekcje, obserwowane, sprawy firmy w Nowościach), rozkłada się w miejscu (`Fold`).
 
+## Karta lokalu
+
+- Nad dolnym menu, od pierwszej chwili do końca strony, stoi jeden szeroki guzik (`lokal/Cta.tsx`). Lokal przyjmuje rezerwacje: bilet w jego kolorze z najbliższą wolną godziną na odcinku („dziś 19:00”). Mam tu stolik: ta sama rzecz mówi, kiedy. Nie przyjmuje: „Pokaż na mapie”, a pod tym adres albo, gdy zamknięte, kiedy otwierają. Strona zostawia mu miejsce (`--cta`), więc niczego nie zasłania.
+- Dotknięty bilet rośnie w arkusz i jest już wypełniony: dwie osoby, najbliższa godzina. Wystarczy jeden guzik; osoby, dzień i godzina to po jednym dotknięciu, a bilet (`rezerwacja/Bilet.tsx`) pokazuje każdą zmianę od razu. Po innym dniu zostaje ta sama godzina albo najbliższa jej wolna. Gdy lokal przyjmie prośbę, odcinek się odrywa, a bilet mówi prawdę: „Czeka na lokal” albo „Stolik jest Twój”.
+- Pod nazwą i zdjęciem jeden rząd pięciu pinezek: Trasa, Menu (w muzeum „Bilety”, w sklepie „W sklepie”), Zadzwoń, Zapisz, Więcej. Nowa rzecz idzie do „Więcej” albo do swojej sekcji, nigdy do rzędu.
+- Galeria to ramki różnej wielkości na ścianie (`lokal/Frames.tsx`): jadą za palcem, zdjęcie w środku zostaje odrobinę w tyle, cały rząd kołysze się po szybkim ruchu. Zdekodowane są najwyżej cztery zdjęcia, reszta ramek trzyma kolor swojego zdjęcia. Na całym ekranie w pamięci jest jedno zdjęcie i jego sąsiedzi.
+
 ## Okno
 
 - **Rzecz siedzi w oknie.** Wystaje najwyżej 6 % szerokości okna (`OUT` w `okno/place.ts`), po bokach i u góry; dołem wchodzi za ramę. Nie dotyka krawędzi ekranu, nazwy ani guzika. Pilnuje tego test na zrzucie (`tests/e2e/siatka.spec.mjs`).

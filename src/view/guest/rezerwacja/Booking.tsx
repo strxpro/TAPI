@@ -72,7 +72,7 @@ function Shown({ booking }: { booking: Reservation }) {
     } else if (done.error) feel('odmowa');
   };
   const choose = (instead: boolean) => {
-    startFrom({ venueId: venue.id, date: booking.date, party: booking.party, time: null, ...(instead && { instead: booking.id }) });
+    startFrom({ venueId: venue.id, date: booking.date, party: booking.party, time: instead ? booking.time : null, ...(instead && { instead: booking.id }) });
     void sheets.ask('book', { venueId: venue.id }).then((booked) => {
       if (!booked) return;
       if (instead) {

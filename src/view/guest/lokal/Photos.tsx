@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useQuery } from '../../api';
 import { useT } from '../../i18n/core';
-import { feel, Photo, Screen, Wait } from '../../kit';
+import { feel, Photo, pinPath, Screen, Wait } from '../../kit';
 import { clamp, onDraw, rubber, Spring, SPRINGS, useDrag } from '../../motion';
 import { router } from '../../shell/app';
 import { useLight } from '../../shell/light';
@@ -34,7 +34,7 @@ export default function Photos({ params, entryKey }: ScreenProps<'guest.photos'>
         {!known && venue.status === 'error' ? <Trouble error={venue.error} onAgain={venue.refetch} /> : !photos.length ? <Wait blocks={[2]} /> : (
           <>
             <Reel photos={photos} at={now} onAt={setAt} name={known?.name ?? ''} />
-            {photos.length > 1 ? <Thumbs photos={photos} at={now} onAt={setAt} /> : null}
+            {photos.length > 1 ? <Pips photos={photos} at={now} onAt={setAt} /> : null}
             <div className="l-at">
               <p aria-live="polite">{[photos.length > 1 ? t('photo', { at: now + 1, all: photos.length }) : null, photos[now] ? caption(photos[now]) : null].filter(Boolean).join(', ')}</p>
               <Credit photo={photos[now]?.photo} />
@@ -46,7 +46,9 @@ export default function Photos({ params, entryKey }: ScreenProps<'guest.photos'>
   );
 }
 
-function Thumbs({ photos, at, onAt }: { photos: readonly Shot[]; at: number; onAt(at: number): void }) {
+const PIP = pinPath(30);
+/** A pin for each photograph, in its own colour: small pictures of them all would fill the memory of the phone. */
+function Pips({ photos, at, onAt }: { photos: readonly Shot[]; at: number; onAt(at: number): void }) {
   const t = useT(copy);
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -54,10 +56,10 @@ function Thumbs({ photos, at, onAt }: { photos: readonly Shot[]; at: number; onA
     if (row.current && one instanceof HTMLElement) row.current.scrollTo({ left: one.offsetLeft - (row.current.clientWidth - one.offsetWidth) / 2, behavior: 'smooth' });
   }, [at]);
   return (
-    <div ref={row} className="l-thumbs">
+    <div ref={row} className="l-pips">
       {photos.map(({ photo }, i) => (
         <button key={photo.id} type="button" data-press="" aria-label={t('photo', { at: i + 1, all: photos.length })} aria-current={i === at || undefined} onClick={() => { feel('przeskok'); onAt(i); }}>
-          <Photo photo={photo} radius={0} style={{ width: '100%', height: '100%' }} />
+          <i style={{ clipPath: `path('${PIP}')`, ...(photo.color && { backgroundColor: photo.color }) }} />
         </button>
       ))}
     </div>
@@ -65,6 +67,8 @@ function Thumbs({ photos, at, onAt }: { photos: readonly Shot[]; at: number; onA
 }
 
 const GAP = 14;
+/** This one, the one before and the one after are ready; the rest wait as their colour. */
+const BESIDE = 1;
 const CLOSEST = 4;
 const DOUBLE = { ms: 300, px: 28, zoom: 2.4 } as const;
 
@@ -233,8 +237,8 @@ function Reel({ photos, at, onAt, name }: { photos: readonly Shot[]; at: number;
       onPointerDown={down} onKeyDown={keys} style={drag.style}
     >
       {photos.map(({ photo }, i) => (
-        <div key={photo.id} ref={(el) => { slides.current[i] = el; }} aria-hidden={i !== at}>
-          <span {...(i === at && { 'data-share': 'photo' })} style={{ aspectRatio: String(photo.width / photo.height) }}><Photo photo={photo} alt={t('photo', { at: i + 1, all: photos.length })} radius={0} style={{ width: '100%', height: '100%' }} /></span>
+        <div key={photo.id} ref={(el) => { slides.current[i] = el; }} data-held={Math.abs(i - at) <= BESIDE || undefined} aria-hidden={i !== at}>
+          <span {...(i === at && { 'data-share': 'photo' })} style={{ aspectRatio: String(photo.width / photo.height), ...(photo.color && { backgroundColor: photo.color }) }}>{Math.abs(i - at) <= BESIDE ? <Photo photo={photo} alt={t('photo', { at: i + 1, all: photos.length })} radius={0} style={{ width: '100%', height: '100%' }} /> : null}</span>
         </div>
       ))}
     </div>

@@ -22,9 +22,11 @@ check('galeria: pierwsze zdjęcie jest w aplikacji, następne z sieci, przy każ
   await expect(at).toContainText(/Zdjęcie\s2\sz\s4/);
   // A browser may take a tap right after a flick for the end of the flick.
   await h.wait(700);
-  await h.tap(top(h).locator('.l-thumbs button').last());
+  await h.tap(top(h).locator('.l-pips button').last());
   await expect(at).toContainText('zdjęcie poglądowe');
-  await expect.poll(async () => (await drawn(top(h).locator('.l-reel img'))).filter(Boolean).length).toBe(4);
+  // Only this one and its neighbours are in the memory of the phone.
+  await expect.poll(async () => (await drawn(top(h).locator('.l-reel img'))).filter(Boolean).length).toBe(2);
+  expect(await top(h).locator('.l-reel img').count()).toBe(2);
   expect(new Set(h.requests.filter((url) => url.startsWith(FOTO))).size).toBe(3);
   await h.tap(at.locator('a'));
   await expect.poll(() => h.calls('open.url').at(-1)?.params?.url ?? h.calls('open.url').at(-1)?.url).toMatch(/^https:\/\/www\.pexels\.com\//);

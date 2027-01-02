@@ -1,9 +1,16 @@
 /* ── the page of a venue ── */
 /* The colour of the place from edge to edge; the card with everything else lies on it. */
-.l-room { position: absolute; inset: 0; --bar: calc(var(--safe-top, 0px) + 68px); --side: 20px; --p-ink: var(--ink); --p-sub: var(--sub); --p-field: var(--field); --p-paper: var(--surf); }
+.l-room { --cta: 0px; position: absolute; inset: 0; --bar: calc(var(--safe-top, 0px) + 68px); --side: 20px; --p-ink: var(--ink); --p-sub: var(--sub); --p-field: var(--field); --p-paper: var(--surf); }
 /* Paper that lies on the full colour has its own letters again: in the dark they are light, on the colour they are not. */
 .l-room :is(.l-card, .c-ticket, .c-back) { --ink: var(--p-ink); --sub: var(--p-sub); --field: var(--p-field); --paper: var(--p-paper); --f: var(--surf); --i: var(--p-ink); }
 @media (max-width: 359px) { .l-room { --side: 16px; } }
+/* The wide button over the menu, and the room the page leaves for it. */
+.l-venue { --cta-h: calc(38px + 1.75rem); --cta: calc(var(--cta-h) + 4px); }
+.l-cta { position: absolute; z-index: 5; left: max(13px, calc(50% - 217px)); right: max(13px, calc(50% - 217px)); bottom: calc(var(--bar-top) + 8px); display: block; min-height: var(--cta-h); transition: transform var(--press) var(--ease); }
+/* A rim of paper: it stands off whatever passes under it, also off a sheet in its own colour. */
+.l-cta::before { content: ''; position: absolute; z-index: -1; inset: -3px; border-radius: 24px; background: var(--surf); box-shadow: 0 7px 20px -8px color-mix(in srgb, var(--black) 46%, transparent); }
+.l-cta:active { transform: scale(.975); }
+html[data-typing] .l-cta { visibility: hidden; }
 .l-page.k-screen { background: var(--full); color: var(--onfull); }
 /* Beyond the end of the page there is paper, not the colour of the top. */
 .l-page:has(.l-bar[data-paper]) { background: var(--surf); }
@@ -34,15 +41,21 @@
 .l-title { position: relative; display: flex; align-items: center; height: 96px; margin-top: -8px; padding: 0 var(--side) 0 calc(var(--side) + 94px); }
 .l-title > .nazwa { width: 100%; }
 /* The photograph sits inside its frame, and the tip of the frame fits the notch of the card. */
-.l-frame { position: relative; display: block; width: calc(100% - 2 * var(--side)); height: clamp(168px, calc(100dvh - var(--bar) - 104px - 254px - var(--tags, 0px) - var(--nav-room)), 46dvh); margin: 10px var(--side) 0; transition: transform var(--press) var(--ease); }
+.l-frame { position: relative; display: block; width: calc(100% - 2 * var(--side)); height: clamp(168px, calc(100dvh - var(--bar) - 104px - 184px - var(--tags, 0px) - var(--nav-room) - var(--cta)), 46dvh); margin: 10px var(--side) 0; transition: transform var(--press) var(--ease); }
 .l-page:has(.l-tags) { --tags: 30px; }
-/* Large letters take the room from the photograph, so the three big buttons stay in sight. */
-@media (max-height: 700px) { .l-frame { min-height: 0; height: clamp(calc(276px - 9.75rem), calc(100dvh - var(--bar) - 104px - 110px - 9rem - var(--tags, 0px) - var(--nav-room)), 46dvh); } }
+/* Large letters take the room from the photograph, so the row of pins stays in sight. */
+@media (max-height: 700px) {
+  .l-frame { min-height: 0; height: clamp(calc(200px - 6rem), calc(100dvh - var(--bar) - 96px - 104px - 3rem - var(--tags, 0px) - var(--nav-room) - var(--cta)), 46dvh); }
+  .l-venue .l-title { height: 88px; }
+  .l-venue .l-tags { margin-bottom: 4px; }
+  .l-venue .l-card { padding-top: 26px; }
+  .l-venue .l-facts { margin-bottom: 8px; }
+}
 .l-frame:active:not(:disabled) { transform: scale(.985); }
 .l-inframe { position: absolute; inset: 0; display: block; }
 .l-count { position: absolute; right: 14px; top: 14px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 14px; background: var(--surf); color: var(--ink); font-size: .875rem; font-weight: 800; }
 .l-waiting { padding-top: calc(var(--bar) + 104px); }
-.l-card { position: relative; min-height: 100dvh; margin-top: -4px; padding: 34px var(--side) calc(var(--nav-room) + 26px); background: var(--surf); color: var(--ink); clip-path: polygon(0 0, calc(50% - 44px) 0, calc(50% - 30px) 1.5px, 50% 20px, calc(50% + 30px) 1.5px, calc(50% + 44px) 0, 100% 0, 100% 100%, 0 100%); }
+.l-card { position: relative; min-height: 100dvh; margin-top: -4px; padding: 34px var(--side) calc(var(--nav-room) + var(--cta) + 26px); background: var(--surf); color: var(--ink); clip-path: polygon(0 0, calc(50% - 44px) 0, calc(50% - 30px) 1.5px, 50% 20px, calc(50% + 30px) 1.5px, calc(50% + 44px) 0, 100% 0, 100% 100%, 0 100%); }
 
 /* ── the first screen ── */
 /* Words, not chips: nothing happens when they are touched. */
@@ -60,15 +73,14 @@
 .l-rate > u { font-size: .9375rem; font-weight: 640; color: var(--sub); text-underline-offset: 3px; }
 .l-do { display: flex; gap: 8px; }
 .l-do > .k-button { flex: 1 1 0; min-width: 0; padding-inline: 10px; }
-/* On the smallest phone large letters grow only as far as their line lets them: one more line would push the three buttons under the menu. */
+/* On the smallest phone large letters grow only as far as their line lets them: one more line would push the pins under the big button. */
 @media (max-width: 380px) and (max-height: 700px) {
   .l-tags, .l-open > span, .l-rate > u { font-size: min(.9375rem, 4.5vw); }
   .l-open > b { font-size: min(calc(20px + var(--more)), 5.5vw); }
 }
-/* Three in a row are as wide as their words, so none of them breaks its word from its icon. */
-.l-do[data-three] > .k-button { flex: 1 1 auto; width: auto; }
-.l-icons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.l-icons > .k-iconword { flex: 1 1 auto; width: auto; min-width: clamp(58px, 12.5rem - 142px, 31%); padding-inline: 2px; }
+.l-icons { display: flex; gap: 2px; }
+/* Five in one row, also with large letters. */
+.l-icons > .k-iconword { flex: 1 1 auto; width: auto; min-width: 0; padding-inline: 0; font-size: min(.8125rem, 3.9vw, 15px); }
 .l-icons > .k-iconword > span { white-space: nowrap; }
 
 /* ── parts ── */
@@ -96,7 +108,33 @@
 .l-wall-head > h2 > i { margin-left: 9px; font-style: normal; color: var(--full); }
 [data-theme=light] .l-wall-head > h2 > i { color: color-mix(in oklab, var(--full) 82%, var(--ink)); }
 .l-wall-head > .k-textbutton { flex: none; }
+.l-frames { display: flex; gap: 10px; margin: -4px calc(-1 * var(--side)) 0; padding: 8px var(--side) 12px; list-style: none; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: var(--side); scrollbar-width: none; }
+.l-frames::-webkit-scrollbar { display: none; }
+.l-frames > li { position: relative; flex: none; display: flex; flex-direction: column; gap: 10px; height: var(--tall); scroll-snap-align: start; opacity: 0; transform: translateX(calc(70px + var(--n) * 46px)); transition: transform 620ms var(--ease) calc(var(--n) * 50ms), opacity 220ms linear calc(var(--n) * 50ms); }
+.l-frames[data-here] > li { opacity: 1; transform: none; }
+.l-frames > [data-kind=tall] { width: min(58vw, 250px); }
+.l-frames > [data-kind=pair] { width: min(45vw, 200px); }
+.l-frames > [data-kind=wide] { width: min(70vw, 290px); }
+.l-frames > [data-kind=wide]:only-child { width: 100%; }
+.l-frames > [data-kind=pin] { width: calc(var(--tall) * var(--slim)); }
+.l-frames > [data-kind=pin] button { border-radius: 0; }
+.l-frames [data-cell] { flex: 1 1 0; min-height: 0; display: block; transform-origin: 50% -40px; }
+.l-frames > [data-kind=pair] > :first-child { flex-grow: 1.42; }
+.l-frames > [data-kind=pair]:nth-child(odd) > :first-child { flex-grow: .7; }
+.l-frames [data-cell] > button { position: relative; display: block; width: 100%; height: 100%; border-radius: var(--r-card); overflow: hidden; background: var(--glow); transition: transform var(--press) var(--ease); }
+.l-frames [data-cell] > button:active { transform: scale(.96); }
+/* Layers of their own only while the row moves, and only for the photographs that are there. */
+.l-frames[data-moves] [data-held], .l-frames[data-moves] [data-held] .l-deep { will-change: transform; }
+.l-in { position: absolute; inset: 0; overflow: hidden; }
 /* A little wider than its frame, so that it has where to slide. */
+.l-deep { position: absolute; top: 0; bottom: 0; left: -10%; width: 120%; }
+.l-dish-name { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); padding: 6px 11px; border-radius: 13px; background: var(--p-paper); color: var(--p-ink); font-size: .875rem; font-weight: 780; line-height: 1.15; text-align: left; overflow-wrap: break-word; }
+.l-frames > [data-kind=end] { width: 150px; justify-content: center; }
+.l-wall-end { position: relative; display: block; width: 150px; height: 216px; color: var(--floor); text-align: center; transition: transform var(--press) var(--ease); }
+.l-wall-end:active { transform: scale(.94); }
+.l-wall-end > svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--ink); }
+.l-wall-end > span { position: relative; display: block; margin-top: -26px; font-size: 1rem; font-weight: 800; line-height: 1.1; }
+.l-wall-end b { display: block; font-size: calc(62px + var(--more)); font-weight: 900; letter-spacing: -.05em; line-height: .95; }
 
 /* ── reward ── */
 .l-coupon { display: grid; gap: 6px; }
@@ -106,11 +144,6 @@
 
 /* ── table ── */
 .l-part .k-pasek { --bleed: var(--side); }
-.l-part[data-part=table] > .k-pasek { margin-top: 10px; }
-/* A whole photograph lies on the plate like a dish, not like a pin. */
-:is(.l-part, .l-sheet) .stol-plate > .rzecz-pin { width: 148px !important; height: 148px !important; clip-path: circle(50%) !important; }
-.l-hours { min-height: 50px; margin: 8px 0; }
-.l-part[data-part=table] > .k-textbutton { display: block; margin: 4px auto 0; }
 
 /* ── menu ── */
 .l-diets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
@@ -159,12 +192,6 @@
 .l-near b { max-width: 100%; font-size: 1rem; font-weight: 820; letter-spacing: -.01em; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .l-near small { margin-top: 2px; font-size: .84375rem; font-weight: 600; color: var(--sub); }
 .l-end { display: flex; justify-content: center; margin-top: 28px; }
-
-/* „Obserwujesz” is long: on a narrow phone the five still stand in one row. */
-@media (max-width: 379px) {
-  .l-icons { gap: 4px; }
-  .l-icons > .k-iconword { min-width: clamp(48px, 12.5rem - 152px, 31%); padding-inline: 0; }
-}
 
 /* ── a friend is here now ── */
 .l-here { display: grid; gap: 8px; margin-top: 10px; }
@@ -233,16 +260,18 @@
 .l-gallery .k-main { gap: 14px; }
 .l-gallery .k-view { overflow: hidden; }
 .l-reel { position: relative; flex: 1 1 0px; min-height: 200px; outline: 0; }
-.l-reel > div { position: absolute; inset: 0; display: grid; place-items: center; will-change: transform; container-type: size; }
+.l-reel > div { position: absolute; inset: 0; display: grid; place-items: center; container-type: size; }
 .l-reel > div > span { position: relative; display: block; width: 100%; max-height: 100%; border-radius: 34px; overflow: hidden; background: var(--glow); }
 .l-reel > div > span > .k-photo { position: absolute; inset: 0; }
+.l-reel > [data-held] { will-change: transform; }
 .l-reel[data-close] { z-index: 7; }
-.l-thumbs { flex: none; display: flex; align-items: center; gap: 8px; height: 64px; margin: 0 calc(-1 * var(--side)); padding: 0 var(--side); overflow-x: auto; scrollbar-width: none; }
-.l-thumbs::-webkit-scrollbar { display: none; }
-.l-thumbs > button { position: relative; flex: none; width: 52px; height: 60px; border-radius: 17px; overflow: hidden; opacity: .62; transform: scale(.88); transition: transform 320ms var(--ease-spring), opacity var(--fade) linear; }
-.l-thumbs > button:first-child { margin-left: auto; }
-.l-thumbs > button:last-child { margin-right: auto; }
-.l-thumbs > [aria-current] { opacity: 1; transform: none; }
+.l-pips { flex: none; display: flex; align-items: center; height: 56px; margin: 0 calc(-1 * var(--side)); padding: 0 var(--side); overflow-x: auto; scrollbar-width: none; }
+.l-pips::-webkit-scrollbar { display: none; }
+.l-pips > button { flex: none; display: grid; place-items: center; width: 44px; height: 56px; }
+.l-pips > button:first-child { margin-left: auto; }
+.l-pips > button:last-child { margin-right: auto; }
+.l-pips i { display: block; width: 30px; height: 32px; background: var(--glow); transform: scale(.62); transition: transform 320ms var(--ease-spring); }
+.l-pips > [aria-current] > i { transform: scale(1.1); }
 .l-at { flex: none; display: grid; justify-items: center; text-align: center; font-size: .9375rem; font-weight: 700; }
 .l-at > p::first-letter { text-transform: uppercase; }
 .l-credit { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 12px; color: inherit; font-size: .875rem; font-weight: 600; text-decoration: none; }

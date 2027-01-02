@@ -3,7 +3,7 @@ import { defineCopy } from '../../i18n/core';
 export const copy = defineCopy({
   pl: {
     bookAt: 'Zarezerwuj: {day}, {time}',
-    bookings: 'Rezerwacje', change: 'Zmień rezerwację', changeSub: 'Inna godzina, dzień albo liczba osób', changeText: 'Stara rezerwacja zniknie, gdy nowa się przyjmie.', yourNote: 'Twoja uwaga:', asking: 'Pytamy', asked: 'Mamy stolik',
+    bookings: 'Rezerwacje', change: 'Zmień rezerwację', changeSub: 'Inna godzina, dzień albo liczba osób', changeFirst: 'Najpierw coś zmień', changeText: 'Stara rezerwacja zniknie, gdy nowa się przyjmie.', yourNote: 'Twoja uwaga:', asking: 'Pytamy', asked: 'Gotowe', pickHour: 'Wybierz godzinę', pickDay: 'Wybierz inny dzień', sure: 'Stolik jest Twój',
     oldGone: 'Stara godzina jest już oddana, a nowej nie udało się wziąć. Wybierz inną.', oldStays: 'Nowa rezerwacja jest, ale stara została. Odwołaj ją w Rezerwacjach.',
     people: { one: '{count} osoba', few: '{count} osoby', many: '{count} osób' },
     howMany: 'Ile osób',
@@ -56,7 +56,7 @@ export const copy = defineCopy({
   },
   en: {
     bookAt: 'Book: {day}, {time}',
-    bookings: 'Bookings', change: 'Change the booking', changeSub: 'Another time, day or number of people', changeText: 'The old booking goes once the new one is taken.', yourNote: 'Your note:', asking: 'Asking', asked: 'The table is yours',
+    bookings: 'Bookings', change: 'Change the booking', changeSub: 'Another time, day or number of people', changeFirst: 'Change something first', changeText: 'The old booking goes once the new one is taken.', yourNote: 'Your note:', asking: 'Asking', asked: 'Done', pickHour: 'Pick a time', pickDay: 'Pick another day', sure: 'The table is yours',
     oldGone: 'The old time is already given back and the new one could not be taken. Pick another.', oldStays: 'The new booking is made, but the old one is still there. Cancel it in Bookings.',
     people: { one: '{count} person', other: '{count} people' },
     howMany: 'How many people',
@@ -109,7 +109,7 @@ export const copy = defineCopy({
   },
   it: {
     bookAt: 'Prenota: {day}, {time}',
-    bookings: 'Prenotazioni', change: 'Cambia la prenotazione', changeSub: 'Altra ora, altro giorno o numero di persone', changeText: 'La vecchia prenotazione sparisce quando la nuova è presa.', yourNote: 'La tua nota:', asking: 'Chiediamo', asked: 'Il tavolo è tuo',
+    bookings: 'Prenotazioni', change: 'Cambia la prenotazione', changeSub: 'Altra ora, altro giorno o numero di persone', changeFirst: 'Prima cambia qualcosa', changeText: 'La vecchia prenotazione sparisce quando la nuova è presa.', yourNote: 'La tua nota:', asking: 'Chiediamo', asked: 'Fatto', pickHour: 'Scegli l’ora', pickDay: 'Scegli un altro giorno', sure: 'Il tavolo è tuo',
     oldGone: 'La vecchia ora è già libera e la nuova non è andata. Scegline un’altra.', oldStays: 'La nuova prenotazione c’è, ma la vecchia è rimasta. Annullala in Prenotazioni.',
     people: { one: '{count} persona', other: '{count} persone' },
     howMany: 'Quante persone',

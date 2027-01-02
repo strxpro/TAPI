@@ -1,5 +1,15 @@
 /* ── choosing a table ── */
-.b-sheet .stol { margin-top: -6px; }
+.b-howmany { margin: 2px 0 8px; font-size: .9375rem; font-weight: 720; color: var(--sub); }
+.b-heads { display: flex; gap: 6px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.b-heads::-webkit-scrollbar { display: none; }
+.b-heads > button { flex: 1 0 46px; display: grid; place-items: center; height: 48px; border-radius: 17px; background: var(--field); font-size: calc(19px + var(--more) * .6); font-weight: 820; font-variant-numeric: tabular-nums; transition: transform 320ms var(--ease-spring), background-color var(--quick) linear, color var(--quick) linear; }
+.b-heads > button:active { transform: scale(.9); }
+.b-heads > [aria-checked=true] { background: var(--full); color: var(--onfull); }
+/* People, day and hour are one choice: the chosen ones have the colour of the ticket. */
+.b-sheet :is(.k-days > button, .k-times > .k-key):is([aria-checked=true], [aria-checked=false]) { background: var(--field); color: inherit; }
+.b-sheet :is(.k-days > button, .k-times > .k-key)[aria-checked=true] { background: var(--full); color: var(--onfull); }
+/* On a low phone the ticket itself says how many, and the first hours are seen at once. */
+@media (max-height: 700px) { .b-howmany { display: none; } }
 .b-hours { min-height: 106px; }
 .b-say { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .b-more { display: flex; justify-content: center; margin: -4px 0; }

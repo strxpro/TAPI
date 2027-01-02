@@ -123,15 +123,15 @@ describe('the app on the database', { skip: ready ? false : 'only with TAPI_APP=
     await expect(top(h).getByText('Miłego!')).toBeVisible();
 
     await go(h, 'guest.venue', { venueId });
-    await h.tap(top(h).locator('[data-part=table]'));
+    await h.tap(top(h).locator('.l-cta'));
     await h.wait(700);
     const tomorrow = new Intl.DateTimeFormat('pl', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${dateIn(1)}T12:00:00Z`));
     await h.tap(h.page.getByRole('radio', { name: tomorrow }));
     await h.wait(700);
     await h.tap(h.page.locator('.b-hours .k-key').nth(1));
     shim.fail({ match: 'api_bookings_create', drop: 'after' });
-    await h.tap(h.page.getByRole('button', { name: 'Rezerwuj', exact: true }));
-    await expect(top(h).locator('.b-status')).toHaveText('Przyjęta');
+    await h.tap(h.page.getByRole('button', { name: /^Zarezerwuj:/ }));
+    await expect(top(h).locator('.b-state')).toHaveText('Przyjęta');
     assert.deepEqual((await of('Nowa', 'bookings')).map(({ status, date }) => [status, date]), [['confirmed', dateIn(1)]]);
 
     // Every session ends on the server. The screen with private things goes away, nothing pretends to be signed in.

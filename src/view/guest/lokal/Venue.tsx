@@ -10,11 +10,12 @@ import { useLight } from '../../shell/light';
 import { preload, type ScreenProps } from '../../shell/routes';
 import { barwa } from '../../theme';
 import { knownVenue } from '../miasto/known';
-import { showBooking } from '../rezerwacja/table';
 import { Card, rollTo } from './Card';
 import { copy } from './copy';
 import { Crew } from './Crew';
+import { Cta } from './Cta';
 import { Floor } from './Floor';
+import { Frames } from './Frames';
 import { Going } from './Going';
 import { Google } from './Google';
 import { Head, useTravel, type Shown } from './Head';
@@ -23,13 +24,11 @@ import { Letter } from './Letter';
 import { Listing, Ways } from './Listing';
 import { hasMenuPart, MenuPart } from './MenuPart';
 import { Missing } from './Missing';
-import { Pile } from './Pile';
 import { average, Trouble } from './parts';
 import { Place } from './Place';
 import { ReviewList } from './ReviewList';
 import { Rewards } from './Rewards';
 import { WriteReview } from './Stars';
-import { canBook, Table } from './Table';
 import './lokal.css';
 
 /** The card first, the whole venue a moment later, on the same places. */
@@ -69,34 +68,30 @@ export default function Venue({ params, entryKey, active }: ScreenProps<'guest.v
     );
   }
   return (
-    <div className="l-room" {...(shown && barwa(shown))}>
+    <div className="l-room l-venue" {...(shown && barwa(shown))}>
       <Screen scroll scrollRef={box} className="l-page">
         {shown ? <Head venue={shown} box={box} travel={travel} /> : <div className="l-waiting"><span className="l-frame"><Okno photo={null} open={0.93} corner={36} /></span></div>}
         <article ref={travel.card} className="l-card">
           {shown ? <Page venue={shown} active={active} refetch={venue.refetch} roll={(part) => rollTo(box.current, part)} /> : <Wait blocks={[0.5, 0.7, 0.8, 1.4]} />}
         </article>
       </Screen>
+      {shown ? <Cta venue={shown} refetch={venue.refetch} /> : null}
     </div>
   );
 }
 
 function Page({ venue, active, refetch, roll }: { venue: Shown; active: boolean; refetch(): void; roll(part: string): void }) {
   const whole = isWhole(venue) ? venue : null;
-  const onTable = () => {
-    if (whole?.booking) return roll('table');
-    void sheets.ask('book', { venueId: venue.id }).then((booked) => booked && showBooking(booked.bookingId));
-  };
   return (
     <>
-      <Card venue={venue} refetch={refetch} onHours={() => roll('hours')} onTable={onTable} {...(whole && hasMenuPart(whole) && { onMenu: () => roll('menu') })} />
-      <Pile venue={venue} />
+      <Card venue={venue} refetch={refetch} onHours={() => roll('hours')} {...(whole && hasMenuPart(whole) && { onMenu: () => roll('menu') })} />
+      <Frames venue={venue} />
       {venue.listed ? null : <Letter venue={venue} />}
       <Words venue={venue} />
       {whole ? (
         <>
           {/* Nobody reads letters there, but a call and an invitation work at once: they come before anything to read. */}
           {whole.listed ? <Letter venue={whole} /> : <><Missing venue={whole} /><Rewards venue={whole} /></>}
-          {canBook(whole) ? <Table venue={whole} /> : null}
           {hasMenuPart(whole) ? <MenuPart venue={whole} /> : null}
           <Going venue={whole} />
           <Crew venue={whole} />

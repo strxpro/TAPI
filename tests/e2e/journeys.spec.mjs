@@ -18,11 +18,11 @@ const mine = async (h) => (await ask(h, 'bookings.mine', { when: 'upcoming' })).
 
 check('G-REZERWACJA-05 B-REZERWACJE-01 gość pyta o stolik, lokal przyjmuje, gość to widzi', guest, async (h) => {
   await go(h, 'guest.venue', { venueId: 'v-zorzyk' });
-  await h.tap(top(h).getByRole('button', { name: 'Stolik', exact: true }));
+  await h.tap(top(h).locator('.l-cta'));
   await h.wait(900);
-  const table = top(h).locator('[data-part=table]');
+  const table = h.page.locator('.b-sheet');
   // Six people are more than this venue accepts without asking.
-  for (let i = 0; i < 4; i++) await h.tap(table.locator('.stol-chair[aria-pressed=false]').first());
+  await h.tap(table.getByRole('radio', { name: '6 osób' }));
   await h.wait(500);
   await h.tap(table.getByRole('radio', { name: '13:30' }));
   await h.wait(400);

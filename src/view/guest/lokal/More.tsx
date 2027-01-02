@@ -6,6 +6,7 @@ import { kindText } from '../../i18n/kind';
 import { Button, Icon, SheetHead, SwitchRow, Wait, Wiersz, type IconName } from '../../kit';
 import { sheets } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
+import { useToPlan } from './Card';
 import { copy } from './copy';
 import { Leaf } from './Leaf';
 import { useClaim } from './Listing';
@@ -24,6 +25,8 @@ export default function More({ params, close }: SheetProps<'venue-more'>) {
 function Rows({ venue, close }: { venue: VenueDetail; close(): void }) {
   const t = useT(copy);
   const follow = useFollow(venue);
+  const plan = useToPlan(venue);
+  const planned = plan.act.state === 'done';
   const away = (go: () => void) => () => {
     close();
     go();
@@ -38,6 +41,7 @@ function Rows({ venue, close }: { venue: VenueDetail; close(): void }) {
     <Leaf hue={venue}>
       <SheetHead title={venue.name} sub={[kindText(venue, useLocale()), venue.district].filter(Boolean).join(', ')} />
       <div className="l-rows">
+        <Row icon={planned ? 'check' : 'plus'} sub={planned ? t('inPlanSee') : plan.act.words ?? t('toPlanSub')} onPress={planned ? away(plan.open) : () => void plan.act.run()}>{t('toPlan')}</Row>
         <SwitchRow icon="eye" sub={t('ringSub')} value={follow.on} onChange={(next) => void follow.set(next)}>{t('follow')}</SwitchRow>
         {follow.on ? <SwitchRow icon="bell" value={follow.rings} onChange={(next) => void follow.set(true, next)}>{t('ringRow')}</SwitchRow> : null}
         {website ? <Row icon="globe" onPress={away(() => void phone.url(website))}>{t('site')}</Row> : null}

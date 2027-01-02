@@ -55,11 +55,12 @@ for (const slug of TOWNS) {
       await h.wait(450);
       await h.tap(icon(/Zapisz|Salva/));
       await expect.poll(async () => (await call(h, 'venues.get', { slug: place.key })).saved, say('zapis')).toBe(true);
-      await h.tap(card.locator('.l-do button').first());
+      await expect(card.locator('.l-cta'), say('guzik na dole')).toContainText(/Pokaż na mapie|Mostra sulla mappa/);
+      await h.tap(icon(/Trasa|Percorso/));
       await expect(h.page.getByRole('dialog').last(), say('trasa')).toContainText(place.name);
       await h.wait(250);
       await back(h);
-      await h.tap(icon(/Weź kogoś|Porta amici/));
+      await middle(h, card.locator('[data-part=crew] button').last());
       await expect(h.page.getByRole('dialog').last(), say('zaproszenie')).toContainText(place.name.split(' ')[0]);
       await h.wait(250);
       await back(h);

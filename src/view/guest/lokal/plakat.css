@@ -14,27 +14,17 @@ html:not([data-theme=dark]) .l-floor[data-paint=full] { --floor: var(--full); --
 .l-floor[data-edge=flap] { padding-top: 18px; }
 .l-floor > h2 { font-size: calc(38px + var(--more)); letter-spacing: -.035em; line-height: .98; }
 /* At the end of the page the last colour goes on to the edge of the screen. */
-.l-card > .l-floor:last-child { margin-bottom: calc(-1 * (var(--nav-room) + 26px)); padding-bottom: calc(var(--nav-room) + 46px); }
+.l-card > .l-floor:last-child { margin-bottom: calc(-1 * (var(--nav-room) + var(--cta) + 26px)); padding-bottom: calc(var(--nav-room) + var(--cta) + 46px); }
 /* It swings down once. The animation takes itself away, so nothing on the page stays in a layer of its own. */
 .l-floor[data-swings] { transform-origin: 50% 0; animation: l-swing 620ms var(--ease) both; }
 @keyframes l-swing { from { transform: perspective(900px) rotateX(-26deg) translateY(-14px); } }
 @media (prefers-reduced-motion: reduce) { .l-floor[data-swings] { animation: none; } }
 
-/* ── the pile of photographs ── */
+/* ── the photographs on their wall ── */
 .l-floor .l-wall-head { flex-wrap: wrap; row-gap: 0; }
 .l-floor .l-wall-head > h2 { flex: 1 0 auto; font-size: calc(38px + var(--more)); }
 .l-floor .l-wall-head > h2 > i { color: inherit; opacity: .5; }
-.l-pile { position: relative; margin-top: 4px; }
-.l-print { position: absolute; left: 50%; top: 50%; padding: 7px; border-radius: 12px; background: var(--white); box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--shade) 60%, transparent); will-change: transform; cursor: grab; }
-.l-print > span { display: block; width: 100%; height: 100%; border-radius: 6px; overflow: hidden; }
-.l-print[data-pin] { border-radius: 0; box-shadow: none; padding: 0; }
-.l-print[data-pin] > span { border-radius: 0; }
-.l-print:not([data-top]) { pointer-events: none; }
-.l-pile-foot { display: flex; align-items: center; gap: 14px; min-height: 56px; margin-top: 10px; }
-.l-pile-foot > b { flex: none; font-size: calc(44px + var(--more)); font-weight: 900; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; }
-.l-pile-foot > b > small { font-size: .5em; letter-spacing: -.02em; opacity: .62; }
-.l-pile-foot > p { flex: 1; min-width: 0; font-size: 1rem; font-weight: 700; line-height: 1.2; text-wrap: balance; }
-.l-pile-foot > p > small { display: block; margin-top: 2px; font-size: .84375rem; font-weight: 620; color: var(--sub); }
+.l-floor > .l-given { margin-top: 0; font-weight: 640; }
 
 /* ── words ── */
 .l-floor > .l-line { font-family: var(--font-head); font-size: calc(30px + var(--more)); font-weight: 900; letter-spacing: -.03em; line-height: 1.04; text-wrap: balance; }
@@ -153,7 +143,7 @@ html:not([data-theme=dark]) .l-floor[data-paint=full] { --floor: var(--full); --
 .l-bar[data-paper] > :is([data-paint=soft], [data-paint=full]) .k-iconbutton:not([data-on]) { background: var(--p-paper); color: var(--p-ink); }
 
 /* ── the first screen: small pins with a word, not boxes ── */
-.l-icons { margin: 14px -6px 0; }
+.l-icons { margin: 0 -6px; }
 /* The word stands under the tip of the pin: on a filled one in the dark theme white letters would melt into the colour. */
 .l-icons > .k-iconword { justify-content: flex-start; min-height: 84px; padding-block: 18px 0; gap: 0; background: none; isolation: isolate; }
 .l-icons > .k-iconword > svg { flex: none; width: 24px; height: 24px; margin-bottom: 25px; }
@@ -162,6 +152,11 @@ html:not([data-theme=dark]) .l-floor[data-paint=full] { --floor: var(--full); --
 .l-icons > .k-iconword[data-on] { background: none; color: var(--ink); }
 .l-icons > .k-iconword[data-on]::before { background: var(--full); }
 .l-icons > .k-iconword[data-on] > svg { color: var(--onfull); }
+@media (max-height: 700px) {
+  .l-icons > .k-iconword { min-height: 66px; padding-top: 13px; }
+  .l-icons > .k-iconword > svg { width: 22px; height: 22px; margin-bottom: 19px; }
+  .l-icons > .k-iconword::before { scale: .84; transform-origin: 50% 0; }
+}
 .l-ways { margin-top: 18px; font-size: calc(19px + var(--more)); font-weight: 720; letter-spacing: -.01em; line-height: 1.25; }
 .l-ways + .k-button { width: 100%; margin-top: 12px; }
 

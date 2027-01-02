@@ -1,4 +1,4 @@
-/** Choosing a table: how many, which day, what time. The rules of the sheet, and of the row on the page of a venue. */
+/** Choosing a table: how many, which day, what time. The rules of the sheet, and of the big button on the page of a venue. */
 import { useEffect, useRef, useState } from 'react';
 import { data, isApiError, requireSession, useMutation, useProblem, useQuery, venueToday } from '../../api';
 import type { DateKey, Id, Slot, VenueDetail } from '../../api/contract';
@@ -29,7 +29,12 @@ export interface Table {
   open: boolean;
   /** Still looking for the nearest day with a free table. */
   looking: boolean;
+  /** The nearest day found by itself. */
+  near: DateKey;
+  /** The chosen hour. Nobody has to choose: at first it is the nearest free one. */
   slot: Slot | null;
+  /** The hours on screen still belong to the day, or the number of people, from before. */
+  settling: boolean;
   setTime(time: string | null): void;
   error: unknown;
   again(): void;
@@ -43,6 +48,14 @@ export interface Table {
 }
 
 export const isFree = (slot: Slot): boolean => slot.state !== 'full';
+const minutes = (time: string): number => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+/** The hour that was there, or the closest one that is free. Without a wish the first. */
+function closest(slots: readonly Slot[], wish: string | undefined): Slot | null {
+  const free = slots.filter(isFree);
+  if (wish === undefined) return free[0] ?? null;
+  const far = (slot: Slot) => Math.abs(minutes(slot.time) - minutes(wish));
+  return free.reduce<Slot | null>((best, one) => (best && far(best) <= far(one) ? best : one), null);
+}
 
 export function useTable(venue: BookedVenue, start: { date?: DateKey; party?: number; time?: string | null; instead?: Id } = {}): Table {
   const t = useT(copy);
@@ -51,7 +64,8 @@ export function useTable(venue: BookedVenue, start: { date?: DateKey; party?: nu
   const [party, setParty] = useState(Math.min(start.party ?? DEFAULT_PARTY, max));
   const [chosen, setChosen] = useState<DateKey | null>(start.date ?? null);
   const [near, setNear] = useState(today);
-  const [time, setTime] = useState<string | null>(start.time ?? null);
+  /** `undefined`: whatever is nearest. `null`: somebody has taken the hour, so now it has to be chosen. */
+  const [time, setTime] = useState<string | null | undefined>(start.time ?? undefined);
   /** The booking that is being moved. `null` again once it is gone. */
   const old = useRef<Id | null>(start.instead ?? null);
   const cancel = useMutation('bookings.cancel');
@@ -69,11 +83,17 @@ export function useTable(venue: BookedVenue, start: { date?: DateKey; party?: nu
     if (looking) setNear(addDays(date, 1));
   }, [looking, date]);
 
-  const slot = slots?.find((one) => one.time === time && isFree(one)) ?? null;
+  // While a new answer is on its way the old hours stay on screen, but nothing is booked from them.
+  const asked = `${date} ${party}`;
+  const [settled, setSettled] = useState({ asked, slots });
+  if (slots !== settled.slots) setSettled({ asked, slots });
+  const settling = settled.asked !== asked;
+
+  const slot = slots && time !== null ? closest(slots, time) : null;
   const other = isApiError(create.error, 'conflict') ? (create.error.details.id ?? null) : null;
 
   return {
-    venue, party, date, today, slots, some, looking, slot, problem, other,
+    venue, party, date, today, slots, some, looking, near, slot, settling, problem, other,
     open: answer.status === 'ready' && answer.data.open,
     error: answer.status === 'error' ? answer.error : null,
     again: answer.refetch,
@@ -81,11 +101,12 @@ export function useTable(venue: BookedVenue, start: { date?: DateKey; party?: nu
     setParty(next) {
       create.reset();
       setParty(next);
-      if (chosen === null && time === null) setNear(today);
+      if (chosen === null) setNear(today);
     },
     setDate(next) {
       create.reset();
-      setTime(null);
+      // Another day, the same hour.
+      setTime(slot?.time);
       setChosen(next);
     },
     setTime(next) {
@@ -94,7 +115,7 @@ export function useTable(venue: BookedVenue, start: { date?: DateKey; party?: nu
     },
     whoAmI: () => requireSession(() => data.session()?.me?.name.trim() || null, 'booking'),
     async book(more) {
-      if (!slot || sending.current) return null;
+      if (!slot || settling || sending.current) return null;
       sending.current = true;
       const wish = { venueId: venue.id, date, time: slot.time, party, ...more };
       let done = await create.run(wish);

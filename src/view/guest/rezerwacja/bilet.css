@@ -1,0 +1,36 @@
+/* ── a ticket ── */
+/* The bites are left out of the paint, not cut out of the box: a mask would be drawn again in every frame. */
+.bilet { --bite: 8px; --r: 21px; display: flex; width: 100%; min-height: inherit; color: var(--onfull); text-align: left; line-height: 1.08; }
+.bilet > span { background: radial-gradient(circle var(--bite) at var(--at) 0, transparent 96%, var(--of) 100%) 0 0 / 100% 51% no-repeat, radial-gradient(circle var(--bite) at var(--at) 100%, transparent 96%, var(--of) 100%) 0 100% / 100% 51% no-repeat; }
+.bilet > .bilet-main { --at: 100%; --of: var(--full); flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 9px 12px 9px 20px; border-radius: var(--r) 0 0 var(--r); }
+.bilet > .bilet-stub { --at: 0%; --of: color-mix(in srgb, var(--white) 36%, var(--full)); position: relative; flex: none; min-width: 112px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 9px 16px 9px 18px; border-radius: 0 var(--r) var(--r) 0; text-align: center; }
+/* The line it is torn along. */
+.bilet:not([data-plain]) > .bilet-stub::before { content: ''; position: absolute; left: -1px; top: 13px; bottom: 13px; width: 3px; background: radial-gradient(circle 1.5px, var(--onfull) 92%, transparent) 0 0 / 3px 8px; opacity: .45; }
+.bilet[data-plain] > span { background: var(--full); }
+.bilet[data-plain] > .bilet-stub { min-width: 64px; padding-left: 6px; }
+.bilet[data-plain] > .bilet-main > small { -webkit-line-clamp: 1; }
+.bilet-main > b { font-size: min(calc(21px + var(--more)), 7vw); font-weight: 900; letter-spacing: -.02em; }
+.bilet-main > small { font-size: .9375rem; font-weight: 680; line-height: 1.18; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.bilet-stub > small { font-size: .9375rem; font-weight: 720; }
+.bilet-stub > b { font-size: min(calc(26px + var(--more)), 8.4vw); font-weight: 900; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+
+/* The one that is being filled in. */
+.bilet[data-size=big] { --bite: 11px; --r: 26px; min-height: 122px; }
+.bilet[data-size=big] > .bilet-main { gap: 10px; padding: 16px 14px 16px 20px; }
+.bilet[data-size=big] > .bilet-stub { min-width: 138px; padding-inline: 14px; transform-origin: 0 100%; }
+.bilet[data-size=big] .bilet-main > b { font-size: min(calc(22px + var(--more)), 6.6vw); line-height: 1.04; overflow-wrap: break-word; }
+.bilet[data-size=big] .bilet-main > small { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 1.0625rem; font-weight: 760; }
+.bilet[data-size=big] .bilet-stub > small { font-size: 1.0625rem; font-weight: 760; }
+.bilet[data-size=big] .bilet-stub > b { font-size: min(calc(45px + var(--more)), 13.5vw); line-height: 1; }
+.bilet-stub > b[data-none] { opacity: .5; }
+.bilet-people { display: flex; flex-wrap: wrap; gap: 3px; }
+.bilet-people > svg { fill: var(--onfull); }
+@media (max-height: 700px) { .bilet[data-size=big] { min-height: 98px; } .bilet[data-size=big] > .bilet-main { gap: 6px; padding-block: 12px; } }
+
+/* Said yes: the stub comes off and falls. */
+.bilet[data-torn] > .bilet-stub { animation: bilet-tear 720ms cubic-bezier(.45, 0, .9, .6) both; }
+@keyframes bilet-tear {
+  22% { transform: translateX(5px) rotate(5deg); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .9, .5); }
+  100% { transform: translate(26px, 190px) rotate(38deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .bilet[data-torn] > .bilet-stub { animation: none; } }

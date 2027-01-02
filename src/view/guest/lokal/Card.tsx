@@ -1,12 +1,12 @@
-/** What matters before going: is it open, is it good, how to get there, a table. Everything on the first screen. */
+/** What matters before going: is it open, is it good, how to get there. Everything on the first screen; the table is in `Cta`. */
 import { useRef } from 'react';
-import { data, minutesOnFoot, requireSession, useQuery, useSession } from '../../api';
+import { data, minutesOnFoot, requireSession } from '../../api';
 import type { DateKey, PlanPlaceRef, PlanRequest, VenueDetail } from '../../api/contract';
 import { open as phone } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { kindText } from '../../i18n/kind';
-import { Button, feel, IconWord, useAct } from '../../kit';
+import { feel, IconWord, useAct } from '../../kit';
 import { pressOf } from '../../kit/press';
 import { calm } from '../../motion';
 import { router, sheets } from '../../shell/app';
@@ -22,7 +22,7 @@ export const goThere = (venue: { lat: number; lng: number; name: string }, dista
 const EVENING = '23:00';
 const clock = (timeZone: string): string => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(data.serverNow());
 
-/** A venue without bookings still has a second big button: it joins the plan of today, or begins one. */
+/** The venue joins the plan of today, or begins one. */
 export function useToPlan(venue: Shown) {
   const t = useT(copy);
   const made = useRef<string | null>(null);
@@ -51,7 +51,7 @@ export function useToPlan(venue: Shown) {
   return { act, open: () => made.current && router.push('guest.plan', { planId: made.current }) };
 }
 
-export function Card({ venue, refetch, onHours, onTable, onMenu }: { venue: Shown; refetch(): void; onHours(): void; onTable(): void; /** Not there: it has no menu here. */ onMenu?(): void }) {
+export function Card({ venue, refetch, onHours, onMenu }: { venue: Shown; refetch(): void; onHours(): void; /** Not there: it has no menu here. */ onMenu?(): void }) {
   const t = useT(copy);
   const f = useFormat();
   const locale = useLocale();
@@ -59,13 +59,8 @@ export function Card({ venue, refetch, onHours, onTable, onMenu }: { venue: Show
   const open = useOpenWords(venue, refetch);
   const { on: saved, keep } = useKeep(venue);
   const metres = useMetres(venue);
-  const plan = useToPlan(venue);
   const whole = venue.offers !== undefined;
-  const books = venue.booking ? true : whole ? false : venue.takesBookings;
   const { rating, priceLevel, phone: number } = venue;
-  const signedIn = Boolean(useSession()?.me);
-  const table = useQuery('bookings.mine', { when: 'upcoming' }, { enabled: signedIn && books }).data?.items
-    .find((one) => one.venue.id === venue.id && (one.status === 'confirmed' || one.status === 'pending'));
   // We know its usual week, not what hangs on the door on New Year's Eve.
   const festive = venue.listed && venue.open.why === 'hours' && isHoliday(todayAt({ timezone: venue.timezone ?? 'Europe/Warsaw' }), venue.town?.country ?? 'PL');
   const known = venue.open.why !== 'no_hours';
@@ -86,17 +81,11 @@ export function Card({ venue, refetch, onHours, onTable, onMenu }: { venue: Show
         </button>}
       </div>
       {festive ? <p className="l-given l-fest">{t('holiday')}</p> : null}
-      <div className="l-do" data-three={onMenu ? '' : undefined}>
-        <Button icon="route" onPress={() => goThere(venue, metres)}>{t('route')}</Button>
-        {onMenu ? <Button look="soft" icon="menu" onPress={onMenu}>{t(menuWord(venue))}</Button> : null}
-        {table ? <Button look="full" icon="calendar" morph={`booking-${table.id}`} label={t('yourTable')} onPress={(press) => router.push('guest.booking', { bookingId: table.id }, press)}>{t('tableTime', { time: f.time(table.time) })}</Button>
-          : books ? <Button look="full" icon="calendar" onPress={onTable}>{t('tableShort')}</Button>
-            : <Button look="full" icon={plan.act.state === 'done' ? 'check' : 'plus'} act={plan.act.state === 'done' ? undefined : plan.act} onPress={plan.act.state === 'done' ? plan.open : undefined}>{t(plan.act.state === 'done' ? 'inPlan' : 'toPlan')}</Button>}
-      </div>
       <div className="l-icons">
-        <IconWord icon="bookmark" on={saved} onPress={keep}>{t(saved ? 'saved' : 'save')}</IconWord>
+        <IconWord icon="route" onPress={() => goThere(venue, metres)}>{t('route')}</IconWord>
+        {onMenu ? <IconWord icon="menu" onPress={onMenu}>{t(menuWord(venue))}</IconWord> : null}
         {number ? <IconWord icon="phone" onPress={() => void phone.phone(number)}>{t('call')}</IconWord> : null}
-        <IconWord icon="people" label={t('invite')} onPress={() => sheets.open('venue-invite', { venueId: venue.id })}>{t('inviteShort')}</IconWord>
+        <IconWord icon="bookmark" on={saved} onPress={keep}>{t(saved ? 'saved' : 'save')}</IconWord>
         <IconWord icon="more" label={t('more3')} onPress={() => sheets.open('venue-more', { venueId: venue.id })}>{t('moreShort')}</IconWord>
       </div>
       <Here venue={venue} />

@@ -9,47 +9,57 @@ const see = async (h, name) => {
 };
 const reduced = { ...phone, reducedMotion: true };
 
-test('zdjęcia: rzut na bok odkrywa następne, za krótki ruch oddaje je z powrotem, stuknięcie otwiera to samo zdjęcie', phone, async (h) => {
+const held = (h) => part(h, 'photos').locator('.l-deep img').count();
+
+test('zdjęcia: ramki jadą za palcem i kołyszą się, dotknięta otwiera się cała, a powrót oddaje ją jej ramce', { ...phone, scale: 1 }, async (h) => {
   await venue(h, 'v-hortensja');
   await see(h, 'photos');
-  const pile = part(h, 'photos');
-  const count = Number(await pile.locator('h2 > i').textContent());
-  const at = async () => Number.parseInt(await pile.locator('.l-pile-foot > b').textContent(), 10);
-  expect(await at()).toBe(2);
-  const front = () => pile.locator('.l-print[data-top]');
-  const before = await front().boundingBox();
-  await h.drag(front(), [40, 0], { ms: 300, rest: 200 });
-  expect(await at()).toBe(2);
-  await expect.poll(async () => Math.abs((await front().boundingBox()).x - before.x)).toBeLessThan(2);
-  await h.drag(front(), [-170, 10], { ms: 160 });
-  await expect.poll(at).toBe(count > 2 ? 3 : 1);
-  await h.wait(500);
-  // The button is the same throw, for whoever cannot throw.
-  await h.tap(pile.getByRole('button', { name: 'Następne zdjęcie' }));
-  const now = count > 3 ? 4 : count > 2 ? 1 : 2;
-  await expect.poll(at).toBe(now);
-  await h.wait(600);
-  await h.tap(front());
+  const wall = part(h, 'photos').locator('.l-frames');
+  const count = Number(await part(h, 'photos').locator('h2 > i').textContent());
+  expect(count).toBeGreaterThan(3);
+  expect(await held(h)).toBeLessThanOrEqual(4);
+  const frames = wall.locator('[data-cell]');
+  const before = await frames.first().boundingBox();
+  await h.drag(frames.first(), [-210, 0], { ms: 160 });
+  await h.wait(900);
+  expect((await frames.first().boundingBox()).x).toBeLessThan(before.x - 60);
+  // It has stopped: nothing is a layer of its own, nothing leans.
+  await expect(wall).not.toHaveAttribute('data-moves', '');
+  expect(await held(h)).toBeLessThanOrEqual(4);
+  const frame = wall.locator('[data-at="2"] > button');
+  await frame.scrollIntoViewIfNeeded();
+  await h.wait(700);
+  await h.tap(frame);
   await expect.poll(() => screenName(h)).toBe('guest.photos');
-  await expect.poll(() => h.page.evaluate(() => window.router.screen.params.at)).toBe(now - 1);
+  await expect.poll(() => h.page.evaluate(() => window.router.screen.params.at)).toBe(2);
+  await expect(top(h).locator('.l-at')).toContainText(new RegExp(`Zdjęcie\\s3\\sz\\s${count}`));
+  await h.wait(600);
+  await h.page.evaluate(() => window.router.back());
+  await expect.poll(() => screenName(h)).toBe('guest.venue');
+  await h.wait(700);
+  const box = await frame.boundingBox();
+  expect(box.x + box.width).toBeGreaterThan(0);
+  expect(box.x).toBeLessThan(390);
 });
 
-test('zdjęcia: palec w dół na stosie przewija stronę, a po ostatnim jest znów pierwsze', phone, async (h) => {
-  await venue(h, 'v-siorb');
+test('zdjęcia: palec w dół na ramkach przewija stronę, ostatnia pinezka z liczbą otwiera całą galerię', phone, async (h) => {
+  await venue(h, 'v-trzask');
   await see(h, 'photos');
-  const pile = part(h, 'photos');
   const view = top(h).locator('.k-view');
   const from = await view.evaluate((el) => el.scrollTop);
-  await h.drag(pile.locator('.l-print[data-top]'), [4, -160], { ms: 220 });
+  await h.drag(part(h, 'photos').locator('[data-cell]').first(), [4, -160], { ms: 220 });
   await h.wait(500);
   expect(await view.evaluate((el) => el.scrollTop)).toBeGreaterThan(from + 60);
-  const count = Number(await pile.locator('h2 > i').textContent());
   await see(h, 'photos');
-  for (let i = 0; i < count; i++) {
-    await h.tap(pile.getByRole('button', { name: 'Następne zdjęcie' }));
-    await h.wait(120);
-  }
-  await expect(pile.locator('.l-pile-foot > b')).toHaveText(new RegExp(`^2/${count}$`));
+  const end = part(h, 'photos').locator('.l-wall-end');
+  await end.scrollIntoViewIfNeeded();
+  await h.wait(600);
+  expect(await held(h)).toBeLessThanOrEqual(4);
+  await h.tap(end);
+  await expect.poll(() => screenName(h)).toBe('guest.photos');
+  // All of them are there, but only the neighbours of the one on screen are in memory.
+  await expect(top(h).locator('.l-reel > div')).toHaveCount(Number(await top(h).locator('.l-pips button').count()));
+  expect(await top(h).locator('.l-reel img').count()).toBeLessThanOrEqual(3);
 });
 
 test('godziny: kulka stoi na teraz, idzie za palcem, mówi prawdę o tej godzinie i wraca', phone, async (h) => {
@@ -132,11 +142,15 @@ test('pasek ma barwę kartki, która jest pod nim', phone, async (h) => {
   }
 });
 
-test('mniej ruchu: przycisk i klawisze robią to samo co rzut, nic się nie kręci samo', reduced, async (h) => {
-  await venue(h, 'v-siorb');
+test('mniej ruchu: ramki się nie kołyszą i nie jadą za palcem osobno, a dotknięcie działa tak samo', reduced, async (h) => {
+  await venue(h, 'v-trzask');
   await see(h, 'photos');
-  await h.tap(part(h, 'photos').getByRole('button', { name: 'Następne zdjęcie' }));
-  await expect(part(h, 'photos').locator('.l-pile-foot > b')).toHaveText(/^3\//);
+  const frame = part(h, 'photos').locator('[data-cell]').first();
+  await h.drag(frame, [-90, 0], { ms: 160 });
+  expect(await frame.evaluate((el) => el.style.transform)).toBe('');
+  await h.wait(600);
+  await h.tap(part(h, 'photos').locator('[data-at="2"] > button'));
+  await expect.poll(() => screenName(h)).toBe('guest.photos');
 });
 
 test('godziny: w święto lokal z listy nie obiecuje godziny, tylko każe zadzwonić', { ...phone, now: '2027-01-01T12:00:00.000Z' }, async (h) => {

@@ -1,4 +1,7 @@
-/** Choosing a table: how many, which day, what time, done. The rest (phone, a note) waits one touch deeper. */
+/**
+ * A table: the ticket is filled in already (two people, the nearest free hour), so one touch is enough. The rows under it change it,
+ * and it shows every change. Once it is taken the stub comes off. The rest (phone, a note) waits one touch deeper.
+ */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { data, useProblem, useQuery, useSession } from '../../api';
 import { BOOKING, TEXT } from '../../config/business';
@@ -6,23 +9,22 @@ import { open as phone } from '../../feel/bridge';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { calm } from '../../motion';
-import { Area, Button, Days, feel, Field, PodpisLokalu, SheetHead, Stepper, Stol, Text, TextButton, Times, useAct, Wait } from '../../kit';
+import { Area, Button, Days, feel, Field, PinShape, PodpisLokalu, SheetHead, Text, TextButton, Times, useAct, Wait } from '../../kit';
 import type { SheetProps } from '../../shell/sheets';
-import type { Photo } from '../../api/contract';
+import type { BookingStatus } from '../../api/contract';
 import type { Barwa } from '../../theme';
 import { Leaf } from '../lokal/Leaf';
-import { onPlate } from '../lokal/plate';
 import { Trouble } from '../lokal/parts';
 import '../lokal/lokal.css';
+import { Bilet, TEAR_MS } from './Bilet';
 import { copy } from './copy';
 import { draftFor, dropDraft, type TableDraft } from './draft';
+import { knownBooking } from './known';
 import { addDays, showBooking, useTable, type BookedVenue, type Table } from './table';
 import './rezerwacja.css';
 
-/** More chairs than this do not fit around one drawn table. */
-const CHAIRS = 12;
-/** On a phone this low the table is half as tall: the day and the first hours have to be seen at once, px. */
-const LOW = 740;
+/** More pins than this do not fit on the ticket: the number stands there anyway. */
+const PINS = 8;
 
 export default function Book({ params, close }: SheetProps<'book'>) {
   const t = useT(copy);
@@ -45,7 +47,7 @@ export default function Book({ params, close }: SheetProps<'book'>) {
   return <Form venue={{ ...venue.data, booking }} start={params.date} draft={draft} done={(bookingId) => close({ bookingId })} />;
 }
 
-type Whole = BookedVenue & Extract<Barwa, object> & Parameters<typeof PodpisLokalu>[0]['venue'] & { cover: Photo | null };
+type Whole = BookedVenue & Extract<Barwa, object>;
 
 function Form({ venue, start, draft, done }: { venue: Whole; start: string | undefined; draft: TableDraft | null; done(bookingId: string): void }) {
   const t = useT(copy);
@@ -59,6 +61,10 @@ function Form({ venue, start, draft, done }: { venue: Whole; start: string | und
   const [note, setNote] = useState('');
   const [more, setMore] = useState(false);
   const [missing, setMissing] = useState(false);
+  /** What has been booked: from now on the ticket says this, whatever happens to the hours. */
+  const [taken, setTaken] = useState<{ status: BookingStatus; time: string } | null>(null);
+  const closing = useRef(0);
+  useEffect(() => () => clearTimeout(closing.current), []);
   const { slot, slots, party, date, today, problem } = table;
   const { lastDate, maxParty } = venue.booking;
   const days = useMemo(() => {
@@ -83,32 +89,40 @@ function Form({ venue, start, draft, done }: { venue: Whole; start: string | und
       return false;
     }
     const bookingId = await table.book({ name: who, ...(number.trim() && { phone: number.trim() }), ...(note.trim() && { note: note.trim() }) });
-    if (bookingId) done(bookingId);
-    return bookingId !== null;
+    if (!bookingId) return false;
+    const made = knownBooking(bookingId);
+    setTaken({ status: made?.status ?? 'pending', time: made?.time ?? slot?.time ?? '' });
+    closing.current = window.setTimeout(() => done(bookingId), calm() ? 0 : TEAR_MS);
+    return true;
   }, { busy: t('asking'), done: t('asked') });
 
-  // The button comes up with the first hour, over the low rows: the chosen one moves to the middle.
-  const hours = useRef<HTMLDivElement>(null);
-  const pickHour = (time: string) => {
-    if (!slot) requestAnimationFrame(() => requestAnimationFrame(() => hours.current?.querySelector('[aria-checked=true], [aria-pressed=true]')?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' })));
-    table.setTime(time);
-  };
   const people = t('people', { count: party });
+  const day = f.day(date, { timeZone: venue.timezone, now: data.serverNow() });
+  const hour = taken?.time ?? slot?.time;
+  /** The booking that is being moved still stands on the ticket as it was. */
+  const same = Boolean(draft?.instead) && date === draft?.date && party === draft.party && slot?.time === draft.time;
   // The hours did not come: the reason stands in their place and the big button asks again.
   const lost = useProblem(table.error, data.serverNow());
   return (
     <Leaf hue={venue} className="b-sheet">
-      <SheetHead title={t(draft?.instead ? 'change' : 'table')} />
-      <PodpisLokalu venue={venue} size={44} />
+      <h1 className="k-sr">{t(draft?.instead ? 'change' : 'table')}</h1>
+      <div className="b-ticket" role="status">
+        <Bilet size="big" torn={taken !== null} stub={<><small>{day}</small><b key={hour} className="k-pop" data-none={hour ? undefined : ''}>{hour ? f.time(hour) : '–'}</b></>}>
+          <b>{venue.name}</b>
+          <small>{party <= PINS ? <span className="bilet-people" aria-hidden="true">{Array.from({ length: party }, (_, i) => <PinShape key={i} size={17} />)}</span> : null}{taken ? t(taken.status === 'confirmed' ? 'sure' : 'waits') : people}</small>
+        </Bilet>
+      </div>
       {draft?.instead ? <Text kind="small">{t('changeText')}</Text> : null}
-      {maxParty > CHAIRS || innerHeight < LOW ? <Stepper label={t('howMany')} value={party} min={1} max={maxParty} onChange={table.setParty} text={people} />
-        : <Stol label={t('howMany')} height={192} people={party} onPeople={table.setParty} max={maxParty} tables={[{ id: venue.id, picture: onPlate(venue.cover), kind: venue.kind }]}><b key={party} className="k-pop">{people}</b></Stol>}
+      <div>
+        <p className="b-howmany" aria-hidden="true">{t('howMany')}</p>
+        <Heads label={t('howMany')} value={party} max={maxParty} onChange={table.setParty} say={(count) => t('people', { count })} />
+      </div>
       {party >= maxParty && venue.phone ? <Button look="soft" size="small" icon="phone" onPress={() => void phone.phone(venue.phone ?? '')}>{t('morePeople')}</Button> : null}
-      <Days key={date0 ?? 'near'} label={t('day')} days={days} today={today} value={date} onChange={table.setDate} />
-      <div className="b-hours" ref={hours}>
+      <Days key={date0 ?? table.near} label={t('day')} days={days} today={today} value={date} onChange={table.setDate} />
+      <div className="b-hours">
         {lost ? <p className="l-none" role="alert"><b>{lost.title}.</b> {lost.body}</p>
           : !slots || table.looking ? <Wait blocks={[[1, 1, 1, 1], [1, 1, 1, 1]]} height={106} />
-            : table.some ? <Times label={t('hour')} columns={4} value={slot?.time ?? null} onChange={pickHour} times={slots.map(({ time, state }) => ({ time, disabled: state === 'full' }))} />
+            : table.some ? <Times label={t('hour')} columns={4} value={slot?.time ?? null} onChange={table.setTime} times={slots.map(({ time, state }) => ({ time, disabled: state === 'full' }))} />
               : <p className="l-none">{slots.length || table.open ? t('fullDay') : t('closedDay')}</p>}
       </div>
       {more ? (
@@ -117,12 +131,31 @@ function Form({ venue, start, draft, done }: { venue: Whole; start: string | und
           <Field label={t('phone')} type="tel" inputMode="tel" autoComplete="tel" value={number} onChange={setNumber} hint={t('phoneHint')} error={problem?.fields.phone} />
           <Area label={t('note')} value={note} onChange={setNote} max={TEXT.bookingNote} rows={1} error={problem?.fields.note} />
         </div>
-      ) : slot ? <div className="b-more k-quick"><TextButton onPress={() => setMore(true)}>{t('addMore')}</TextButton></div> : null}
+      ) : <div className="b-more"><TextButton onPress={() => setMore(true)}>{t('addMore')}</TextButton></div>}
       <Refused table={table} />
-      {lost ? <div className="sheet-foot"><Button icon="refresh" onPress={table.again}>{w.buttons.retry}</Button></div>
-        : slot ? <div className="sheet-foot"><Button icon="calendar" act={send}>{t('bookAt', { day: f.day(date, { timeZone: venue.timezone, now: data.serverNow() }), time: f.time(slot.time) })}</Button></div>
-          : null}
+      <div className="sheet-foot">
+        {lost ? <Button icon="refresh" onPress={table.again}>{w.buttons.retry}</Button>
+          : <Button icon="calendar" act={send} disabled={!slot || table.settling || same}>{same ? t('changeFirst') : slot ? t('bookAt', { day, time: f.time(slot.time) }) : !slots || table.looking ? t('table') : t(table.some ? 'pickHour' : 'pickDay')}</Button>}
+      </div>
     </Leaf>
+  );
+}
+
+/** Every number of people is one touch away; a long row goes under the finger. */
+function Heads({ label, value, max, onChange, say }: { label: string; value: number; max: number; onChange(next: number): void; say(count: number): string }) {
+  return (
+    <div className="b-heads" role="radiogroup" aria-label={label}>
+      {Array.from({ length: max }, (_, i) => i + 1).map((count) => (
+        <button
+          key={count} type="button" role="radio" data-press="" aria-checked={count === value} aria-label={say(count)}
+          onClick={() => {
+            if (count === value) return;
+            feel('klocek');
+            onChange(count);
+          }}
+        >{count}</button>
+      ))}
+    </div>
   );
 }
 
