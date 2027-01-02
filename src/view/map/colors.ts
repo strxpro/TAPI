@@ -1,15 +1,12 @@
 import { mix } from '../theme/tokens';
 
-/** Candy: a street is never one block of one colour. */
+/** One calm colour for all houses: it is the same from far and from close, and the pins are what calls. */
 export interface Blocks {
-  /** As one sees them from above; their sides are this and a little of `side`. */
-  houses: readonly [string, string, string, string, string, string];
+  /** From above, and what the light of MapLibre makes of it on a side: the maps drawn without it paint the same. */
+  house: string;
   side: string;
   /** Their shadow, with its own transparency. */
   shadow: string;
-  /** Behind the panes, and how much of the light comes from the sky rather than from the lamp (0–1). `null`: panes that only shine. */
-  panes: string;
-  lit: boolean;
   light: { color: string; intensity: number };
 }
 
@@ -54,9 +51,9 @@ export interface MapColors {
 }
 
 /**
- * Kraków on fresh paper: a living river, the light green ring of Planty, warm houses with a side to them. The ice over
- * the rest is cold and blue, so that one look tells what has been found. At night the roofs turn violet and the walls under them glow
- * like lit windows; never black. Letters keep 4.5 : 1 on every one of these fields: map.test.ts.
+ * Kraków on fresh paper: a living river, the light green ring of Planty, pale houses with a side to them. The ice over
+ * the rest is cold and blue, so that one look tells what has been found. At night the houses turn violet,
+ * never black. Letters keep 4.5 : 1 on every one of these fields: map.test.ts.
  */
 export const GUEST_LIGHT: MapColors = {
   land: '#f6f3ff',
@@ -66,11 +63,10 @@ export const GUEST_LIGHT: MapColors = {
   water: '#4fc3ff',
   bank: '#2f9be6',
   shine: '#8fdcff',
-  wall: '#f58a63',
-  roofs: ['#ffc59c', '#ffdc9a', '#ffb29a'],
+  wall: '#cbbdf0',
+  roofs: ['#ebe3ff', '#ebe3ff', '#ebe3ff'],
   blocks: {
-    houses: ['#ffb3c7', '#ffd36b', '#ffa98a', '#c9b6ff', '#8fd3ff', '#fff0d6'], side: '#c2437a', shadow: 'rgba(74, 46, 130, .2)',
-    panes: '#ffffff', lit: false, light: { color: '#ffffff', intensity: 0.3 },
+    house: '#ebe3ff', side: '#cbbdf0', shadow: 'rgba(74, 46, 130, .16)', light: { color: '#ffffff', intensity: 0.2 },
   },
   roadMain: '#ffffff',
   roadStreet: '#ffffff',
@@ -98,11 +94,10 @@ export const GUEST_DARK: MapColors = {
   water: '#1a5fa8',
   bank: '#16477e',
   shine: '#2a75be',
-  wall: '#d98a48',
-  roofs: ['#4b4a86', '#5c4f8e', '#414680'],
+  wall: '#40377f',
+  roofs: ['#5a4fa6', '#5a4fa6', '#5a4fa6'],
   blocks: {
-    houses: ['#8b5bd6', '#c0579f', '#5d6be0', '#7a4fc4', '#d9705f', '#4f86dd'], side: '#2a1a66', shadow: 'rgba(12, 8, 44, .42)',
-    panes: '#ffdf7a', lit: true, light: { color: '#ffffff', intensity: 0.24 },
+    house: '#5a4fa6', side: '#40377f', shadow: 'rgba(12, 8, 44, .42)', light: { color: '#ffffff', intensity: 0.24 },
   },
   roadMain: '#5a6c9c',
   roadStreet: '#3a4a74',

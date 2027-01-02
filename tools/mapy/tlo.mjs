@@ -24,7 +24,6 @@ const AIR = 0.22;
 
 const towns = globSync('*.ts', { cwd: MAPS }).map((file) => basename(file, '.ts')).sort();
 const entry = `
-  import { cityOf } from './src/view/map/cities';
   import { GUEST_DARK, GUEST_LIGHT } from './src/view/map/colors';
   import { toLatLng } from './src/view/map/geo';
   import { drawMini, openMini, unitsOf } from './src/view/map/mini';
@@ -34,7 +33,7 @@ const entry = `
   const TWICE = 4;
   window.paint = ({ town, night, zoom, ratio, quality, air }) => {
     const data = ALL[town];
-    const mini = openMini(data, cityOf({ id: town, lat: 0, lng: 0 }).center);
+    const mini = openMini(data);
     const units = unitsOf(data);
     const tile = 512 * 2 ** (zoom - 14);
     const [wide, high] = [data.size[0] / units + 2 * air, data.size[1] / units + 2 * air];

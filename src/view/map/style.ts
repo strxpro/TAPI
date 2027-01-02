@@ -70,18 +70,7 @@ export const TALLER: Zooms = [[13, 2.8], [14.5, 2.1], [16, 1.5], [18, 1.15]];
 /** Px of one metre. */
 export const perMetre = (zoom: number, lat = 50.06): number => (512 * 2 ** zoom) / (40_075_017 * Math.cos((lat * Math.PI) / 180));
 export const HOUSES = 'house';
-export const PANES = 'panes';
-/** From here on a house has windows; lit ones are seen from farther away. */
-export const panesFrom = ({ lit }: Blocks): number => (lit ? 14.8 : 16);
-/** The side of a block, `up` from the ground (0) to the roof (1). */
-export const sideOf = ({ side }: Blocks, house: string, up: number): string => mix(side, house, 0.42 + 0.3 * up);
-export const paneOf = (i: number): string => `pane-${i}`;
 
-/** Houses in stripes so wide, metres, seen from a point outside the town: each has one of six colours (houses.ts), and next to it there is another. */
-export const STRIPE_M = 13;
-export const paintedFrom = ({ lat, lng }: LatLng): LatLng => ({ lat: lat + 0.031, lng: lng - 0.047 });
-const sixth = <T,>(town: boolean, take: (i: number) => T): ExpressionSpecification =>
-  ['match', town ? ['get', 'hue'] : ['id'], 0, take(0), 1, take(1), 2, take(2), 3, take(3), 4, take(4), take(5)] as unknown as ExpressionSpecification;
 const tall = (town: boolean, more = 0): ExpressionSpecification => {
   const metresUp: ExpressionSpecification = town
     ? ['match', ['get', 'roof'], 0, STOREYS[0], 1, STOREYS[1], STOREYS[2]]
@@ -89,9 +78,11 @@ const tall = (town: boolean, more = 0): ExpressionSpecification => {
   return ['interpolate', ['linear'], ['zoom'], ...TALLER.flatMap(([zoom, times]) => [zoom, ['+', more, ['*', times, metresUp]]])] as unknown as ExpressionSpecification;
 };
 
-/** Houses as blocks, instead of the flat walls and roofs: their shadow, themselves and, close, their windows under a roof of their own. */
-/** `panes`: from close the other ones (`paneLayers`) come in their place. */
-export function blockLayers({ colors: { blocks } }: Pick<StyleOptions, 'colors'>, town = false, panes = true): LayerSpecification[] {
+/**
+ * Houses as blocks, instead of the flat walls and roofs. Without a picture on their walls: MapLibre lays one anew at every whole step of
+ * the zoom, and the windows jumped under the finger.
+ */
+export function blockLayers({ colors: { blocks } }: Pick<StyleOptions, 'colors'>, town = false): LayerSpecification[] {
   const from = town ? { source: TOWN } : { source: TILES, 'source-layer': 'building' };
   const only: ExpressionSpecification = town ? ['==', ['get', 'layer'], 'building'] : ['!=', ['get', 'hide_3d'], true];
   const name = (id: string) => (town ? `${TOWN}-${id}` : id);
@@ -99,24 +90,8 @@ export function blockLayers({ colors: { blocks } }: Pick<StyleOptions, 'colors'>
   return [
     { id: name('house-shadow'), type: 'fill', ...from, minzoom: 13.4, filter: only, paint: { 'fill-color': blocks.shadow, 'fill-translate': cast, 'fill-antialias': false } },
     {
-      id: name(HOUSES), type: 'fill-extrusion', ...from, minzoom: 13, ...(panes && { maxzoom: panesFrom(blocks) }), filter: only,
-      paint: { 'fill-extrusion-color': sixth(town, (i) => blocks.houses[i]!), 'fill-extrusion-height': tall(town), 'fill-extrusion-opacity': byZoom([[13, 0], [13.35, 1]], 1), 'fill-extrusion-vertical-gradient': true },
-    },
-  ] as LayerSpecification[];
-}
-/** Drawn only from close, and only on phones that keep up: the same houses with a picture of windows on them, and a plain roof on top. */
-export function paneLayers({ colors: { blocks } }: Pick<StyleOptions, 'colors'>, town = false): LayerSpecification[] {
-  const from = town ? { source: TOWN } : { source: TILES, 'source-layer': 'building' };
-  const only: ExpressionSpecification = town ? ['==', ['get', 'layer'], 'building'] : ['!=', ['get', 'hide_3d'], true];
-  const name = (id: string) => (town ? `${TOWN}-${id}` : id);
-  return [
-    {
-      id: name(PANES), type: 'fill-extrusion', ...from, minzoom: panesFrom(blocks), filter: only,
-      paint: { 'fill-extrusion-pattern': sixth(town, paneOf), 'fill-extrusion-height': tall(town, 0.05), 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': false },
-    },
-    {
-      id: name('roof-top'), type: 'fill-extrusion', ...from, minzoom: panesFrom(blocks), filter: only,
-      paint: { 'fill-extrusion-color': sixth(town, (i) => mix(blocks.houses[i]!, '#ffffff', blocks.lit ? 0.08 : 0.18)), 'fill-extrusion-base': tall(town, 0.05), 'fill-extrusion-height': tall(town, 0.7), 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': false },
+      id: name(HOUSES), type: 'fill-extrusion', ...from, minzoom: 13, filter: only,
+      paint: { 'fill-extrusion-color': blocks.house, 'fill-extrusion-height': tall(town), 'fill-extrusion-opacity': byZoom([[13, 0], [13.35, 1]], 1), 'fill-extrusion-vertical-gradient': false },
     },
   ] as LayerSpecification[];
 }

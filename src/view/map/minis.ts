@@ -1,5 +1,4 @@
 /** The towns that have their own map in the app. Each is a pack: opened when somebody looks at that town, then kept. */
-import { cityOf } from './cities';
 import { openMiniSoftly, type Mini, type MiniData } from './mini';
 
 const PACKS: Record<string, () => Promise<{ DATA: MiniData }>> = {
@@ -32,7 +31,7 @@ export function miniOf(town: string): Promise<Known | null> {
   if (!coming) {
     coming = pack().then(
       async ({ DATA }) => {
-        const known = { data: DATA, mini: await openMiniSoftly(DATA, cityOf({ id: town, lat: 0, lng: 0 }).center) };
+        const known = { data: DATA, mini: await openMiniSoftly(DATA) };
         open.set(town, known);
         for (const id of open.keys()) if (open.size > KEPT && id !== town) open.delete(id);
         return known;

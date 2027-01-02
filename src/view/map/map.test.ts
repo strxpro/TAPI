@@ -111,7 +111,7 @@ test('teksty: te same klucze w trzech językach, polska liczba mnoga', () => {
 
 test('every name on the map can be read on every field it may lie on, also under the ice', () => {
   for (const [look, c] of Object.entries(HOURS)) {
-    const fields = [c.land, c.park, c.meadow, c.sand, c.wall, ...c.roofs, ...c.blocks.houses, c.roadMain, c.roadStreet, c.roadPath, c.labelHalo];
+    const fields = [c.land, c.park, c.meadow, c.sand, c.wall, ...c.roofs, c.blocks.house, c.roadMain, c.roadStreet, c.roadPath, c.labelHalo];
     // The sheet itself, then its lightest plate and its darkest one.
     const iced = (field: string): string[] => {
       const sheet = mix(field, c.fog, VEIL[look === 'night' ? 'dark' : 'light']);
@@ -177,7 +177,7 @@ const eachGroup = ({ shapes }: MiniData): Set<Group> => {
 
 test('bez sieci: ta sama miejscowość dla żywej mapy, w porcjach, dziury zostają w swoich kształtach', () => {
   for (const [id, data] of Object.entries(TOWNS)) {
-    const portions = [...townPortions(data, cityOf({ id, lat: 0, lng: 0 }).center)].filter((some) => some.length);
+    const portions = [...townPortions(data)].filter((some) => some.length);
     const all = portions.flat();
     assert.equal(new Set(all.map((f) => f.id)).size, all.length);
     const { center } = cityOf({ id, lat: 0, lng: 0 });

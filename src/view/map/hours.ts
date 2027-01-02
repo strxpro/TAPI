@@ -5,14 +5,15 @@ import { GUEST_DARK, GUEST_LIGHT, type MapColors } from './colors';
 const DAWN: MapColors = {
   ...GUEST_LIGHT,
   land: '#fff0ea', park: '#cdec86', meadow: '#ebf2b8', water: '#6cc6ff', bank: '#459ce2', shine: '#ffd6c2', roadEdge: '#f2d5cc', waterHalo: '#ffd6c2',
-  blocks: { ...GUEST_LIGHT.blocks, houses: ['#ffb4c0', '#ffd57c', '#ffab84', '#d9b8ff', '#9fd6ff', '#fff3df'], side: '#cf4f6e', shadow: 'rgba(160, 74, 96, .22)' },
+  wall: '#e2bfd6', roofs: ['#fbe3f0', '#fbe3f0', '#fbe3f0'],
+  blocks: { ...GUEST_LIGHT.blocks, house: '#fbe3f0', side: '#e2bfd6', shadow: 'rgba(160, 74, 96, .22)' },
 };
 const DUSK: MapColors = {
   ...GUEST_LIGHT,
   land: '#ffe0ec', park: '#cfe07a', meadow: '#ecdca4', sand: '#ffd38a', water: '#8794ff', bank: '#6d76f2', shine: '#ffb7d3', labelWater: '#1a0f3d', roadPath: '#fff4f8', roadEdge: '#efbfd8', rail: '#c79ccb', waterHalo: '#ffb7d3',
+  wall: '#dd9fc0', roofs: ['#ffd0e0', '#ffd0e0', '#ffd0e0'],
   blocks: {
-    houses: ['#ff8db3', '#ffbf47', '#ff8f6b', '#b592ff', '#78aeff', '#ffdfc2'], side: '#8a2f8f', shadow: 'rgba(96, 30, 112, .28)',
-    panes: '#fff3a6', lit: true, light: { color: '#ffffff', intensity: 0.34 },
+    house: '#ffd0e0', side: '#dd9fc0', shadow: 'rgba(96, 30, 112, .28)', light: { color: '#ffffff', intensity: 0.34 },
   },
 };
 

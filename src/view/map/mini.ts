@@ -13,8 +13,7 @@ import type { LatLng } from '../api/contract';
 import type { MapColors } from './colors';
 import { tilesOf } from './geo';
 import { iceScale, layIce, layTrail, type Ice } from './ice';
-import { hueFrom } from './houses';
-import { layers, perMetre, sideOf, STOREYS, TALLER, WALLS } from './style';
+import { layers, perMetre, STOREYS, TALLER, WALLS } from './style';
 
 /** Written by tools/mapy/wytnij.py into src/view/assets/mapy. */
 export interface MiniData {
@@ -46,8 +45,6 @@ interface Cell {
   /** Of everything in it, in units: west, north, east, south. */
   box: [number, number, number, number];
   paths: Partial<Record<Group, Path2D>>;
-  /** The same houses once more, each of the three roofs in its six colours: `roof * 6 + colour`. */
-  houses: Path2D[];
 }
 interface Sheet extends Pick<MiniData, 'at' | 'size' | 'grid'> {
   /** Quarters of a tile, so that a street far away costs nothing. */
@@ -119,22 +116,21 @@ export function readShapes(shapes: string, take: Take): (ms: number) => boolean 
   };
 }
 
-/** `town`: its middle; the colours of the houses are counted from it. */
-export function openMini(data: MiniData, town: LatLng): Mini {
-  const { mini, more } = opening(data, town);
+export function openMini(data: MiniData): Mini {
+  const { mini, more } = opening(data);
   more(Infinity);
   return mini;
 }
 /** The same without holding up a finger: a few milliseconds at a time, and in between whatever else waits. */
-export async function openMiniSoftly(data: MiniData, town: LatLng): Promise<Mini> {
-  const { mini, more } = opening(data, town);
+export async function openMiniSoftly(data: MiniData): Promise<Mini> {
+  const { mini, more } = opening(data);
   while (more(PORTION_MS)) await new Promise((next) => setTimeout(next));
   return mini;
 }
 const PORTION_MS = 6;
-function opening({ around, shapes, ...rest }: MiniData, town: LatLng): { mini: Mini; more: (ms: number) => boolean } {
-  const own = cellsOf(rest, shapes, town);
-  const wide = around && cellsOf(around, around.shapes, town);
+function opening({ around, shapes, ...rest }: MiniData): { mini: Mini; more: (ms: number) => boolean } {
+  const own = cellsOf(rest, shapes);
+  const wide = around && cellsOf(around, around.shapes);
   const mini: Mini = { ...rest, cells: [], ...(around ? { around: { at: around.at, size: around.size, grid: around.grid, cells: [] } } : {}) };
   return {
     mini,
@@ -148,42 +144,27 @@ function opening({ around, shapes, ...rest }: MiniData, town: LatLng): { mini: M
 }
 
 const ROOFS = ['roof0', 'roof1', 'roof2'] as const;
-function cellsOf(sheet: Pick<MiniData, 'at' | 'grid'>, shapes: string, town: LatLng): { more: (ms: number) => boolean; cells: () => Cell[] } {
+function cellsOf(sheet: Pick<MiniData, 'at' | 'grid'>, shapes: string): { more: (ms: number) => boolean; cells: () => Cell[] } {
   const units = unitsOf(sheet);
   const side = units / CELLS_IN_TILE;
   const cells = new Map<number, Cell>();
-  const hue = hueFrom(town);
-  let house: Path2D | null = null;
   const more = readShapes(shapes, (group, points) => {
     const key = Math.floor(points[0]! / side) * 4096 + Math.floor(points[1]! / side);
     let cell = cells.get(key);
-    if (!cell) cells.set(key, (cell = { box: [Infinity, Infinity, -Infinity, -Infinity], paths: {}, houses: [] }));
+    if (!cell) cells.set(key, (cell = { box: [Infinity, Infinity, -Infinity, -Infinity], paths: {} }));
     const { box } = cell;
-    const roof = ROOFS.indexOf(group as (typeof ROOFS)[number]);
     const path = (cell.paths[group] ??= new Path2D());
-    // A yard goes with its house, whatever it is far from.
-    if (roof < 0) house = null;
-    else if (!house || areaOf(points) > 0) {
-      const corners = Array.from({ length: points.length / 2 }, (_, k) => [sheet.at[0] + points[2 * k]! / units, sheet.at[1] + points[2 * k + 1]! / units] as const);
-      house = cell.houses[roof * 6 + hue(corners)] ??= new Path2D();
-    }
     for (let k = 0; k < points.length; k += 2) {
       const x = points[k]!;
       const y = points[k + 1]!;
-      if (k) {
-        path.lineTo(x, y);
-        house?.lineTo(x, y);
-      } else {
-        path.moveTo(x, y);
-        house?.moveTo(x, y);
-      }
+      if (k) path.lineTo(x, y);
+      else path.moveTo(x, y);
       if (x < box[0]) box[0] = x;
       if (y < box[1]) box[1] = y;
       if (x > box[2]) box[2] = x;
       if (y > box[3]) box[3] = y;
     }
     if (FILLED.has(group)) path.closePath();
-    house?.closePath();
   });
   return { more, cells: () => [...cells.values()] };
 }
@@ -400,13 +381,10 @@ function drawBlocks(ctx: CanvasRenderingContext2D, { unit, left, top, seen }: { 
     Array.from({ length: Math.ceil((storeys * metre) / step) }, (_, k) => ({ h: k * step, roof, top: false })))].sort((a, b) => a.h - b.h);
   for (const { h, roof, top: last } of cuts) {
     lift(h);
-    for (let hue = 0; hue < 6; hue++) {
-      const house = blocks.houses[hue]!;
-      ctx.fillStyle = last ? house : sideOf(blocks, house, h / (STOREYS[roof]! * metre));
-      for (const { houses } of seen) {
-        const path = houses[roof * 6 + hue];
-        if (path) ctx.fill(path, 'evenodd');
-      }
+    ctx.fillStyle = last ? blocks.house : blocks.side;
+    for (const { paths } of seen) {
+      const path = paths[ROOFS[roof]!];
+      if (path) ctx.fill(path, 'evenodd');
     }
   }
 }

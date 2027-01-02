@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict';
-import { resolve } from 'node:path';
 import { test } from 'node:test';
-import { pathToFileURL } from 'node:url';
 import { hourAt } from './hours';
-import { hueFrom, paintHouses } from './houses';
 import { eyeOf, fitView, groundOn, pitchAt, placeOn, type Seen, toGround, toScreen } from './tilt';
 
 const SKOCZOW = { lat: 49.8009, lng: 18.7885 };
@@ -56,16 +53,4 @@ test('pora dnia: grudzień w Skoczowie i lipiec na Sardynii', () => {
   assert.equal(at('2026-12-31T18:00:00Z'), 'night');
   assert.equal(at('2026-07-10T18:00:00Z', { lat: 41.24, lng: 9.19 }), 'day');
   assert.equal(at('2026-07-10T22:00:00Z', { lat: 41.24, lng: 9.19 }), 'night');
-});
-
-test('domy z kafelka: każdy osobno, z numerem koloru, reszta kafelka bez zmian', async () => {
-  // By its address, or the server in that file would be packed into this one and start.
-  const { answer } = (await import(pathToFileURL(resolve('tests/fixtures/tiles/server.mjs')).href)) as { answer: (url: string) => { body: Uint8Array } };
-  const [z, x, y] = [14, 9099, 5552];
-  const { body } = answer(`https://tiles.openfreemap.org/planet/test/${z}/${x}/${y}.pbf`);
-  assert.ok(body instanceof Uint8Array && body.length > 1000);
-  const painted = paintHouses(body, { z, x, y }, hueFrom({ lat: 50.0547, lng: 19.9366 }));
-  assert.ok(painted.length > 1000);
-  // Once more over what came out: a painted tile is a proper tile.
-  assert.equal(paintHouses(painted, { z, x, y }, hueFrom({ lat: 50.0547, lng: 19.9366 })).length, painted.length);
 });

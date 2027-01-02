@@ -1,31 +1,17 @@
 /** Everything that talks to MapLibre. React stays outside, so a render never touches the camera. */
-import { addProtocol, Map as MapLibre, setWorkerCount, setWorkerUrl, type EaseToOptions, type LngLatLike, type MapMouseEvent } from 'maplibre-gl';
+import { Map as MapLibre, setWorkerCount, setWorkerUrl, type EaseToOptions, type LngLatLike, type MapMouseEvent } from 'maplibre-gl';
 import workerSource from 'worker:maplibre-gl/dist/maplibre-gl-worker.mjs';
 import type { LatLng } from '../api/contract';
 import type { MapColors } from './colors';
-import { hueFrom, paintHouses } from './houses';
 import { platesAround, type Ice } from './ice';
 import { IceLayer } from './iceLayer';
 import { partOfLine } from './geo';
 import type { CameraAt, Ground } from './ground';
 import { miniOf } from './minis';
 import { townPortions, type TownFeature } from './offline';
-import { paneImage } from './panes';
-import { blockLayers, buildStyle, HOUSES, ICE_BELOW, layers, lightOf, paneLayers, paneOf, PANES, ROUTE, TILES, TOWN, TRAIL, townLayers, type LabelFont } from './style';
+import { blockLayers, buildStyle, HOUSES, ICE_BELOW, layers, lightOf, ROUTE, TILES, TOWN, TRAIL, townLayers, type LabelFont } from './style';
 import { fitView, groundOn, MOST, pitchAt, type Seen, type Stance } from './tilt';
 import { PIN_ATTRIBUTE, type Arrival, type CameraTarget, type City, type FitTarget, type MapMotion, type MapRoute, type MapStatus, type Padding } from './types';
-
-/** A tile comes through here on its way to the map: `tapi://<where the town is>/<its address without https://>`. */
-const OWN = 'tapi';
-addProtocol(OWN, async ({ url }, { signal }) => {
-  const [, lat, lng, address] = /^tapi:\/\/(-?[\d.]+),(-?[\d.]+)\/(.+)$/.exec(url) ?? [];
-  const [, z, x, y] = /\/(\d+)\/(\d+)\/(\d+)(?:\.\w+)?(?:\?.*)?$/.exec(address ?? '') ?? [];
-  const answer = await fetch(`https://${address}`, { signal });
-  if (!answer.ok) throw Object.assign(new Error(answer.statusText), { status: answer.status, url });
-  const data = new Uint8Array(await answer.arrayBuffer());
-  const painted = data.length && y ? paintHouses(data, { z: Number(z), x: Number(x), y: Number(y) }, hueFrom({ lat: Number(lat), lng: Number(lng) })) : data;
-  return { data: painted.slice().buffer, cacheControl: answer.headers.get('Cache-Control'), expires: answer.headers.get('Expires') };
-});
 
 interface TileId {
   z: number;
@@ -178,7 +164,6 @@ export class MapEngine implements Ground {
       // North is always up under a finger and how far it leans follows from how close it is: nothing to get lost in.
       dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: MOST,
       pitch: options.lean * pitchAt(start?.zoom ?? city.zoom), bearing: 0,
-      transformRequest: (url, type) => ({ url: type === 'Tile' ? url.replace(/^https:\/\//, `${OWN}://${city.center.lat},${city.center.lng}/`) : url }),
       transformCameraUpdate: ({ zoom }) => (this.free ? {} : { pitch: this.lean * pitchAt(zoom), bearing: 0 }),
       attributionControl: false, maplibreLogo: false,
       renderWorldCopies: false,
@@ -211,7 +196,6 @@ export class MapEngine implements Ground {
     map.on('style.load', () => {
       this.ready = true;
       this.town = 'none';
-      this.dressWindows();
       if (this.ice && !map.getLayer(this.sheet.id)) map.addLayer(this.sheet, ICE_BELOW);
       this.drawTrail();
       this.chooseTown();
@@ -384,7 +368,7 @@ export class MapEngine implements Ground {
     }
     map.addSource(TOWN, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, maxzoom: 16, buffer: 32, tolerance: 0.2 });
     for (const [below, layer] of townLayers({ colors: this.colors, font: this.font, riverM: this.city.riverM, blocks: this.blocks })) map.addLayer(layer, below);
-    for (const some of townPortions(known.data, this.city.center)) {
+    for (const some of townPortions(known.data)) {
       const source = this.gone ? undefined : map.getSource(TOWN);
       if (!source || !('updateData' in source)) return;
       if (!some.length) {
@@ -394,7 +378,6 @@ export class MapEngine implements Ground {
       await (source as { updateData(diff: { add: TownFeature[] }): Promise<void> }).updateData({ add: some });
     }
     if (this.gone || !map.getSource(TOWN)) return;
-    if (this.blocks) for (const layer of paneLayers({ colors: this.colors }, true)) if (!map.getLayer(layer.id)) map.addLayer(layer, ICE_BELOW);
     this.town = 'drawn';
     map.triggerRepaint();
     map.once('render', () => this.checkComplete());
@@ -429,11 +412,9 @@ export class MapEngine implements Ground {
       const options = { colors, font, riverM: this.city.riverM, blocks: this.blocks };
       const town = this.town !== 'none' && this.map.getSource(TOWN) ? townLayers(options).map(([, layer]) => layer) : [];
       this.map.setLight(lightOf(colors));
-      const model = this.blocks ? [...blockLayers(options), ...paneLayers(options), ...(town.length ? paneLayers(options, true) : [])] : [];
-      this.dressWindows();
+      const model = this.blocks ? blockLayers(options) : [];
       for (const layer of [...layers(options), ...town, ...model]) {
         if (!this.map.getLayer(layer.id)) continue;
-        if (layer.type === 'fill-extrusion') this.map.setLayerZoomRange(layer.id, layer.minzoom ?? 0, layer.maxzoom ?? 24);
         for (const [name, value] of Object.entries(layer.paint ?? {})) {
           if (/-color$/.test(name)) this.map.setPaintProperty(layer.id, name as 'fill-color', value);
         }
@@ -446,18 +427,6 @@ export class MapEngine implements Ground {
   }
 
   /* ─────────────────────────────────────────────────── the model ── */
-
-  /** Pictures of windows, one for each colour of a house, and the layers that wear them. */
-  private dressWindows(): void {
-    const { map } = this;
-    if (!this.blocks) return;
-    this.colors.blocks.houses.forEach((house, i) => {
-      const image = paneImage(this.colors.blocks, house, i);
-      if (map.hasImage(paneOf(i))) map.updateImage(paneOf(i), image);
-      else map.addImage(paneOf(i), image, { pixelRatio: 2 });
-    });
-    for (const layer of paneLayers({ colors: this.colors })) if (!map.getLayer(layer.id)) map.addLayer(layer, ICE_BELOW);
-  }
 
   /** Counts the time between two pictures while the map moves by itself or under a finger. */
   private judge(): void {
@@ -477,18 +446,9 @@ export class MapEngine implements Ground {
     if (some[some.length >> 1]! > JUDGED.slowMs) this.on.slow();
   }
 
-  /** Fewer pixels and flat houses, at once and for good. */
-  simplify(): void {
-    if (!this.blocks) return;
-    this.blocks = false;
-    this.whenReady(() => {
-      const { map } = this;
-      const options = { colors: this.colors, font: this.font, riverM: this.city.riverM };
-      for (const id of [HOUSES, PANES, 'roof-top', 'house-shadow']) for (const one of [id, `${TOWN}-${id}`]) if (map.getLayer(one)) map.removeLayer(one);
-      for (const layer of layers(options)) if (/^(wall-|roof$)/.test(layer.id) && !map.getLayer(layer.id)) map.addLayer(layer, ICE_BELOW);
-      if (map.getSource(TOWN)) for (const [, layer] of townLayers(options)) if (/-(wall-\d|roof)$/.test(layer.id) && !map.getLayer(layer.id)) map.addLayer(layer, ICE_BELOW);
-      map.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
-    });
+  /** Fewer pixels, at once. What the map shows stays as it is: houses that fall flat under a finger look broken (flat ones come with the next map). */
+  coarser(): void {
+    this.map.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
   }
 
   setLean(lean: number): void {

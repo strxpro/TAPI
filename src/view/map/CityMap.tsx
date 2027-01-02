@@ -110,6 +110,10 @@ export function CityMap(props: CityMapProps) {
   }, [live]);
   const seen = useOnScreen(root);
   const wanted = seen.lately && !props.paused && kept;
+  // A phone that did not keep up gets the lighter map when nobody looks, never under a finger.
+  useEffect(() => {
+    if (!wanted) setLite(isLite());
+  }, [wanted]);
   const [ready, setReady] = useState(code);
   const [ground, setGround] = useState<Ground | null>(null);
   const [engine, setEngine] = useState<MapEngine | null>(null);
@@ -271,8 +275,7 @@ export function CityMap(props: CityMapProps) {
       slow: () => {
         if (latest.current.quality) return;
         void storage.set(LITE, '1');
-        made?.simplify();
-        setLite(true);
+        made?.coarser();
       },
       complete: () => {
         whole = true;
