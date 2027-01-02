@@ -76,7 +76,7 @@ export const TableFloor = memo(function TableFloor({ city, hue, start }: { city:
     <Pietro hue={hue} title={t('table')} full={false} id="table" edge="steps">
       <Stol label={t('tableIn', { name: venue.name })} people={people} onPeople={setPeople} max={8} tables={tables.map(({ id, cover, kind }) => ({ id, picture: cover, kind }))} at={at}
         onAt={(next) => { setChosen(tables[next]?.id ?? null); setTime(null); }}>
-        <b>{slot ? f.time(slot.time) : t('pickHour')}</b>, {t('company', { count: people })}
+        <b>{slot ? f.time(slot.time) : t('pickHour')}</b>{slot ? ', ' : ' '}{t('company', { count: people })}
       </Stol>
       <button type="button" className="od-line" data-press="" aria-label={t('enterNamed', { name: venue.name })} onClick={(event) => { feel('dotyk'); openVenue(venue)({ point: { x: event.clientX, y: event.clientY }, rect: event.currentTarget.getBoundingClientRect() }); }}>
         <PodpisLokalu venue={venue} size={40} note={[kindText(venue, locale), venue.district].filter(Boolean).join(' · ')} /><Icon name="next" size={16} weight={2.6} />

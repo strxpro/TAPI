@@ -60,15 +60,15 @@ test('koło doby: palec w lewo to później, liczba otwartych się zmienia, pine
   const knob = h.page.getByRole('slider', { name: 'Godzina' });
   await show(h, h.page.locator('#now'), 'start');
   const count = h.page.locator('.td-count');
-  const now = await count.getAttribute('aria-label');
+  const now = await count.textContent();
   const wheel = await h.page.locator('.td').boundingBox();
   await h.drag({ x: 300, y: wheel.y + 175 }, [-230, 4], { ms: 260 });
   await h.wait(1500);
   expect(Number(await knob.getAttribute('aria-valuenow'))).toBeGreaterThan(3);
-  expect(await count.getAttribute('aria-label')).not.toBe(now);
+  expect(await count.textContent()).not.toBe(now);
   await h.tap(knob);
   await expect(knob).toHaveAttribute('aria-valuenow', '0');
-  await expect(count).toHaveAttribute('aria-label', now);
+  await expect(count).toHaveText(now);
 });
 
 test('koło doby: lokal ze wzgórza otwiera się', city, async (h) => {

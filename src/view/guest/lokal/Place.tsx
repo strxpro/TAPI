@@ -41,6 +41,9 @@ function useBell(venue: VenueDetail) {
   } };
 }
 
+/** „30-702” stays in one piece at the end of a line. */
+const whole = (address: string): string => address.replace(/(\d{2})-(\d{3})/g, '$1-\u2060$2');
+
 export function Place({ venue, active }: { venue: VenueDetail; active: boolean }) {
   const t = useT(copy);
   const p = useT(plakatCopy);
@@ -71,7 +74,7 @@ export function Place({ venue, active }: { venue: VenueDetail; active: boolean }
     <>
       <Floor part="address" edge="roofs">
         <Spot venue={venue} label={p('way', { name: venue.name })} onPress={() => goThere(venue, metres)} />
-        <h2><button type="button" data-press="" onClick={() => { feel('dotyk'); goThere(venue, metres); }}>{street}</button></h2>
+        <h2><button type="button" data-press="" onClick={() => { feel('dotyk'); goThere(venue, metres); }}>{whole(street)}</button></h2>
         {around ? <p className="l-where">{around}</p> : null}
         {venue.listing?.approx ? <p className="l-given">{t('approx')}</p> : null}
         <div className="l-do">

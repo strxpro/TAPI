@@ -8,6 +8,8 @@ import './wachlarz.css';
 export interface WachlarzChoice<K extends string> {
   key: K;
   name: string;
+  /** Stands under the sign from the start, when the sign does not say it all by itself (a face does). */
+  word?: string;
   sign: ReactNode;
   hue: Barwa;
 }
@@ -142,12 +144,12 @@ export function Wachlarz<K extends string>({ label, choices, value, at, finger, 
   const named = choices.find(({ key }) => key === near);
   return (
     <div ref={box} className="k-fan" role="group" aria-label={label} data-down={up ? undefined : ''} data-low={(up && cy < roof + NAMED) || undefined} data-gone={gone ? '' : undefined} style={{ ...corner, left: cx, top: cy } as CSSProperties}>
-      {choices.map(({ key, name, sign, hue }, i) => (
+      {choices.map(({ key, name, word, sign, hue }, i) => (
         <button key={key} type="button" aria-label={name} aria-pressed={value === key} data-near={near === key || undefined} data-chosen={gone?.key === key || undefined} {...barwa(hue)} style={{ '--x': `${(places[i]?.x ?? 0).toFixed(1)}px`, '--y': `${(places[i]?.y ?? 0).toFixed(1)}px`, '--turn': i } as CSSProperties} onClick={() => pick(key)}>
-          <span>{sign}</span>
+          <span>{sign}</span>{word ? <small aria-hidden="true">{word}</small> : null}
         </button>
       ))}
-      {named && !gone ? <b key={named.key} aria-hidden="true">{named.name}</b> : null}
+      {named && !named.word && !gone ? <b key={named.key} aria-hidden="true">{named.name}</b> : null}
     </div>
   );
 }

@@ -122,7 +122,7 @@ async function asked(world, go) {
     // The planner reads the same hours: an ordinary evening in two parts of the year, and a holiday with „zadzwoń” beside the place.
     if (PLANNED.includes(moment)) {
       const ania = await world.phone('Ania');
-      const { stops } = await ania.call('plans.generate', { date: moment.slice(0, 10), from: '16:30', to: '19:00', moods: [], interests: [], pace: 'normal', budgetGrosze: null, start: null, seed: 4, town: 'pl-pszczyna' });
+      const { stops } = await ania.call('plans.generate', { date: moment.slice(0, 10), from: '16:30', to: '20:30', moods: [], interests: [], pace: 'normal', budgetGrosze: null, start: null, seed: 4, town: 'pl-pszczyna' });
       const noon = (await ania.call('plans.generate', { date: moment.slice(0, 10), from: '12:30', to: '15:30', moods: [], interests: [], pace: 'normal', budgetGrosze: null, start: null, seed: 4, town: 'pl-cieszyn' })).stops;
       const told = ({ arrive, leave, place }) => ({ name: place.name.pl, arrive, leave, holiday: place.holiday === true });
       plans[moment] = { evening: stops.map(told), noon: noon.map(told) };

@@ -3,7 +3,9 @@
 .l-card > .l-floor { margin-top: 0; }
 .l-card > :not(.l-floor) + .l-floor { margin-top: 78px; }
 .l-floor[data-paint=soft] { --floor: var(--pale); --field: var(--glow); }
-.l-floor[data-paint=full] { --floor: var(--full); --ink: var(--onfull); --sub: color-mix(in oklab, var(--onfull) 84%, var(--full)); --field: color-mix(in oklab, var(--full) 58%, var(--sheen)); --glow: color-mix(in oklab, var(--full) 58%, var(--sheen)); }
+html:not([data-theme=dark]) .l-floor[data-paint=full] { --floor: var(--full); --ink: var(--onfull); --sub: color-mix(in oklab, var(--onfull) 84%, var(--full)); --field: color-mix(in oklab, var(--full) 58%, var(--sheen)); --glow: color-mix(in oklab, var(--full) 58%, var(--sheen)); }
+/* By night a whole sheet has the dark shade of its colour; the bright one stays for buttons and pictures. */
+[data-theme=dark] .l-floor[data-paint=full] { --floor: var(--glow); --field: color-mix(in srgb, var(--ink) 14%, transparent); }
 /* A row brings the colours of its own place; here it lies on the floor, so its second line follows the floor. */
 .l-floor[data-paint=full] .wiersz-main > small { color: inherit; opacity: .84; }
 /* The edge lies on the sheet above it, in the colour of its own. */
@@ -120,7 +122,7 @@
 /* ── places around ── */
 .l-near { gap: 14px 8px; align-items: flex-end; }
 .l-near > button { flex: 0 1 auto; width: min-content; min-width: 104px; max-width: 156px; }
-.l-around .l-near :is(b, small) { color: var(--onfull); }
+.l-around .l-near :is(b, small) { color: var(--ink); }
 .l-around .l-near small { opacity: .84; }
 .l-near-pic { width: fit-content; margin-bottom: 14px; }
 
@@ -141,7 +143,7 @@
 /* ── the bar has the colour of the sheet under it ── */
 .l-bar > div { --floor: var(--surf); }
 .l-bar > [data-paint=soft] { --floor: var(--pale); }
-.l-bar > [data-paint=full] { --floor: var(--full); --ink: var(--onfull); }
+.l-bar > [data-paint=full] { --floor: var(--l, var(--full)) var(--d, var(--glow)); --ink: var(--l, var(--onfull)) var(--d, var(--p-ink)); }
 .l-bar[data-paper] > div::after { background: var(--floor); transition: opacity var(--fade) linear, background-color 200ms linear; }
 .l-bar i + i { background: linear-gradient(var(--floor), color-mix(in srgb, var(--floor) 62%, transparent) 46%, transparent); }
 .l-bar[data-paper] .k-iconbutton:not([data-on]) { background: color-mix(in srgb, var(--ink) 9%, var(--floor)); }

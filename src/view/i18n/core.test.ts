@@ -54,6 +54,7 @@ describe('words', () => {
     assert.deepEqual(t.rich('hi', { name: 'Ola' }), ['Cześć, ', 'Ola']);
     assert.equal(t('plain'), 'Kawa i\u00a0ciasto w\u00a0ogrodzie');
     assert.equal(tie('A i w domu za 5 zł'), 'A\u00a0i\u00a0w\u00a0domu za 5\u00a0zł');
+    assert.equal(tie('Prova suono. I vicini, è tardi e piove'), 'Prova suono. I\u00a0vicini, è\u00a0tardi e\u00a0piove');
   });
 
   test('checkCopy finds what types cannot', () => {

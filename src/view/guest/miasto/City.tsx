@@ -73,8 +73,8 @@ function OfTown({ town, entryKey, active }: ScreenProps<'guest.city'> & { town: 
   const lead = useMemo(() => {
     const praised = city.venues.filter(({ alcohol }) => !alcohol);
     const shown = praised.length ? praised : city.venues;
-    // And a photograph of the place itself goes before a picture that only gives the mood.
-    const own = shown.filter(({ cover }) => cover && !cover.source);
+    // And an open place shown in a photograph of itself goes before those with a picture that only gives the mood.
+    const own = shown.filter(({ cover, open, sample }) => cover && open.open && !sample && cover.source?.kind !== 'mood');
     return { ...city, venues: [...own, ...shown.filter((one) => !own.includes(one))] };
   }, [city]);
   return (

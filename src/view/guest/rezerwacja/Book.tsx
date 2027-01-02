@@ -21,6 +21,8 @@ import './rezerwacja.css';
 
 /** More chairs than this do not fit around one drawn table. */
 const CHAIRS = 12;
+/** On a phone this low the table is half as tall: the day and the first hours have to be seen at once, px. */
+const LOW = 740;
 
 export default function Book({ params, close }: SheetProps<'book'>) {
   const t = useT(copy);
@@ -85,21 +87,12 @@ function Form({ venue, start, draft, done }: { venue: Whole; start: string | und
     return bookingId !== null;
   }, { busy: t('asking'), done: t('asked') });
 
-  // Until an hour is chosen the big button would only stand on the hours. It is there when they are further down, and leads to them.
+  // The button comes up with the first hour, over the low rows: the chosen one moves to the middle.
   const hours = useRef<HTMLDivElement>(null);
-  const [inSight, setInSight] = useState(true);
-  useEffect(() => {
-    const watch = new IntersectionObserver((all) => setInSight((all.at(-1)?.intersectionRatio ?? 0) > 0.75), { threshold: [0, 0.75, 1] });
-    if (hours.current) watch.observe(hours.current);
-    return () => watch.disconnect();
-  }, []);
-  const toHours = () => hours.current?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' });
-  /** The button comes up from below with the first hour, so the hours move up and the chosen one stays in sight. */
   const pickHour = (time: string) => {
-    if (!slot) requestAnimationFrame(() => requestAnimationFrame(toHours));
+    if (!slot) requestAnimationFrame(() => requestAnimationFrame(() => hours.current?.querySelector('[aria-checked=true], [aria-pressed=true]')?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' })));
     table.setTime(time);
   };
-
   const people = t('people', { count: party });
   // The hours did not come: the reason stands in their place and the big button asks again.
   const lost = useProblem(table.error, data.serverNow());
@@ -108,7 +101,7 @@ function Form({ venue, start, draft, done }: { venue: Whole; start: string | und
       <SheetHead title={t(draft?.instead ? 'change' : 'table')} />
       <PodpisLokalu venue={venue} size={44} />
       {draft?.instead ? <Text kind="small">{t('changeText')}</Text> : null}
-      {maxParty > CHAIRS ? <Stepper label={t('howMany')} value={party} min={1} max={maxParty} onChange={table.setParty} text={people} />
+      {maxParty > CHAIRS || innerHeight < LOW ? <Stepper label={t('howMany')} value={party} min={1} max={maxParty} onChange={table.setParty} text={people} />
         : <Stol label={t('howMany')} height={192} people={party} onPeople={table.setParty} max={maxParty} tables={[{ id: venue.id, picture: onPlate(venue.cover), kind: venue.kind }]}><b key={party} className="k-pop">{people}</b></Stol>}
       {party >= maxParty && venue.phone ? <Button look="soft" size="small" icon="phone" onPress={() => void phone.phone(venue.phone ?? '')}>{t('morePeople')}</Button> : null}
       <Days key={date0 ?? 'near'} label={t('day')} days={days} today={today} value={date} onChange={table.setDate} />
@@ -128,7 +121,7 @@ function Form({ venue, start, draft, done }: { venue: Whole; start: string | und
       <Refused table={table} />
       {lost ? <div className="sheet-foot"><Button icon="refresh" onPress={table.again}>{w.buttons.retry}</Button></div>
         : slot ? <div className="sheet-foot"><Button icon="calendar" act={send}>{t('bookAt', { day: f.day(date, { timeZone: venue.timezone, now: data.serverNow() }), time: f.time(slot.time) })}</Button></div>
-          : inSight ? null : <div className="sheet-foot"><Button look="soft" icon="calendar" onPress={toHours}>{t('pickHour')}</Button></div>}
+          : null}
     </Leaf>
   );
 }

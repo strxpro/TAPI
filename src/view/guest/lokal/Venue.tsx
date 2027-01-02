@@ -88,7 +88,7 @@ function Page({ venue, active, refetch, roll }: { venue: Shown; active: boolean;
   };
   return (
     <>
-      <Card venue={venue} refetch={refetch} onHours={() => roll('hours')} onTable={onTable} />
+      <Card venue={venue} refetch={refetch} onHours={() => roll('hours')} onTable={onTable} {...(whole && hasMenuPart(whole) && { onMenu: () => roll('menu') })} />
       <Pile venue={venue} />
       {venue.listed ? null : <Letter venue={venue} />}
       <Words venue={venue} />

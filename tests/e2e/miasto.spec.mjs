@@ -10,8 +10,8 @@ const KRAKOW = { latitude: 50.0617, longitude: 19.9373 };
 const WARSAW = { latitude: 52.2297, longitude: 21.0122 };
 
 const button = (h, name) => h.page.getByRole('button', { name });
-/** Real places stand before the invented ones, so this one is always the first in Kraków. */
-const FIRST = 'Cukiernia Cichowscy';
+/** An open place of our list shown in a photograph of itself is the first in Kraków. */
+const FIRST = 'MOCAK';
 /** A town in the sheet: a tile when it has places, a row when it has none yet. */
 const town = (h, name) => h.page.locator('.od-ours button, .od-town-row', { hasText: name }).first();
 /** Counts what the screen asks the data layer for, without changing the answers. */
@@ -44,8 +44,8 @@ const show = async (h, locator) => {
 
 test('G-MIASTO-01 pierwszy ekran: nazwa, jedno zdanie i co to za miejsce, bez drobnicy; miejscowość, szukanie i awatar są zawsze', city, async (h) => {
   await expect(h.page.getByRole('heading', { name: FIRST })).toBeInViewport();
-  await expect(h.page.getByText('Kremówki i tarty z własnej pracowni').first()).toBeInViewport();
-  await expect(h.page.getByText('Cukiernia i kawiarnia').first()).toBeInViewport();
+  await expect(h.page.getByText('Sztuka współczesna na Zabłociu').first()).toBeInViewport();
+  await expect(h.page.getByText('Muzeum sztuki współczesnej').first()).toBeInViewport();
   await expect(h.page.locator('.od-stage')).not.toContainText(/Otwarte|\d/);
   await expect(button(h, /^Zmień miejscowość: Kraków\. wt, 14:00/)).toBeInViewport();
   await show(h, h.page.getByRole('heading', { name: 'Wydarzenia' }));
@@ -90,10 +90,10 @@ test('W pinezka godziny przelicza otwarte miejsca', city, async (h) => {
   const hour = h.page.getByRole('slider', { name: 'Godzina' });
   await show(h, hour);
   const open = button(h, /^\d+\+? otwart/);
-  const now = await open.getAttribute('aria-label');
+  const now = await open.textContent();
   await hour.focus();
   for (let i = 0; i < 12; i++) await h.page.keyboard.press('ArrowRight');
-  await expect.poll(() => open.getAttribute('aria-label')).not.toBe(now);
+  await expect.poll(() => open.textContent()).not.toBe(now);
 });
 
 test('W przewijanie zaczęte na pinezce godziny i na środku budżetu przewija stronę, a w bok zmienia godzinę', city, async (h) => {
@@ -303,11 +303,12 @@ test('W dwa szybkie dotknięcia otwierają jeden ekran i jedno „wstecz” wrac
   await places(h);
   await count(h);
   const place = h.page.locator('.ms-in').first();
+  const name = (await place.getAttribute('aria-label')).split(', ')[0];
   const box = await place.boundingBox();
   await h.page.touchscreen.tap(box.x + 60, box.y + 60);
   await h.page.touchscreen.tap(box.x + 60, box.y + 60);
   await h.wait(1200);
-  await expect(h.page.getByRole('heading', { level: 1, name: FIRST })).toBeVisible();
+  await expect(h.page.getByRole('heading', { level: 1, name })).toBeVisible();
   await h.emit('back', {});
   await expect(place).toBeInViewport();
   expect(await asked(h, 'venues.get')).toBeLessThanOrEqual(1);

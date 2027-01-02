@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { data as client, useMedia, useMutation, useProblem, useQuery, useSession, useTown } from '../../api';
 import type { Id, Story, StoryRing } from '../../api/contract';
-import { Button, Empty, feel, IconButton, Offline, Problem, Screen, Wait, ZnakLokalu } from '../../kit';
+import { Button, Empty, feel, Offline, Problem, Screen, TextButton, Wait, ZnakLokalu } from '../../kit';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { router, sheets } from '../../shell/app';
@@ -173,7 +173,7 @@ function Player({ queue, entryKey, active, close }: { queue: readonly StoryRing[
             else router.push('guest.venue', { venueId: ring.venue.id }, press);
           }}
         >{goal.word}</Button>
-        <IconButton icon="flag" size={56} label={words.buttons.report} onPress={() => sheets.open('report', { target: 'story', targetId: story.id })} />
+        <TextButton onPress={() => sheets.open('report', { target: 'story', targetId: story.id })}>{words.buttons.report}</TextButton>
       </div>
     </Show>
   );

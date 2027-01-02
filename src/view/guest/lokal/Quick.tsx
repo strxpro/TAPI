@@ -10,13 +10,15 @@ import { useSave } from '../miasto/rows';
 import './quick.css';
 
 const copy = defineCopy({
-  pl: { all: 'Co zrobić z tym miejscem', save: 'Zapisz', saved: 'Usuń z zapisanych', way: 'Trasa', send: 'Wyślij znajomym', close: 'Zamknij', failed: 'Nie udało się wczytać tego miejsca. Spróbuj jeszcze raz.' },
-  en: { all: 'What to do with this place', save: 'Save', saved: 'Remove from saved', way: 'Directions', send: 'Send to friends', close: 'Close', failed: 'This place didn’t load. Try again.' },
-  it: { all: 'Cosa fare con questo posto', save: 'Salva', saved: 'Togli dai salvati', way: 'Percorso', send: 'Invia agli amici', close: 'Chiudi', failed: 'Non è stato possibile caricare questo posto. Riprova.' },
+  pl: { all: 'Co zrobić z tym miejscem', save: 'Zapisz', saved: 'Usuń z zapisanych', off: 'Usuń', way: 'Trasa', send: 'Wyślij znajomym', sendWord: 'Wyślij', close: 'Zamknij', failed: 'Nie udało się wczytać tego miejsca. Spróbuj jeszcze raz.' },
+  en: { all: 'What to do with this place', save: 'Save', saved: 'Remove from saved', off: 'Remove', way: 'Directions', send: 'Send to friends', sendWord: 'Send', close: 'Close', failed: 'This place didn’t load. Try again.' },
+  it: { all: 'Cosa fare con questo posto', save: 'Salva', saved: 'Togli dai salvati', off: 'Togli', way: 'Percorso', send: 'Invia agli amici', sendWord: 'Invia', close: 'Chiudi', failed: 'Non è stato possibile caricare questo posto. Riprova.' },
 });
 type Deed = 'save' | 'way' | 'send';
 /** A little air round what was held. */
 const RIM = 6;
+/** The frame never touches the edge of the glass, px. */
+const SIDE = 12;
 
 export default function Quick({ caught, room, onClose }: { caught: Caught; room: HTMLElement; onClose(): void }) {
   const t = useT(copy);
@@ -74,12 +76,15 @@ export default function Quick({ caught, room, onClose }: { caught: Caught; room:
     else sheets.open('way', { lat: card.lat, lng: card.lng, name: card.name, distanceM: card.distanceM });
   };
   const choices: WachlarzChoice<Deed>[] = [
-    { key: 'save', name: t(venue?.saved ? 'saved' : 'save'), sign: <Icon name="bookmark" size={25} weight={2.5} />, hue: 37 },
-    { key: 'way', name: t('way'), sign: <Icon name="route" size={25} weight={2.5} />, hue: 232 },
-    { key: 'send', name: t('send'), sign: <Icon name="share" size={24} weight={2.5} />, hue: 325 },
+    { key: 'save', name: t(venue?.saved ? 'saved' : 'save'), word: t(venue?.saved ? 'off' : 'save'), sign: <Icon name="bookmark" size={25} weight={2.5} />, hue: 37 },
+    { key: 'way', name: t('way'), word: t('way'), sign: <Icon name="route" size={25} weight={2.5} />, hue: 232 },
+    { key: 'send', name: t('send'), word: t('sendWord'), sign: <Icon name="share" size={24} weight={2.5} />, hue: 325 },
   ];
   // The hole keeps the held one in its own light.
-  const [x, y, a, b] = [over.x - RIM, over.y - RIM, over.w + RIM * 2, over.h + RIM * 2];
+  // A strip from edge to edge has its frame inside the glass.
+  const x = pin ? over.x - RIM : Math.max(SIDE, over.x - RIM);
+  const a = pin ? over.w + RIM * 2 : Math.min(w - SIDE, over.x + over.w + RIM) - x;
+  const [y, b] = [over.y - RIM, over.h + RIM * 2];
   const r = Math.max(0, Math.min(26, a / 2, b / 2));
   const shape = pin ? pinPath(a, b, x, y) : `M${x + r} ${y}h${a - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${b - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - a}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - b}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
   const hole = `path(evenodd, 'M0 0H${w}V${h}H0Z${shape}')`;

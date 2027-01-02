@@ -106,7 +106,7 @@ test('G-LOKAL-07 opinia tylko po wizycie, palcem po gwiazdkach, jedna na osobę'
   await signIn(h);
   await show(h, 'guest.reviews', { venueId: 'v-zorzyk' });
   await expect(top(h).getByRole('slider')).toHaveCount(0);
-  await expect(top(h).getByText('Opinię napiszesz po stuknięciu w tym lokalu.')).toBeVisible();
+  await expect(top(h).getByText('Opinię napiszesz po wizycie w tym lokalu.')).toBeVisible();
   await show(h, 'guest.reviews', { venueId: 'v-siorb' });
   await h.tap(top(h).getByRole('button', { name: 'Zmień opinię' })).catch(() => undefined);
   const slider = await top(h).getByRole('slider').boundingBox();
@@ -418,7 +418,7 @@ test('ekipa: dwie osoby i godzina to jeden wieczór z lokalem i z nimi, także p
   await signIn(h);
   const { value: before } = await call(h, 'rooms.mine');
   await venue(h, 'v-zorzyk');
-  await h.tap(top(h).getByRole('button', { name: /^Zaproś/ }));
+  await h.tap(top(h).getByRole('button', { name: /^Weź/ }));
   await h.wait(600);
   await expect(h.page.getByRole('button', { name: 'Wybierz, kto idzie' })).toHaveAttribute('aria-disabled', 'true');
   const faces = h.page.locator('.l-faces > [aria-pressed]');
@@ -440,7 +440,7 @@ test('ekipa: jedna osoba dostaje pytanie z godziną, gotowy wieczór dostaje lok
   await signIn(h);
   const { value: rooms } = await call(h, 'rooms.mine');
   await venue(h, 'v-zorzyk');
-  await h.tap(top(h).getByRole('button', { name: /^Zaproś/ }));
+  await h.tap(top(h).getByRole('button', { name: /^Weź/ }));
   await h.wait(600);
   await h.page.getByRole('button', { name: `Wyślij do: ${rooms[0].name}` }).dblclick();
   await expect(h.page.getByText('Wysłane', { exact: true })).toBeVisible();

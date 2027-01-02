@@ -143,10 +143,13 @@ button.wiersz:active { transform: scale(.97); }
 .stol-chair::after { content: ''; position: absolute; inset: -3px; }
 .stol-chair > svg { position: absolute; inset: 0; width: 44px; height: 46px; overflow: visible; fill: var(--field); }
 .stol-chair > svg + svg { fill: var(--stol, var(--full)); }
-.stol-says { margin-top: 4px; text-align: center; font-size: 1.125rem; font-weight: 680; line-height: 1.2; text-wrap: balance; }
+.stol-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.stol-by { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: var(--r-small); background: var(--field); transition: transform 180ms var(--ease); }
+.stol-by:active { transform: scale(.92); }
+.stol-by[aria-disabled] { opacity: .4; }
+.stol-says { flex: 1; min-width: 0; text-align: center; font-size: 1.125rem; font-weight: 680; line-height: 1.2; text-wrap: balance; }
 .stol-says b { font-size: calc(24px + var(--more)); font-weight: 900; letter-spacing: -.02em; }
 .stol-says > b { display: inline-block; }
-.stol-hint { display: block; margin-top: 3px; text-align: center; font-size: var(--t-small); font-weight: 640; text-wrap: balance; }
 
 /* ── a day as a road ── */
 .droga { position: relative; list-style: none; padding: 0; }
@@ -158,7 +161,6 @@ button.wiersz:active { transform: scale(.97); }
 .droga-says { position: absolute; top: 50%; translate: 0 -50%; width: max-content; line-height: 1.12; }
 .droga-says[data-side=right] { left: calc(100% + 8px); text-align: start; }
 .droga-says[data-side=left] { right: calc(100% + 8px); text-align: end; }
-.droga-says[data-side=under] { top: 100%; translate: 0 6px; text-align: center; }
 .droga-says > b { display: block; font-size: calc(27px + var(--more)); font-weight: 900; letter-spacing: -.02em; }
 .droga-says > span { display: block; font-size: calc(17px + var(--more) * .7); font-weight: 680; }
 .droga-free { position: absolute; inset: 0; width: 100%; height: 100%; fill: color-mix(in srgb, var(--droga-ground, var(--full)), var(--black) 13%); }

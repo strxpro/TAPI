@@ -81,8 +81,8 @@ test('lokal z listy: nikt tu nie czyta, jest telefon i zaproszenie', phone, asyn
   expect(await block(h).evaluate((el) => el.compareDocumentPosition(el.parentElement.querySelector('[data-part=hours]')) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
   await h.tap(block(h).getByRole('button', { name: 'Zadzwoń' }));
   await expect.poll(() => h.calls('open.url').at(-1)?.params.url ?? '').toContain('tel:');
-  await h.tap(block(h).getByRole('button', { name: 'Zaproś ten lokal' }));
-  await expect(block(h)).toContainText('Zaproszenie zapisane');
+  await h.tap(block(h).getByRole('button', { name: 'Chcę ich w TAPI' }));
+  await expect(block(h)).toContainText('Zapisane');
   expect((await call(h, 'letters.send', { venueId: 'v-cukiernia-bajka', text: 'Halo' })).code).toBe('not_allowed');
 });
 

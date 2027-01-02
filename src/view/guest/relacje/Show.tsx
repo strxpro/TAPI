@@ -11,7 +11,7 @@ import type { LatLng, Photo as PhotoData } from '../../api/contract';
 import { feel, Icon, Nazwa, Photo } from '../../kit';
 import { boxPts, mixPts, PIN, pinPts, windowPath, type Box } from '../../kit/okno/shape';
 import { candyOf } from '../../kit/otoczka-path';
-import { useLocale, useT } from '../../i18n/core';
+import { tie, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { calm, clamp, lerp, onDraw, rubber, smooth, Spring, SPRINGS } from '../../motion';
 import { Speed } from '../../motion/gestures';
@@ -536,7 +536,7 @@ export function Show(props: ShowProps) {
         </div>
       </header>
       <footer ref={low} className="s-low">
-        {photo && text ? <p className="s-text">{text}</p> : null}
+        {photo && text ? <p className="s-text">{tie(text)}</p> : null}
         {children}
         {spot ? <button type="button" className="s-way" data-press="" aria-label={n('wayTo', { name: spot.name })} onClick={() => { feel('rosnie'); void drop(); }}><Arrow />{n('way')}</button> : null}
       </footer>

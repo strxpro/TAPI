@@ -16,8 +16,8 @@ export const letterCopy = defineCopy({
     live: 'Już wisi', liveText: 'Twoja opinia jest na karcie lokalu.', done: 'Gotowe', again: 'Napisz jeszcze',
     me: 'Ty', report: 'Zgłoś', drop: 'Usuń rozmowę', dropAsk: 'Usunąć całą rozmowę? Zniknie też po stronie lokalu.', keep: 'Zostaw', dropYes: 'Usuń', dropped: 'Rozmowa usunięta',
     closedText: 'Lokal zakończył tę rozmowę. Nic nowego tu nie wyślesz, ale możesz zadzwonić.',
-    quietTitle: 'Zadzwoń albo zaproś ten lokal', quietAlone: 'Zaproś ten lokal do TAPI', quietText: 'Wiadomości nikt tu jeszcze nie czyta.', quietCall: 'Najszybciej dowiesz się przez telefon.',
-    call: 'Zadzwoń', site: 'Strona', invite: 'Zaproś ten lokal', invited: 'Zaproszenie zapisane', invitedText: 'Policzymy Cię, gdy będziemy z nimi rozmawiać.', letters: 'Wasza rozmowa',
+    quietTitle: 'Zadzwoń albo daj znać, że ich chcesz', quietAlone: 'Chcesz ich w TAPI?', quietText: 'Wiadomości nikt tu jeszcze nie czyta.', quietCall: 'Najszybciej dowiesz się przez telefon.',
+    call: 'Zadzwoń', site: 'Strona', invite: 'Chcę ich w TAPI', invited: 'Zapisane', invitedText: 'Policzymy Cię, gdy będziemy z nimi rozmawiać.', letters: 'Wasza rozmowa',
   },
   en: {
     title: 'Leave a message', reply: 'They replied', yours: 'Your message', waits: 'Waiting for a reply', closed: 'Conversation closed', open: 'Open',
@@ -33,8 +33,8 @@ export const letterCopy = defineCopy({
     live: 'It is up', liveText: 'Your review is on the page of the venue.', done: 'Done', again: 'Write another',
     me: 'You', report: 'Report', drop: 'Delete the conversation', dropAsk: 'Delete the whole conversation? It goes away for the venue too.', keep: 'Keep it', dropYes: 'Delete', dropped: 'Conversation deleted',
     closedText: 'The venue has closed this conversation. You cannot send anything new here, but you can call.',
-    quietTitle: 'Call or invite this place', quietAlone: 'Invite this place to TAPI', quietText: 'Nobody reads messages here yet.', quietCall: 'A phone call is the quickest way.',
-    call: 'Call', site: 'Website', invite: 'Invite this venue', invited: 'Invitation saved', invitedText: 'We will count you in when we talk to them.', letters: 'Your conversation',
+    quietTitle: 'Call, or say you want them here', quietAlone: 'Want them on TAPI?', quietText: 'Nobody reads messages here yet.', quietCall: 'A phone call is the quickest way.',
+    call: 'Call', site: 'Website', invite: 'I want them on TAPI', invited: 'Saved', invitedText: 'We will count you in when we talk to them.', letters: 'Your conversation',
   },
   it: {
     title: 'Lascia un messaggio', reply: 'Ti hanno risposto', yours: 'Il tuo messaggio', waits: 'In attesa di risposta', closed: 'Conversazione chiusa', open: 'Apri',
@@ -50,7 +50,7 @@ export const letterCopy = defineCopy({
     live: 'È online', liveText: 'La tua recensione è sulla scheda del locale.', done: 'Fatto', again: 'Scrivi ancora',
     me: 'Tu', report: 'Segnala', drop: 'Elimina la conversazione', dropAsk: 'Eliminare tutta la conversazione? Sparisce anche per il locale.', keep: 'Tieni', dropYes: 'Elimina', dropped: 'Conversazione eliminata',
     closedText: 'Il locale ha chiuso questa conversazione. Qui non puoi scrivere altro, ma puoi telefonare.',
-    quietTitle: 'Chiama o invita questo locale', quietAlone: 'Invita questo locale su TAPI', quietText: 'Qui nessuno legge ancora i messaggi.', quietCall: 'Con una telefonata fai prima.',
-    call: 'Chiama', site: 'Sito', invite: 'Invita questo locale', invited: 'Invito salvato', invitedText: 'Ti contiamo quando parleremo con loro.', letters: 'La vostra conversazione',
+    quietTitle: 'Chiama, o di’ che li vuoi qui', quietAlone: 'Li vuoi su TAPI?', quietText: 'Qui nessuno legge ancora i messaggi.', quietCall: 'Con una telefonata fai prima.',
+    call: 'Chiama', site: 'Sito', invite: 'Li voglio su TAPI', invited: 'Salvato', invitedText: 'Ti contiamo quando parleremo con loro.', letters: 'La vostra conversazione',
   },
 });

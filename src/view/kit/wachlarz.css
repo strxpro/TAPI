@@ -3,6 +3,7 @@
 .k-fan > button { --grow: 0; position: absolute; width: 54px; height: 54px; margin: -27px; padding: 0; color: var(--onfull); transform: translate(var(--x), calc(var(--y) - 22px * var(--grow))) scale(calc(1 + 0.5 * var(--grow))); transition: transform 130ms var(--ease); animation: k-fan-out 340ms var(--ease-spring) backwards; animation-delay: calc(var(--turn) * 14ms); }
 .k-fan > button[data-near] { z-index: 1; transition: transform 240ms var(--ease-spring); }
 .k-fan > button > span { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--full); box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--night, var(--ink)) 60%, transparent); }
+.k-fan > button > small { position: absolute; left: 50%; top: 100%; translate: -50% 4px; padding: 2px 9px 3px; border-radius: 10px; background: var(--ink); color: var(--mist); font-size: var(--t-small); font-weight: 760; line-height: 1.25; white-space: nowrap; }
 .k-fan > button[aria-pressed=true] > span { box-shadow: 0 0 0 3px var(--mist), 0 0 0 6.5px var(--ink); }
 .k-fan > button:active { transform: translate(var(--x), var(--y)) scale(0.92); }
 .k-fan > b { position: absolute; left: 0; bottom: 190px; translate: -50% 0; padding: 7px 18px 9px; border-radius: 20px; background: var(--ink); color: var(--mist); font: 900 1.375rem/1.1 var(--font-head); letter-spacing: -0.025em; white-space: nowrap; pointer-events: none; animation: k-fan-name 180ms var(--ease-spring) both; }

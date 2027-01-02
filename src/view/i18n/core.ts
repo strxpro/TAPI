@@ -157,8 +157,8 @@ export function defineCopy<const P extends Words>(copy: { pl: P; en: NoInfer<Sam
   return copy;
 }
 
-/** A one-letter word never ends a line in Polish („w”, „z”, „i”), and a number stays with what it counts. */
-export const tie = (text: string): string => text.replace(/(?<=^|[\s(„])([aiouwz]) (?=\S)/gi, '$1\u00a0').replace(/(\d) (?=(?:zł|pkt|min|godz|km|m|szt)(?!\p{L}))/gu, '$1\u00a0');
+/** A one-letter word never ends a line (Polish „w”, „z”, „i”, English “a”, Italian “è”, “e”), and a number stays with what it counts. */
+export const tie = (text: string): string => text.replace(/(?<=^|[\s(„])([aeèiouwz]) (?=\S)/gi, '$1\u00a0').replace(/(\d) (?=(?:zł|pkt|min|godz|km|m|szt)(?!\p{L}))/gu, '$1\u00a0');
 
 const rules = new Map<Locale, Intl.PluralRules>();
 /** `count` → which form of the word. */
@@ -176,7 +176,7 @@ export function translator<P extends Words>(copy: Copy<P>, name: Locale): T<P> {
     const word = words[key];
     if (word === undefined) return key;
     const text = typeof word === 'string' ? word : pluralForm(name, Number(vars.count), word);
-    return name === 'pl' ? tie(text) : text;
+    return tie(text);
   };
   const show = (value: unknown, slot: string) => (slot === 'count' && typeof value === 'number' ? format(name).number(value) : value);
   const t = (key: string, vars: Record<string, unknown> = {}): string =>

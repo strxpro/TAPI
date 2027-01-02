@@ -70,7 +70,7 @@ export function Table({ venue }: { venue: VenueDetail & BookedVenue }) {
     <Floor part="table" edge="torn">
       <h2>{t('tableOn', { day })}</h2>
       <Stol label={t('tableAt', { name: venue.name })} people={party} onPeople={table.setParty} max={Math.min(8, venue.booking.maxParty)} tables={[{ id: venue.id, picture: onPlate(venue.cover), kind: venue.kind }]}>
-        <b>{slot ? f.time(slot.time) : t('pickHour')}</b>, {t('forPeople', { count: party })}
+        <b>{slot ? f.time(slot.time) : t('pickHour')}</b>{slot ? ', ' : ' '}{t('forPeople', { count: party })}
       </Stol>
       <Pasek label={t('day')} height={48} value={date} onChange={(next) => { setFrom(0); table.setDate(next); }} options={days.map((one) => ({ id: one, name: capital(word(one)) }))} />
       <div className="l-hours">

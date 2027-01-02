@@ -51,7 +51,7 @@ export function useToPlan(venue: Shown) {
   return { act, open: () => made.current && router.push('guest.plan', { planId: made.current }) };
 }
 
-export function Card({ venue, refetch, onHours, onTable }: { venue: Shown; refetch(): void; onHours(): void; onTable(): void }) {
+export function Card({ venue, refetch, onHours, onTable, onMenu }: { venue: Shown; refetch(): void; onHours(): void; onTable(): void; /** Not there: it has no menu here. */ onMenu?(): void }) {
   const t = useT(copy);
   const f = useFormat();
   const locale = useLocale();
@@ -86,8 +86,9 @@ export function Card({ venue, refetch, onHours, onTable }: { venue: Shown; refet
         </button>}
       </div>
       {festive ? <p className="l-given l-fest">{t('holiday')}</p> : null}
-      <div className="l-do">
+      <div className="l-do" data-three={onMenu ? '' : undefined}>
         <Button icon="route" onPress={() => goThere(venue, metres)}>{t('route')}</Button>
+        {onMenu ? <Button look="soft" icon="menu" onPress={onMenu}>{t('menu')}</Button> : null}
         {table ? <Button look="full" icon="calendar" morph={`booking-${table.id}`} label={t('yourTable')} onPress={(press) => router.push('guest.booking', { bookingId: table.id }, press)}>{t('tableTime', { time: f.time(table.time) })}</Button>
           : books ? <Button look="full" icon="calendar" onPress={onTable}>{t('tableShort')}</Button>
             : <Button look="full" icon={plan.act.state === 'done' ? 'check' : 'plus'} act={plan.act.state === 'done' ? undefined : plan.act} onPress={plan.act.state === 'done' ? plan.open : undefined}>{t(plan.act.state === 'done' ? 'inPlan' : 'toPlan')}</Button>}

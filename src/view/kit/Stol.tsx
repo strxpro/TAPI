@@ -5,6 +5,7 @@ import { useT } from '../i18n/core';
 import { useDrag } from '../motion/gestures';
 import { clamp, onDraw, Spring, SPRINGS } from '../motion/spring';
 import { copy } from './copy';
+import { Icon } from './icons';
 import type { Picture } from './okno/picture';
 import { PIN, pinPath } from './okno/shape';
 import { watchSize } from './okno/watch';
@@ -127,6 +128,12 @@ export function Stol({ people, onPeople, max = 8, tables, at = 0, onAt, height =
     setSits(next);
     onPeople(next.size);
   };
+  /** One more or one less, and a chair fills or empties by itself. */
+  const by = (step: number) => {
+    const next = clamp(sits.size + step, 1, seats);
+    feel(next === sits.size ? 'opor' : 'dotyk');
+    if (next !== sits.size) onPeople(next);
+  };
   const last = tables.length - 1;
   const from = useRef(0);
   const go = (next: number, velocity = 0) => {
@@ -173,9 +180,12 @@ export function Stol({ people, onPeople, max = 8, tables, at = 0, onAt, height =
           </button>
         ))}
       </div>
-      {children ? <p className="stol-says" aria-live="polite">{children}</p> : null}
-      {/* A chair does not look like a button by itself. */}
-      <small className="stol-hint">{t('chairHint')}</small>
+      {/* The chairs are a picture that can be touched; who would not guess it has the plain way under them. */}
+      <div className="stol-row">
+        <button type="button" className="stol-by" data-press="" aria-label={t('less')} aria-disabled={sits.size <= 1 || undefined} onClick={() => by(-1)}><Icon name="minus" size={20} weight={2.6} /></button>
+        <p className="stol-says" aria-live="polite">{children ?? <b key={sits.size}>{sits.size}</b>}</p>
+        <button type="button" className="stol-by" data-press="" aria-label={t('more')} aria-disabled={sits.size >= seats || undefined} onClick={() => by(1)}><Icon name="plus" size={20} weight={2.6} /></button>
+      </div>
     </div>
   );
 }
