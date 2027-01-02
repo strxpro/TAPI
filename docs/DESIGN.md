@@ -93,7 +93,9 @@ Najpierw stoi samo „t” i podskakuje w miejscu, gdy aplikacja się wczytuje. 
 ## Konto
 
 - Nowe konto to jedna strona (`guest/wejscie/Consents.tsx`, ta sama w arkuszu i na pełnym ekranie): imię, wiek, regulamin, przełącznik ofert, „Wchodzę”. Guzik nigdy nie jest szary: naciśnięty za wcześnie mówi, czego brakuje, i potrząsa tym miejscem.
-- Reszta pytań czeka w Profilu na karcie „O Tobie” (`ja/Teraz.tsx`), po jednym: co lubisz, zdjęcie i nick, skąd o nas wiesz. Nikt nie musi na nie odpowiadać, żeby wejść.
+- Zaraz po założeniu konta (z powitania, z przewodnika i z „Załóż konto” w Profilu) są dwa ekrany i „Cześć, Claudio!” (`guest/rejestracja/Poznaj.tsx`): „Co lubisz?” z kulą na cały ekran i „Skąd o nas wiesz?”, gdzie jedno dotknięcie odpowiada i idzie dalej. Każdy ma swój kolor, następny otwiera się pinezką z miejsca, którego się dotknęło, każdy da się pominąć, a pytamy tylko o to, czego nie wiemy. Potem jest miasto.
+- Kto zakłada konto w środku czegoś („Zapisz”, „Weź kupon”, „Dodaj lokal”), wraca prosto do tego i nie dostaje żadnych pytań.
+- Pominięte pytania, zdjęcie i nick czekają w Profilu na karcie „O Tobie” (`ja/Teraz.tsx`), po jednym.
 - Kula zainteresowań (`guest/rejestracja/Kule.tsx`) nie ma końca: dziewiętnaście kulek w plastrze miodu wypełnia płaszczyznę bez dziur, więc ta, która schowa się za krawędzią, wychodzi po drugiej stronie, a każda jest dokładnie raz. Stuknięcie wybiera i niczego nie przesuwa. Przy ograniczonym ruchu jest zwykłą siatką.
 
 ## Przewodnik
@@ -152,7 +154,7 @@ Najpierw stoi samo „t” i podskakuje w miejscu, gdy aplikacja się wczytuje. 
 
 - W rogu panelu firmy i administracji stoi „Na miasto” (`shell/Corner.tsx`), to samo słowo i to samo miejsce wszędzie. Mojej twarzy tam nie ma: gościnny Profil należy do miasta, a dolne menu zawsze do świata, w którym jestem.
 - Pulpit zaczyna od tego, co czeka na decyzję; wykres godzin otwiera się z liczby.
-- „Mam lokal” pokazuje najpierw, co daje TAPI i ile kosztuje po próbie, a o konto pyta dopiero potem.
+- „Mam lokal” na powitaniu i w Profilu to ta sama droga (`biz/start`): najpierw co daje TAPI i ile kosztuje po próbie, potem nazwa lokalu, a o konto pytamy dopiero, gdy nazwa jest wpisana. Kto zajrzał tam z powitania i zawrócił, znowu stoi na powitaniu.
 - Przy kasie jest jedno zdanie, zależne od telefonu: „Zbliż telefon do znaczka TAPI przy kasie” albo „Zeskanuj kod przy kasie”.
 
 ## Logo lokalu

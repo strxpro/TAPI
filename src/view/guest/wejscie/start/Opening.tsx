@@ -10,9 +10,15 @@ export function Opening({ from, onOpen, className, children }: { from: Box | nul
   open.current = onOpen;
   useLayoutEffect(() => {
     const layer = el.current;
-    if (!layer || !from || calm()) {
+    if (!layer || !from) {
       open.current?.();
       return;
+    }
+    if (calm()) {
+      // It only fades in, over what was there before: that goes when this can be seen whole.
+      let here = true;
+      void Promise.allSettled(layer.getAnimations().map(({ finished }) => finished)).then(() => here && open.current?.());
+      return () => { here = false; };
     }
     const part = new Spring(0, GROWS);
     const { clientWidth: w, clientHeight: h } = layer;

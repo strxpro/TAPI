@@ -1,4 +1,5 @@
 import { expect, test } from './harness.mjs';
+import { meets, on, page, skipMeeting } from './wejscie/poznaj.mjs';
 
 const city = { now: '2027-01-05T13:00:00Z', boot: { start: 'recovered' } };
 const button = (h, name) => h.page.getByRole('button', { name });
@@ -225,7 +226,8 @@ test('G-WEJSCIE rezygnacja przy imieniu nic nie zapisuje, a „Dokończ” otwie
   await expect(dialog(h).getByRole('heading', { name: 'Jak masz na imię?' })).toBeInViewport({ ratio: 1 });
   await fillIn(h);
   await h.tap(enter(h));
-  await expect(h.page.getByRole('heading', { name: 'Ala', exact: true })).toBeVisible({ timeout: 8000 });
+  // Finished in „Profil”, not in the middle of something: the two questions come now.
+  await skipMeeting(h);
 });
 
 test('G-WEJSCIE pierwszy start: z imienia da się zawrócić do „Siemka!”, a „Mam już konto” prowadzi prosto do niego', { storage: { 'shell.siemka': null }, now: city.now }, async (h) => {
@@ -246,11 +248,51 @@ test('G-WEJSCIE pierwszy start: z imienia da się zawrócić do „Siemka!”, a
   await toPage(h);
   await fillIn(h);
   await h.tap(enter(h));
-  await expect(h.page.getByRole('heading', { name: 'Cześć, Ala' })).toBeVisible();
-  await h.wait(900);
-  await h.tap(button(h, 'Dalej'));
-  // A new person goes on to the three steps.
-  await expect(h.page.locator('.ws-guide')).toHaveAttribute('data-step', 'seek', { timeout: 8000 });
+  // Three taps and the city: two balls, one tile.
+  await listen(h);
+  await meets(h, 'Co lubisz?');
+  await expect(on(h, 'Dotknij, co lubisz')).toBeDisabled();
+  for (const ball of ['Pizza', 'Kawa']) await h.tap(page(h).getByRole('checkbox', { name: ball, exact: true }));
+  await h.tap(on(h, 'Biorę 2'));
+  await meets(h, 'Skąd o nas wiesz?');
+  await h.tap(on(h, /^Naklejka/));
+  await meets(h, 'Cześć, Ala!');
+  expect((await written(h)).filter((method) => method === 'profile.update')).toHaveLength(2);
+  await h.tap(on(h, 'Do miasta'));
+  await expect(h.page.locator('.ws')).toHaveCount(0, { timeout: 8000 });
+  await expect(h.page.locator('[data-screen="guest.city"]:not([data-away])')).toBeVisible();
+  // For half a second the menu takes no finger: it was still meant for „Do miasta”.
+  await h.wait(700);
+  // Answered: „Profil” does not ask again.
+  await toProfile(h);
+  await expect(h.page.getByRole('heading', { name: 'Ala', exact: true })).toBeVisible();
+  await expect(h.page.locator('.ty-slip').filter({ hasText: /Co lubisz|Skąd o nas/ })).toHaveCount(0);
+});
+
+test('G-WEJSCIE po koncie: wstecz wraca do pierwszego pytania, a z pierwszego omija oba', { ...city, width: 360, height: 640 }, async (h) => {
+  await expect(button(h, /^Gałgan/)).toBeVisible();
+  await toProfile(h);
+  await h.tap(button(h, 'Załóż konto').first());
+  await expect(email(h)).toBeVisible();
+  await h.wait(600);
+  await toPage(h, await toCode(h));
+  await fillIn(h);
+  await h.tap(enter(h));
+  await meets(h, 'Co lubisz?');
+  await whole(h, on(h, 'Pomiń'), { step: 'likes' });
+  await whole(h, on(h, 'Dotknij, co lubisz'), { step: 'likes' });
+  await h.tap(on(h, 'Pomiń'));
+  await meets(h, 'Skąd o nas wiesz?');
+  await whole(h, on(h, 'Pomiń'), { step: 'heard' });
+  for (const tile of await page(h).locator('.sd-ways > button').all()) await whole(h, tile, { step: 'heard' });
+  await h.emit('back', {});
+  await meets(h, 'Co lubisz?');
+  await h.emit('back', {});
+  await meets(h, 'Cześć, Ala!');
+  await whole(h, on(h, 'Do miasta'), { step: 'hello' });
+  await h.emit('back', {});
+  await expect(h.page.locator('.ws')).toHaveCount(0, { timeout: 8000 });
+  await expect(h.page.locator('.sheet-room')).toHaveCount(0);
 });
 
 /** The whole button is on the screen, over the keyboard, and nothing lies on it. */
@@ -296,8 +338,7 @@ test('G-WEJSCIE-03 niski telefon: na każdym kroku przycisk widać w całości, 
     await h.tap(one);
   }
   await h.tap(enter(h));
-  await expect(enter(h)).toHaveCount(0, { timeout: 8000 });
-  await expect(h.page.getByRole('heading', { name: 'Ala', exact: true })).toBeVisible();
+  await skipMeeting(h);
 });
 
 /* ── another language: a phone reads only the words of the one it speaks ── */

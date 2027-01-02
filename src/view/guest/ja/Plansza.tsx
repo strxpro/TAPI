@@ -103,7 +103,7 @@ function Mine({ session, me, active }: { session: Session; me: Me; active: boole
             <Saved />
             <Album />
           </div>
-        ) : <Outside session={session} />}
+        ) : <Outside session={session} reason="new" />}
         <div className="ty-rows">
           <Way id="news" icon="bell" {...(session.unread && { value: t('newsCount', { count: session.unread }) })}>{t('rNews')}</Way>
           <Night />
@@ -287,7 +287,7 @@ function Stranger({ session }: { session: Session }) {
     <>
       <div className="ty-sky ty-hello">
         <p>{t('helloText')}</p>
-        <Button arrow onPress={() => void gate.ask('account')}>{t('open')}</Button>
+        <Button arrow onPress={() => void gate.ask('new')}>{t('open')}</Button>
         <small>{t('already')}</small>
       </div>
       <div className="ty-paper">

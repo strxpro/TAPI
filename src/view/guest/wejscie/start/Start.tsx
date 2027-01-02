@@ -1,33 +1,52 @@
 /** The first evening with the app: a greeting, three steps to play with, and the city through the pin. The account is a door, not a wall. */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { data } from '../../../api';
 import type { Session } from '../../../api/contract';
 import { feel, PIN, windowPath, type Box } from '../../../kit';
 import { calm, lerp, onDraw, smooth, Spring } from '../../../motion';
 import { router, worlds } from '../../../shell/app';
+import { showWelcome, type After } from '../../../shell/Welcome';
 import { barwa } from '../../../theme';
+import { Poznaj } from '../../rejestracja/Poznaj';
 import { Account } from './Account';
 import { Guide } from './Guide';
 import type { Flight, Spot } from './held';
 import { DOOR_HUE, Hi, type Door } from './Hi';
+import { Opening } from './Opening';
 import './start.css';
 import '../wejscie.css';
 
 export interface StartProps {
   session: Session | undefined;
+  /** Only what comes after a new account that was made in „Profil”. */
+  after: After | undefined;
   onEnd(): void;
 }
 
-/** Whoever already runs a venue lands on its desk: the one named here is opened over it. */
-async function toVenue(venueId?: string): Promise<void> {
-  if (venueId) return void worlds.enter('biz', { venueId });
-  if ((await worlds.enter('biz')) === 'entered' && router.screen.name !== 'biz.start') router.push('biz.start');
+const until = (test: () => boolean): Promise<void> => new Promise((done) => {
+  const look = () => {
+    if (!test()) return;
+    off();
+    done();
+  };
+  const off = router.subscribe(look);
+  look();
+});
+/** The colour between two worlds covers everything: nobody sees what goes and comes under it. */
+const covered = () => until(() => !router.snapshot().transition);
+
+/** „Mam lokal” leads where the same row in „Profil” does: what TAPI gives and what it costs. Whoever only looked in and turned back stands at the greeting again. */
+async function toVenue(): Promise<void> {
+  if ((await worlds.enter('biz')) !== 'entered') return;
+  await covered();
+  void until(() => router.world !== 'biz').then(covered).then(() => data.lack() === 'session' && showWelcome());
 }
 
-export default function Start({ session, onEnd }: StartProps) {
+export default function Start({ session, after, onEnd }: StartProps) {
   const box = useRef<HTMLDivElement>(null);
-  const [part, setPart] = useState<'hi' | 'guide'>('hi');
+  const [part, setPart] = useState<'hi' | 'guide' | 'after'>(after ? 'after' : 'hi');
   const [door, setDoor] = useState<Door | null>(null);
-  const [inside, setInside] = useState<'have' | 'new' | 'biz' | null>(null);
+  const [inside, setInside] = useState<'have' | 'new' | null>(null);
   /** Every return to the greeting is a new one: the pin falls again. */
   const [visit, setVisit] = useState(0);
   /** The ice cream between the greeting and the guide: it is the same one, and it flies. */
@@ -36,17 +55,14 @@ export default function Start({ session, onEnd }: StartProps) {
   const busy = useRef(false);
   const name = session?.me?.name.trim() || null;
 
-  useEffect(() => box.current?.focus({ preventScroll: true }), [visit, part]);
+  // A question after the account takes the focus itself.
+  useEffect(() => { if (!after) box.current?.focus({ preventScroll: true }); }, [visit, part]);
   /** The whole evening goes back into the pin, and around it stands the city. */
-  const leave = useCallback((from: Box | null, then?: () => void, hole = false) => {
+  const leave = useCallback((from: Box | null, hole = false) => {
     const el = box.current;
     if (!el || busy.current) return;
     busy.current = true;
-    const end = () => {
-      onEnd();
-      then?.();
-    };
-    if (calm()) return end();
+    if (calm()) return onEnd();
     const { clientWidth: w, clientHeight: h } = el;
     const size = 74;
     const last = from ?? { x: w / 2 - size / 2, y: h * 0.6, w: size, h: size * PIN };
@@ -56,7 +72,7 @@ export default function Start({ session, onEnd }: StartProps) {
       if (at < 0.012) {
         off();
         p.stop();
-        return end();
+        return onEnd();
       }
       if (hole) {
         // The other way round: the pin is a hole in the colours, and the city comes through it.
@@ -82,29 +98,21 @@ export default function Start({ session, onEnd }: StartProps) {
     if (door) return;
     setDoor(next);
     if (next === 'city') return void setTimeout(() => leave(null), calm() ? 0 : 420);
+    if (next === 'biz') return void setTimeout(() => void toVenue().then(onEnd), calm() ? 0 : 300);
     setTimeout(() => {
-      if (next !== 'start') return setInside(next);
+      if (next === 'have') return setInside(next);
       setThing(onGlass(from()));
       setPart('guide');
     }, calm() ? 0 : 300);
   };
   return (
-    <div ref={box} className="ws" tabIndex={-1}>
-      {part === 'hi' ? <Hi key={visit} name={name} open={door} back={thing} onPick={pick} onSkip={leave} />
-        : <Guide thing={thing} onEnd={(from) => leave(from, undefined, true)} onLeave={leave} onAccount={name ? undefined : () => setInside('new')} onBackOut={(from) => { feel('cofnij'); greet(onGlass(from)); }} />}
+    <div ref={box} className="ws" data-part={part} tabIndex={-1}>
+      {part === 'after' ? (session?.me ? <Opening from={after?.from ?? null} onOpen={after?.onCovered}><Poznaj me={session.me} onEnd={() => leave(null)} /></Opening> : null) : part === 'hi' ? <Hi key={visit} name={name} venues={session?.flags.biz_signup !== false} open={door} back={thing} onPick={pick} onSkip={leave} />
+        : <Guide thing={thing} onEnd={(from) => leave(from, true)} onLeave={leave} onAccount={name ? undefined : () => setInside('new')} onBackOut={(from) => { feel('cofnij'); greet(onGlass(from)); }} />}
       {inside ? (
-        <div className="ws-layer ws-inside" {...barwa(DOOR_HUE[inside === 'new' ? 'have' : inside])}><Account kind={inside} onBackOut={() => (inside === 'new' ? setInside(null) : greet())} onDone={({ isNew, biz, venueId }) => {
-          if (biz) return leave(null, () => void toVenue(venueId));
-          // From the end of the guide there is only the city left.
-          if (inside === 'new') return leave(null);
-          if (isNew) {
-            setInside(null);
-            setDoor(null);
-            setThing(null);
-            return setPart('guide');
-          }
-          greet();
-        }} /></div>
+        <div className="ws-layer ws-inside" {...barwa(DOOR_HUE.have)}><Account kind={inside} onBackOut={() => (inside === 'new' ? setInside(null) : greet())}
+          // After a new account, and from the end of the guide, there is only the city left. Somebody we know is greeted by name.
+          onDone={(isNew) => (isNew || inside === 'new' ? leave(null) : greet())} /></div>
       ) : null}
     </div>
   );

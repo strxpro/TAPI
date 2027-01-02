@@ -1,5 +1,6 @@
-/** What the account does not ask: it waits in the Profile, one thing at a time. And the ball of „Co lubisz”. */
+/** What was skipped after making the account: it waits in the Profile, one thing at a time. And the ball of „Co lubisz”. */
 import { expect, test } from './harness.mjs';
+import { skipMeeting } from './wejscie/poznaj.mjs';
 
 const city = { now: '2027-01-05T13:00:00Z', boot: { start: 'recovered' }, sample: false };
 const button = (h, name) => h.page.getByRole('button', { name });
@@ -23,8 +24,9 @@ async function join(h) {
   await name.fill('Ala');
   for (const one of ['Mam skończone 16 lat', 'Akceptuję regulamin']) await h.tap(ball(h, one));
   await h.tap(button(h, 'Wchodzę'));
-  await expect(h.page.getByRole('dialog', { name: /Jak masz/ })).toHaveCount(0, { timeout: 8000 });
-  await h.wait(700);
+  await skipMeeting(h);
+  await h.tap(h.page.getByRole('navigation').getByRole('button', { name: /^Profil/ }));
+  await h.wait(900);
 }
 const open = async (h, text) => {
   await expect(card(h)).toContainText(text, { timeout: 8000 });

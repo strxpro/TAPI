@@ -22,6 +22,8 @@ const GUEST: readonly Row[] = [
   { door: 'have', share: 0.86, cut: THINGS.kawa, size: 1.08, x: 0.84, turn: -5 },
   { door: 'biz', share: 0.82, cut: THINGS.latarnia, size: 0.86, x: 0.83, turn: 6 },
 ];
+/** While nobody can add a venue there is no door to it, as in „Profil”. */
+const CLOSED = GUEST.filter(({ door }) => door !== 'biz');
 const KNOWN: readonly Row[] = [
   { door: 'start', share: 1.3, cut: THINGS.lody, size: 1.1, x: 0.84, turn: 9 },
   { door: 'city', share: 1, cut: THINGS.rower, size: 0.98, x: 0.8, turn: -4 },
@@ -45,6 +47,8 @@ function placeOf(sign: HTMLElement): { x: number; y: number } {
 export interface HiProps {
   /** Somebody we know already. */
   name: string | null;
+  /** Venues are taken in now. */
+  venues: boolean;
   open: Door | null;
   /** `thing`: where the thing on that door is by then. */
   onPick(door: Door, thing: () => Spot | null): void;
@@ -54,9 +58,9 @@ export interface HiProps {
   onSkip(from: Box): void;
 }
 
-export function Hi({ name, open, onPick, onSkip, back = null }: HiProps) {
+export function Hi({ name, venues, open, onPick, onSkip, back = null }: HiProps) {
   const t = useT(play);
-  const doors = name === null ? GUEST : KNOWN;
+  const doors = name !== null ? KNOWN : venues ? GUEST : CLOSED;
   const box = useRef<HTMLDivElement>(null);
   // On the way back the size is known already: the first picture is the last one of the guide.
   const [room, setRoom] = useState(back?.room ?? { w: 0, h: 0 });

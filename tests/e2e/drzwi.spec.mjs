@@ -68,6 +68,57 @@ test('„Mam już konto”: zły adres mówi, co poprawić; wstecz wraca do powi
   await greeted(h);
 });
 
+const gives = (h) => h.page.getByRole('heading', { name: 'Co daje Ci TAPI' });
+test('„Mam lokal” z powitania: co daje i ile kosztuje, potem nazwa, a konto dopiero z nią; wstecz wraca do powitania', first, async (h) => {
+  await greeted(h);
+  await door(h, 2).tap();
+  await expect(gives(h)).toBeVisible({ timeout: 8000 });
+  await expect(h.page.getByText(/za 0\szł/)).toBeVisible();
+  await expect(h.page.locator('.ws')).toHaveCount(0, { timeout: 8000 });
+  await h.wait(900);
+  // Only looked in: the greeting is still there for them.
+  await h.emit('back', {});
+  await greeted(h);
+  await expect(gives(h)).toHaveCount(0);
+  await door(h, 2).tap();
+  await expect(h.page.locator('.ws')).toHaveCount(0, { timeout: 8000 });
+  await h.wait(900);
+  await h.page.getByRole('button', { name: 'Dodaj lokal' }).tap();
+  const name = h.page.getByRole('searchbox', { name: 'Nazwa' });
+  await name.fill('gałg');
+  await expect(h.page.getByRole('button', { name: /^Gałgan/ })).toBeVisible();
+  await name.fill('Baza Kotów');
+  await h.page.getByRole('button', { name: 'Dodaj', exact: true }).tap();
+  const sheet = h.page.getByRole('dialog', { name: 'Twój lokal' });
+  await expect(sheet).toBeVisible();
+  await h.wait(600);
+  await sheet.getByRole('textbox', { name: 'Twój e-mail' }).fill('ala@poczta.pl');
+  await h.page.keyboard.press('Enter');
+  await h.page.locator('.we-shown').tap();
+  await expect(h.page.getByRole('textbox', { name: 'Imię' })).toBeVisible({ timeout: 8000 });
+  await h.wait(600);
+  await h.page.getByRole('textbox', { name: 'Imię' }).fill('Ala');
+  for (const one of ['Mam skończone 16 lat', 'Akceptuję regulamin']) await h.page.getByRole('checkbox', { name: one }).tap();
+  await h.page.getByRole('button', { name: 'Wchodzę' }).tap();
+  // In the middle of something: nobody asks what they like, the venue goes on.
+  await expect(h.page.getByRole('heading', { name: 'Co prowadzisz?' })).toBeVisible({ timeout: 8000 });
+  await expect(h.page.locator('.ws')).toHaveCount(0);
+});
+
+test('„Mam lokal” w Profilu prowadzi w to samo miejsce, a wstecz wraca na miasto', { ...ready, sample: false }, async (h) => {
+  await h.page.locator('.nav-tab').last().tap();
+  await h.wait(900);
+  const row = h.page.getByRole('button', { name: /^Mam lokal/ });
+  await row.scrollIntoViewIfNeeded();
+  await row.tap();
+  await expect(gives(h)).toBeVisible({ timeout: 8000 });
+  await expect(h.page.getByText(/za 0\szł/)).toBeVisible();
+  await h.wait(900);
+  await h.emit('back', {});
+  await expect(screen(h, 'guest.city')).toBeVisible({ timeout: 8000 });
+  await expect(h.page.locator('.ws')).toHaveCount(0);
+});
+
 test('kulka menu idzie za palcem, a drzwi otwierają się tam, gdzie ją puszczono', ready, async (h) => {
   await expect(lit(h)).toHaveText('Odkrywaj');
   const bar = await h.page.locator('.nav').boundingBox();

@@ -6,6 +6,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type { Session } from '../api/contract';
 import { boot, storage } from '../feel/bridge';
+import type { Box } from '../kit';
 import { deafFor } from '../kit/swallow';
 import { barwa } from '../theme';
 import './welcome.css';
@@ -26,10 +27,13 @@ const Start = lazy(load);
 /** The paper of the greeting, so nothing changes its colour when it comes. */
 const FIRST = 37;
 
-let ask: (() => void) | null = null;
+/** What comes right after a new account that was made elsewhere: it opens out of `from`, and `onCovered` says that nothing behind it can be seen. */
+export interface After { from: Box | null; onCovered(): void }
+let ask: ((after?: After) => void) | null = null;
 /** „Pokaż powitanie jeszcze raz”. The frame puts it over whatever is on the screen. */
 export const showWelcome = (): void => ask?.();
-export const onWelcomeAsked = (open: () => void): (() => void) => {
+export const showAfter = (after: After): void => ask?.(after);
+export const onWelcomeAsked = (open: (after?: After) => void): (() => void) => {
   ask = open;
   return () => { if (ask === open) ask = null; };
 };
@@ -37,12 +41,12 @@ export const onWelcomeAsked = (open: () => void): (() => void) => {
 /** The greeting is behind. */
 export const greeted = (): boolean => before || storage.get(KEY) !== null;
 
-export function Welcome({ session, onEnd }: { session: Session | undefined; onEnd: () => void }) {
+export function Welcome({ session, after, onEnd }: { session: Session | undefined; after: After | undefined; onEnd: () => void }) {
   const end = useCallback(() => {
     void storage.set(KEY, '1').catch(() => {});
     // „Dalej” stood where the menu stands now.
     deafFor(500, '.nav');
     onEnd();
   }, [onEnd]);
-  return <Suspense fallback={<div className="hello-ground" {...barwa(FIRST)} />}><Start session={session} onEnd={end} /></Suspense>;
+  return <Suspense fallback={after ? null : <div className="hello-ground" {...barwa(FIRST)} />}><Start session={session} after={after} onEnd={end} /></Suspense>;
 }

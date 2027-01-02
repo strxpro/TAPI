@@ -4,6 +4,7 @@ import { Button, feel, Problem, say, SheetHead, TextButton } from '../../kit';
 import { useT } from '../../i18n/core';
 import { worlds } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
+import { meetNew } from './after';
 import { Consents } from './Consents';
 import { copy, reasons } from './copy';
 import { CodeFields, MailField, SentTo, useEntry } from './entry';
@@ -22,6 +23,7 @@ export default function SignIn({ params, close }: SheetProps<'sign-in'>) {
   const finish = (name?: string) => {
     if (done.current) return;
     done.current = true;
+    if (name && params.reason === 'new') return meetNew(close);
     if (name) say(t('welcome', { name }));
     close(true);
   };
@@ -37,7 +39,7 @@ export default function SignIn({ params, close }: SheetProps<'sign-in'>) {
 
   if (me && session.data && (asked.current || !me.termsAccepted)) {
     asked.current = true;
-    return <Consents session={session.data} onDone={finish} {...(me.name && { intro: <SheetHead title={t('newTerms')} sub={t('newTermsText')} /> })} />;
+    return <Consents session={session.data} onDone={finish} />;
   }
   // Between „this is you” and what comes next the sheet stays as it was: never an empty one.
   const inside = verified || me !== null;

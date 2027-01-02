@@ -16,7 +16,7 @@ import type { Router } from './router';
 type None = Record<never, never>;
 
 /** Why an account is needed: the sheet says it in one sentence. */
-export type GateReason = 'points' | 'coupon' | 'booking' | 'save' | 'crew' | 'review' | 'plan' | 'venue' | 'panel' | 'account';
+export type GateReason = 'points' | 'coupon' | 'booking' | 'save' | 'crew' | 'review' | 'plan' | 'venue' | 'panel' | 'account' | 'new';
 
 /** `result` is what `ask` resolves with. Add your own the same way as routes. */
 export interface SheetMap {

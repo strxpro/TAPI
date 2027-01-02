@@ -23,7 +23,7 @@ import { SheetRoom } from './SheetRoom';
 import type { SheetName } from './sheets';
 import { watchTouches } from './source';
 import { glance, Layer, layersOf, stage } from './Transitions';
-import { onWelcomeAsked, Welcome } from './Welcome';
+import { onWelcomeAsked, Welcome, type After } from './Welcome';
 import './frame.css';
 
 /** Nobody holds a venue before there is one to hold: it is not part of the start. */
@@ -75,9 +75,9 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
   const claimed = useSyncExternalStore(subscribeNav, navVersion);
   const words = glossary[useLocale()];
   const opening = useOpening();
-  const [door, setDoor] = useState(welcome);
+  const [door, setDoor] = useState<boolean | After>(welcome);
   const closeDoor = useCallback(() => setDoor(false), []);
-  useEffect(() => onWelcomeAsked(() => setDoor(true)), []);
+  useEffect(() => onWelcomeAsked((after) => setDoor(after ?? true)), []);
   const frame = useRef<HTMLDivElement>(null);
   const person = session ? (session.me?.id ?? null) : undefined;
   const before = useRef<string | null>(null);
@@ -180,16 +180,16 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
   const panel = world === 'guest' && nav.sheets.some(({ sheet }) => sheet === PANEL);
   return (
     <div ref={frame} className="frame" data-frame={world} data-demo={demo || undefined} data-offline={(!online && !demo) || undefined} data-opening={opening || undefined}>
-      <main className="layers" inert={door} onPointerDownCapture={warm}>
+      <main className="layers" inert={door !== false} onPointerDownCapture={warm}>
         {layers.map((entry) => (
           <Layer key={entry.key} entry={entry} deep={!isTab(entry.name)} face={hasAvatar(entry.key)} full={starting || isFull(entry.key)} active={entry.key === top && !nav.sheets.length} />
         ))}
       </main>
       <Nav world={world} tab={tabShown(shown.nav)} screen={panel ? null : top} badges={badges} frameRef={stage.nav} onHeld={glance} />
       <Corner world={world} session={session} frameRef={stage.corner} away={!stands || !hasAvatar(top)} />
-      {world === 'guest' && <Find gone={door || !stands || !hasAvatar(top) || nav.sheets.some(({ sheet }) => ASKS.has(sheet))} />}
+      {world === 'guest' && <Find gone={door !== false || !stands || !hasAvatar(top) || nav.sheets.some(({ sheet }) => ASKS.has(sheet))} />}
       <Near shown={world === 'guest' && stands && !nav.sheets.length && !transition} />
-      {door && <Welcome session={session} onEnd={closeDoor} />}
+      {door && <Welcome session={session} after={door === true ? undefined : door} onEnd={closeDoor} />}
       {demo && !door && <DemoBadge shown={stands && !transition} screen={top} world={world} night={night} />}
       {/* The demo needs no network. */}
       {!online && !demo && (
