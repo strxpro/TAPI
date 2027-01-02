@@ -6,7 +6,7 @@
 .grip > button:last-child::before { content: '−'; }
 .grip > *:focus-visible { opacity: 1; outline: 3px solid var(--ink); outline-offset: 2px; }
 
-.dial { position: absolute; z-index: 6; top: 40%; width: 0; height: 0; pointer-events: none; will-change: transform; }
+.dial { position: absolute; z-index: 6; top: 40%; width: 0; height: 0; pointer-events: none; }
 .dial[data-side=left] { left: 0; }
 .dial[data-side=right] { right: 0; }
 .dial[data-side=left] .dial-wheel { transform: scaleX(-1); }

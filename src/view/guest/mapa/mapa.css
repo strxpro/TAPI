@@ -82,7 +82,7 @@
 .map-friends[data-big] > b { flex-basis: 100%; margin: 4px 0 0; border: 0; border-radius: 12px; padding: 4px 10px 5px; background: var(--surf); color: var(--ink); font-size: 14px; line-height: 17px; font-weight: 750; letter-spacing: -.012em; white-space: nowrap; }
 @keyframes map-up { from { opacity: 0; scale: .3; } }
 
-.map-goal { position: relative; display: block; color: var(--full); filter: drop-shadow(0 5px 0 var(--shade)); }
+.map-goal { position: relative; display: block; color: var(--full); }
 .map-goal > .k-icon { position: absolute; left: 15px; top: 14px; color: var(--onfull); }
 
 /* ── a plain word in the place of the deck ── */

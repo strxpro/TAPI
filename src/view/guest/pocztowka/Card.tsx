@@ -4,7 +4,7 @@ import { useT } from '../../i18n/core';
 import { feel, PinShape, ZnakLokalu } from '../../kit';
 import { pinPath } from '../../kit/okno/shape';
 import type { Mini } from '../../map/mini';
-import { calm, clamp, onDraw, rubber, Spring, SPRINGS, useDrag, wake } from '../../motion';
+import { calm, clamp, move, onDraw, rubber, Spring, SPRINGS, useDrag, wake } from '../../motion';
 import { barwa } from '../../theme';
 import { BLEED, type Art } from './art';
 import { copy } from './copy';
@@ -77,7 +77,7 @@ export function Card({ ref, card, plan, arts, mini, words, show, label, text, on
     const draw = () => {
       if (!body.current) return;
       const a = angle.p + ty.p;
-      body.current.style.transform = `translateZ(${lift.p.toFixed(2)}px) rotateY(${a.toFixed(3)}deg) rotateX(${tx.p.toFixed(3)}deg)`;
+      move(body.current, `translateZ(${lift.p.toFixed(2)}px) rotateY(${a.toFixed(3)}deg) rotateX(${tx.p.toFixed(3)}deg)`);
       const away = Math.cos((a * Math.PI) / 180) < 0;
       if (away !== side) {
         side = away;

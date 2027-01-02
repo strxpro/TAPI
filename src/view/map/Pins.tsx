@@ -4,6 +4,7 @@
  */
 import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { move } from '../motion/lift';
 import type { LatLng, Locale } from '../api/contract';
 import { Icon } from '../kit/icons';
 import { PinShape } from '../kit/okno/shape';
@@ -41,7 +42,7 @@ export function Standing({ engine, room, onFrame, at, className, children, scale
         const at = engine.project({ lat, lng });
         const element = ref.current;
         if (!element) return;
-        element.style.transform = stand(at);
+        move(element, stand(at));
         if (scale) {
           const north = engine.project({ lat: lat + 0.001, lng });
           element.style.setProperty('--map-scale', String((at.y - north.y) / 111.2));
@@ -57,7 +58,7 @@ const PlainPin = ({ pin, state }: { pin: MapPin; state: PinState }) => {
   if (state.selected && state.count === 1 && !pin.text && !pin.icon) return <span className="tmap-name">{pin.label}</span>;
   return (
     <span className="tmap-pin" data-state={state.count > 1 ? 'open' : (pin.state ?? 'open')} data-chosen={state.selected || undefined}>
-      <PinShape size={44} className="tmap-pin-edge" />
+      <PinShape size={44} rim={3} className="tmap-pin-edge" />
       <PinShape size={39} className="tmap-pin-field" />
       <b>{state.count > 1 ? state.count : (pin.text ?? (pin.icon ? <Icon name={pin.icon} size={17} weight={2.1} /> : null))}</b>
       {pin.offer && state.count === 1 && <i className="tmap-offer"><Icon name="tag" size={10} weight={2.4} /></i>}
@@ -105,7 +106,7 @@ export const Pins = memo(function Pins(props: PinsProps) {
           if (at.x < -MARGIN || at.y < -MARGIN || at.x > w + MARGIN || at.y > h + MARGIN) continue;
           near.add(lead.id);
           const element = elements.current.get(lead.id);
-          if (element) element.style.transform = stand(at);
+          move(element, stand(at));
         }
         const same = near.size === shownRef.current.size && [...near].every((id) => shownRef.current.has(id));
         if (!same) {
@@ -167,7 +168,7 @@ export const Pins = memo(function Pins(props: PinsProps) {
             ref={(element) => {
               if (!element) return void elements.current.delete(lead.id);
               elements.current.set(lead.id, element);
-              element.style.transform = stand(engine.project(lead));
+              move(element, stand(engine.project(lead)));
             }}
             className="tmap-at"
             data-selected={state.selected || undefined}

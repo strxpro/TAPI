@@ -7,7 +7,7 @@ import type { Id, Room } from '../../api/contract';
 import { useCountdown, useMutation, useQuery, useSession, type ApiError } from '../../api';
 import { useT } from '../../i18n/core';
 import { Button, Empty, feel, Icon, Okno, pressOf, Wait, ZnakLokalu } from '../../kit';
-import { calm, clamp, lerp, onDraw, Spring, SPRINGS } from '../../motion';
+import { calm, clamp, lerp, move, onDraw, Spring, SPRINGS } from '../../motion';
 import { router, sheets } from '../../shell/app';
 import { barwa } from '../../theme';
 import { firstName, Odmowa, Trouble, Twarz, useWords } from '../rozmowa/parts';
@@ -95,7 +95,7 @@ function Fields({ room, over, error, busy, onAdd, onVote }: { room: Room; over: 
   const draw = () => {
     for (const { top, height, el } of springs.current.values()) {
       if (!el) continue;
-      el.style.transform = `translateY(${top.p.toFixed(1)}px)`;
+      move(el, `translateY(${top.p.toFixed(1)}px)`);
       el.style.clipPath = `inset(0 0 ${Math.max(0, full.current - height.p).toFixed(1)}px 0 round var(--r-card))`;
       el.style.setProperty('--low', `${height.p.toFixed(1)}px`);
       // A high field shows its place big, under the name; a low one keeps it small, beside the name.

@@ -69,7 +69,7 @@ export default function Show({ year, low, onEnd }: { year: number; low: number; 
           <span className="ny-year" aria-hidden="true">
             {String(year).split('').map((digit, k) => {
               const [i, j, kind] = TILES[k % TILES.length]!;
-              return <i key={k} style={{ '--k': k } as CSSProperties}><b data-theme="light" {...barwa(kind)} style={{ clipPath: cut(i, j) }}><span style={{ clipPath: cut(i, j) }}>{digit}</span></b></i>;
+              return <i key={k} style={{ '--k': k } as CSSProperties}><u style={{ clipPath: cut(i, j) }} /><b data-theme="light" {...barwa(kind)} style={{ clipPath: cut(i, j) }}><span style={{ clipPath: cut(i, j) }}>{digit}</span></b></i>;
             })}
           </span>
           <span className="ny-wish" aria-hidden="true">{t('wish')}</span>

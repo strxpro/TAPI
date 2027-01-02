@@ -64,7 +64,7 @@ export const Sign = memo(function Sign({ spot, form, count, others, above, cover
     <span className="sign" data-form={form} data-closed={(spot.shut && !group) || undefined} style={{ width: size, height: Math.round(size * 1.046) }} {...barwa(kind ? KIND_HUE[kind] : spot.hue)}>
       {group ? <span className="sign-behind" {...backOf(others, kind)}><PinShape size={44} /></span> : null}
       <span className="sign-body" style={{ width: BASE, height: BASE * 1.046, transform: `translateX(-50%) scale(${(size / BASE).toFixed(4)})` }}>
-        <PinShape size={BASE} className="sign-edge" />
+        <PinShape size={BASE} rim={4} className="sign-edge" />
         <PinShape size={BASE} className="sign-field" />
         {seen && !group ? <Okno className="sign-window" size={BASE} photo={spot.cover} kind={spot.kind} hue={hueFor(spot.hue)} /> : null}
       </span>

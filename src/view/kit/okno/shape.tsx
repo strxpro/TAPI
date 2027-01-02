@@ -63,15 +63,18 @@ export interface PinShapeProps {
   tall?: number;
   /** A pin of the same shape is cut out of the middle: a frame this thick, in widths. */
   frame?: number;
+  /** It is so thick, px: the same shape in the shade of its colour lies under it. Drawn, never a `drop-shadow` filter. */
+  rim?: number;
   className?: string;
   style?: CSSProperties;
 }
 /** The bare shape in the colour of the text around it. */
-export function PinShape({ size = 24, tall = PIN, frame, className, style }: PinShapeProps) {
+export function PinShape({ size = 24, tall = PIN, frame, rim, className, style }: PinShapeProps) {
   const h = 100 * tall;
   const inner = frame && 100 * (1 - 2 * frame);
   return (
-    <svg className={className} style={{ display: 'block', flex: 'none', ...style }} width={size} height={size * tall} viewBox={`0 0 100 ${h}`} fill="currentColor" fillRule="evenodd" aria-hidden="true">
+    <svg className={className} style={{ display: 'block', flex: 'none', ...(rim && { overflow: 'visible' }), ...style }} width={size} height={size * tall} viewBox={`0 0 100 ${h}`} fill="currentColor" fillRule="evenodd" aria-hidden="true">
+      {rim ? <path d={pinPath(100, h)} transform={`translate(0 ${(rim * 100) / size})`} fill="var(--shade)" /> : null}
       <path d={pinPath(100, h) + (inner ? pinPath(inner, h - 100 * frame * 2.35, 100 * frame, 100 * frame) : '')} />
     </svg>
   );

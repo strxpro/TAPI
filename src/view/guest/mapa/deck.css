@@ -4,7 +4,7 @@
 .map-all[data-dialing] .map-sky { opacity: 0; }
 
 /* ── what lies over the map ── */
-.near { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; top: calc(var(--safe-top, 0px) + 124px); pointer-events: none; will-change: transform; }
+.near { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; top: calc(var(--safe-top, 0px) + 124px); pointer-events: none; }
 .map-all[data-bare] .near { top: calc(var(--safe-top, 0px) + 58px); }
 .near > * { pointer-events: auto; }
 .near-ground { position: absolute; left: 0; right: 0; top: -240px; bottom: 0; background: var(--paper); opacity: 0; visibility: hidden; }
@@ -30,7 +30,7 @@
 
 /* ── the deck ── */
 .deck { position: relative; overflow: clip; }
-.deck-one { position: absolute; left: 50%; top: 0; height: 100%; will-change: transform; }
+.deck-one { position: absolute; left: 50%; top: 0; height: 100%; }
 .deck-note { padding: 0 var(--edge); }
 .deck-wait::before { content: ''; display: block; height: 100%; margin: 0 var(--edge); border-radius: var(--r-sheet); background: var(--pale); animation: k-wait 1.2s linear infinite alternate; }
 

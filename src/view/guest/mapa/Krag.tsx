@@ -10,7 +10,7 @@ import type { LatLng } from '../../api/contract';
 import { useT } from '../../i18n/core';
 import { feel } from '../../kit';
 import { useOnScreen, type CityMapHandle } from '../../map';
-import { calm, clamp, onDraw, Spring, SPRINGS, wake } from '../../motion';
+import { calm, clamp, move, onDraw, Spring, SPRINGS, wake } from '../../motion';
 import { barwa, hueFor, type Barwa } from '../../theme';
 import { copy } from './copy';
 import { minutesOf, perPx, STOPS, WHOLE, zoomFor, type Reach } from './minutes';
@@ -189,7 +189,7 @@ export function Krag({ ref, map, ground, room, centre, stop, onStop, onPull, onH
     }
     const end = handle.point(along(at, size, turn.p)) ?? middle;
     const [x, y] = [clamp(end.x, KEEPS.x, width - KEEPS.x), clamp(end.y, room4.top + KEEPS.top, height - room4.bottom - KEEPS.bottom)];
-    knob.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(0.4 + 0.6 * on).toFixed(3)})`;
+    move(knob, `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(0.4 + 0.6 * on).toFixed(3)})`);
     knob.style.opacity = on.toFixed(2);
     say(metres);
   // eslint-disable-next-line react-hooks/exhaustive-deps

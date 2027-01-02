@@ -5,7 +5,7 @@ import { storage } from '../../feel/bridge';
 import { useT } from '../../i18n/core';
 import { feel } from '../../kit';
 import type { CityMapHandle } from '../../map';
-import { calm, clamp, lerp, onDraw, smooth, Spring, SPRINGS, wake } from '../../motion';
+import { calm, clamp, lerp, move, onDraw, smooth, Spring, SPRINGS, wake } from '../../motion';
 import { barwa, type Barwa } from '../../theme';
 import { copy } from './copy';
 import { watchEdges, type EdgeHandlers, type Side } from './edge';
@@ -106,7 +106,7 @@ export function Dial({ ref, map, level, hue, free, hangs = 0, aim, onEnter, onHo
       const away = (1 - out.p) * (R - BEHIND + 12);
       for (const [el, at] of [[root.current, seat.current.side], [twin.current, -seat.current.side]] as const) {
         if (!el) continue;
-        el.style.transform = `translateX(${(at * away).toFixed(1)}px)`;
+        move(el, `translateX(${(at * away).toFixed(1)}px)`);
         el.style.visibility = out.p < 0.01 ? 'hidden' : 'visible';
       }
       if (peeking.current && out.still && out.t === 0) {
@@ -132,7 +132,7 @@ export function Dial({ ref, map, level, hue, free, hangs = 0, aim, onEnter, onHo
         if (gone) return;
         const angle = off * APART * RAD;
         const x = -seat.current.side * ((R + BESIDE) * Math.cos(angle) - BEHIND);
-        el.style.transform = `translate(${x.toFixed(1)}px,${((R + BESIDE) * Math.sin(angle) * 0.6).toFixed(1)}px) scale(${((1 - Math.min(1, Math.abs(off)) * 0.4) * lerp(0.6, 1, said)).toFixed(3)})`;
+        move(el, `translate(${x.toFixed(1)}px,${((R + BESIDE) * Math.sin(angle) * 0.6).toFixed(1)}px) scale(${((1 - Math.min(1, Math.abs(off)) * 0.4) * lerp(0.6, 1, said)).toFixed(3)})`);
         el.style.opacity = (said * here).toFixed(2);
       });
       const use = now.current;

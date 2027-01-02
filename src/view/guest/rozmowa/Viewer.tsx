@@ -6,7 +6,7 @@ import { onBack } from '../../feel/bridge';
 import { useFormat, useT } from '../../i18n/core';
 import { feel, Icon } from '../../kit';
 import { useFullScreen } from '../../shell/bar';
-import { calm, clamp, onDraw, rubber, Spring, SPRINGS } from '../../motion';
+import { calm, clamp, move as place, onDraw, rubber, Spring, SPRINGS } from '../../motion';
 import { copy } from './copy';
 import { Glyph } from './glyphs';
 import { firstName, serverNow, Twarz } from './parts';
@@ -54,7 +54,7 @@ export function Viewer({ entryKey, photos, start, onClose, onShow, tools }: { /*
         const off = i - pos.p;
         const here = i === now.current.at;
         slide.style.visibility = Math.abs(off) < 1.3 ? '' : 'hidden';
-        slide.style.transform = `translate(${(off * (width + GAP) + (here ? x.p : 0)).toFixed(1)}px, ${(here ? y.p : 0).toFixed(1)}px) scale(${(here ? z.p * (1 - drop / 1400) : 1).toFixed(4)})`;
+        place(slide, `translate(${(off * (width + GAP) + (here ? x.p : 0)).toFixed(1)}px, ${(here ? y.p : 0).toFixed(1)}px) scale(${(here ? z.p * (1 - drop / 1400) : 1).toFixed(4)})`);
       });
     };
     draw();

@@ -7,7 +7,7 @@
 .otoczka [data-piece][data-seen] { stroke: color-mix(in srgb, var(--full) 34%, var(--white)); }
 /* Lies over the picture: the story there, the place beside it. */
 .otoczka-tap { position: absolute; z-index: 2; inset: 0; }
-.otoczka-ball { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--full); border: 2px solid var(--white); transform: scale(0); will-change: transform; }
+.otoczka-ball { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--full); border: 2px solid var(--white); transform: scale(0); }
 /* The place for a finger is 48 px, what is seen is smaller. */
 .otoczka-go { position: absolute; min-width: 56px; height: 48px; margin: -24px 0 0 -28px; display: grid; place-items: center; pointer-events: auto; color: var(--black); }
 .otoczka-go > span { display: flex; align-items: center; gap: 5px; height: 34px; padding: 0 12px 0 11px; border: 3px solid var(--white); border-radius: 17px; background: var(--full); font-family: var(--font-head); font-size: 1rem; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; transition: transform 180ms var(--ease); }

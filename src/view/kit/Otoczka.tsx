@@ -5,6 +5,8 @@
  * It draws nothing but itself: put it beside the picture, in the same element with `position: relative`.
  */
 import { useEffect, useMemo, useRef } from 'react';
+import { move } from '../motion/lift';
+import { lighter } from '../motion/lzej';
 import { calm, clamp, onTick, smooth } from '../motion/spring';
 import { whenCalm } from '../shell/calm';
 import { barwa, hueFor, type Barwa } from '../theme';
@@ -62,7 +64,7 @@ export function Otoczka({ size, shape = 'pin', tall = shape === 'pin' ? PIN : 1,
 
   useEffect(() => {
     const el = root.current;
-    if (!el || !key || ran.has(key) || calm()) return;
+    if (!el || !key || ran.has(key) || calm() || lighter()) return;
     let off = (): void => undefined;
     let here = true;
     const pieces = [...el.querySelectorAll<SVGPathElement>('[data-piece]')];
@@ -70,7 +72,7 @@ export function Otoczka({ size, shape = 'pin', tall = shape === 'pin' ? PIN : 1,
       const [x, y] = way.at(part);
       if (ball.current) {
         const grown = smooth(part, 0, 0.04) * (go ? 1 : 1 - smooth(part, 0.95, 1));
-        ball.current.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${grown.toFixed(3)})`;
+        move(ball.current, `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${grown.toFixed(3)})`);
       }
       pieces.forEach((piece, i) => { piece.style.opacity = smooth(part, i / pieces.length, (i + 0.5) / pieces.length).toFixed(3); });
       if (sign.current) sign.current.style.scale = smooth(part, 0.9, 1).toFixed(3);

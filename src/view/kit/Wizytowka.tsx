@@ -3,6 +3,7 @@ import type { VenueKind } from '../api/contract';
 import { feel } from '../feel/feel';
 import { useT } from '../i18n/core';
 import { useDrag } from '../motion/gestures';
+import { move } from '../motion/lift';
 import { calm, clamp, onDraw, Spring, SPRINGS } from '../motion/spring';
 import { barwa, hueFor, type Barwa } from '../theme/tokens';
 import { IconButton } from './Button';
@@ -158,11 +159,11 @@ export function Talia({ cards, label, note, peek = 46, onTop, onCall, acts, onSa
       if (!seen) return;
       node.style.zIndex = String(20 - place);
       if (!place) {
-        node.style.transform = `translate(${x.p.toFixed(2)}px, ${(behind * step + Math.abs(x.p) * 0.06).toFixed(2)}px) rotate(${(x.p * 0.045).toFixed(2)}deg) rotateX(${(Math.sin(flip.p * Math.PI) * 9).toFixed(2)}deg) rotateY(${turn.toFixed(2)}deg)`;
+        move(node, `translate(${x.p.toFixed(2)}px, ${(behind * step + Math.abs(x.p) * 0.06).toFixed(2)}px) rotate(${(x.p * 0.045).toFixed(2)}deg) rotateX(${(Math.sin(flip.p * Math.PI) * 9).toFixed(2)}deg) rotateY(${turn.toFixed(2)}deg)`);
         node.style.opacity = '1';
       } else {
         const q = Math.max(0, place - g);
-        node.style.transform = `translate(0px, ${((behind - Math.min(behind, q)) * step).toFixed(2)}px) scale(${(1 - 0.035 * q).toFixed(4)})`;
+        move(node, `translate(0px, ${((behind - Math.min(behind, q)) * step).toFixed(2)}px) scale(${(1 - 0.035 * q).toFixed(4)})`);
         node.style.opacity = place === behind + 1 ? g.toFixed(3) : '1';
       }
     });

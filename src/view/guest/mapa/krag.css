@@ -2,7 +2,7 @@
 .krag-ground { position: absolute; left: 0; top: 0; max-width: none; }
 
 /* The ball on the edge of the ring: it is moved from its middle, so a thumb always lies on it. */
-.krag { position: absolute; z-index: 4; left: -33px; top: -33px; width: 66px; height: 66px; padding: 0; background: none; touch-action: none; will-change: transform; -webkit-user-select: none; user-select: none; }
+.krag { position: absolute; z-index: 4; left: -33px; top: -33px; width: 66px; height: 66px; padding: 0; background: none; touch-action: none; -webkit-user-select: none; user-select: none; }
 .krag-ball { position: absolute; left: 0; top: 0; width: 66px; height: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; border: 5px solid var(--white); box-sizing: border-box; background: var(--full); color: var(--onfull); box-shadow: 0 12px 22px -10px var(--cast); transition: transform 320ms var(--ease-spring); }
 .krag-ball > b { font: 900 24px/.92 var(--font-head); letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
 .krag-ball > small { font: 800 12px/1 var(--font-text); }

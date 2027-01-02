@@ -333,7 +333,7 @@ button.t-older { border-radius: 22px; background: var(--surf); }
 .t-viewer small { font-size: var(--t-small); font-weight: 600; opacity: 0.8; }
 .t-viewer > header > button { flex: none; display: grid; place-items: center; width: 48px; height: 48px; margin-left: auto; color: inherit; }
 .t-reel { flex: 1; min-height: 0; margin: 8px 0; }
-.t-reel > div { position: absolute; inset: 0; display: grid; place-items: center; will-change: transform; }
+.t-reel > div { position: absolute; inset: 0; display: grid; place-items: center; }
 .t-reel img { max-width: 100%; max-height: 100%; min-height: 0; width: auto; height: auto; object-fit: contain; border-radius: 22px; user-select: none; -webkit-user-drag: none; }
 .t-viewer > footer { z-index: 2; padding: 0 var(--edge); }
 .t-viewer > footer p { margin: 0 0 6px; font-weight: 600; text-align: center; text-wrap: balance; }

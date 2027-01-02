@@ -5,7 +5,7 @@ import type { Iso, VenuePin, VenueRef } from '../../api/contract';
 import { useFormat, useLocale, useT } from '../../i18n/core';
 import { glossary } from '../../i18n/glossary';
 import { Button, feel, Nazwa, Offline, Okno, Photo, PIN, pinPath, pressOf, Problem, Wait, ZnakLokalu } from '../../kit';
-import { calm, clamp, onDraw, rubber, Spring, SPRINGS, useDrag, wake } from '../../motion';
+import { calm, clamp, move, onDraw, rubber, Spring, SPRINGS, useDrag, wake } from '../../motion';
 import { router } from '../../shell/app';
 import { useLight } from '../../shell/light';
 import type { ScreenProps } from '../../shell/routes';
@@ -84,7 +84,7 @@ function Wall({ coins, onMiddle, children }: { coins: Coin[]; onMiddle(venue: Ve
       const scale = 0.62 + 0.38 * near;
       const x = away * stepX;
       const y = (1 - near) * d * 0.1;
-      el.style.transform = `translate(${(x - d / 2).toFixed(1)}px,${(y - (d * PIN) / 2).toFixed(1)}px) rotate(${(away * 13).toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+      move(el, `translate(${(x - d / 2).toFixed(1)}px,${(y - (d * PIN) / 2).toFixed(1)}px) rotate(${(away * 13).toFixed(2)}deg) scale(${scale.toFixed(4)})`);
       el.style.visibility = Math.abs(x) - d / 2 > w / 2 + 10 ? 'hidden' : '';
     }
   };

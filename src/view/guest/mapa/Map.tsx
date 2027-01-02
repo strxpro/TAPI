@@ -321,7 +321,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
         </button>
       ),
     }))),
-    ...(going ? [{ id: 'goal', lat: going.lat, lng: going.lng, anchor: 'bottom' as const, node: <span className="map-goal" {...(goal && barwa(goal))}><PinShape size={54} /><Icon name="flag" size={24} weight={2.1} /></span> }] : NOBODY),
+    ...(going ? [{ id: 'goal', lat: going.lat, lng: going.lng, anchor: 'bottom' as const, node: <span className="map-goal" {...(goal && barwa(goal))}><PinShape size={54} rim={5} /><Icon name="flag" size={24} weight={2.1} /></span> }] : NOBODY),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   ], [friends, nobody, going, goal, middleId, pose, mode]);
 

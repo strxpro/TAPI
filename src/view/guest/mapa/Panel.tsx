@@ -1,7 +1,7 @@
 /** What lies over the map: a row of round things, the deck of places under it, and a whole list that the finger pulls up from it. */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { feel } from '../../kit';
-import { clamp, onDraw, rubber, smooth, Spring, SPRINGS, useDrag } from '../../motion';
+import { clamp, move, onDraw, rubber, smooth, Spring, SPRINGS, useDrag } from '../../motion';
 import type { DragHandlers } from '../../motion/gestures';
 
 /** `low`: only the round things · `deck`: the places too · `all`: the list · `away`: something else stands in its place. */
@@ -72,7 +72,7 @@ export function Panel({ pose, onPose, tall, over, deck, head, list }: Props) {
     };
     const draw = () => {
       if (root.current) {
-        root.current.style.transform = `translateY(${y.p.toFixed(1)}px)`;
+        move(root.current, `translateY(${y.p.toFixed(1)}px)`);
         root.current.style.visibility = poseNow.current === 'away' && y.still ? 'hidden' : 'visible';
       }
       const open = 1 - clamp(y.p / Math.max(1, rest.current('deck')), 0, 1);
