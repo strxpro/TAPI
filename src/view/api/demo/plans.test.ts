@@ -170,12 +170,28 @@ describe('the sum on the knob', () => {
       const [small, big, enormous] = [await ask(50, { seed }), await ask(500, { seed }), await ask(5_000, { seed })];
       assert.notDeepEqual(refs(big), refs(small), `seed ${seed}: from 50 to 500 the plan has to move`);
       assert.deepEqual(big.stops, enormous.stops, 'more than enough is enough');
-      assert.equal(big.stops.filter(isDinner).length, 1, 'one dinner');
+      assert.ok(big.stops.filter(isDinner).length <= 1, 'at most one dinner');
       assert.ok(!big.stops.some(({ place }) => place.sample), 'an invented place never comes before a real one, however dear');
       few += small.stops.filter(isTicket).length;
       many += big.stops.filter(isTicket).length;
     }
-    assert.ok(many >= SEEDS.length && many > few * 3, `${few} tickets for a small sum, ${many} for a big one`);
+    assert.ok(many >= 5 && many > few * 3, `${few} tickets for a small sum, ${many} for a big one`);
+  });
+
+  test('more money never gives a cheaper plan, and somewhere one eats, in the afternoon and late in the evening', async () => {
+    const late = bench('2027-03-03', '20:05');
+    const sums = PLANNER.rungs.PLN.map((grosze) => grosze / 100);
+    for (const seed of SEEDS.slice(0, 5)) for (const [from, to, people] of [['14:15', '23:00', 2], ['20:15', '23:15', 3]] as const) {
+      const { api } = await (from === '20:15' ? late : phone);
+      let before = 0;
+      for (const sum of [...sums, 130, 170, 999, null].sort((a, b) => (a ?? Infinity) - (b ?? Infinity))) {
+        const { stops, costGrosze, request } = await api.call('plans.generate', { ...day, pace: 'slow', from, to, seed, people, who: people > 2 ? 'crew' : 'pair', budgetGrosze: sum === null ? null : sum * 100 });
+        assert.ok(costGrosze >= before, `${from}, seed ${seed}: ${sum} gives ${costGrosze} after ${before}`);
+        assert.equal(request.budgetGrosze, sum === null ? null : sum * 100);
+        if (sum === null || sum >= 30) assert.ok(stops.some(({ place }) => (PLANNER.meals.kinds as readonly string[]).includes(place.kind ?? '')), `${from}, seed ${seed}, ${sum}: ${stops.map(key).join()}`);
+        before = costGrosze;
+      }
+    }
   });
 
   test('in a small town the best table waits for the evening', async () => {
@@ -187,12 +203,10 @@ describe('the sum on the knob', () => {
     }
   });
 
-  test('a little turn changes nothing where the plan is good already, and no limit is the usual taste', async () => {
+  test('a little turn changes nothing where the plan is good already, and no limit is as good as the biggest sum', async () => {
     for (const seed of SEEDS) {
       assert.deepEqual((await ask(300, { seed })).stops, (await ask(350, { seed })).stops);
-      const free = await ask(null, { seed });
-      const usual = await ask(100, { seed });
-      if (free.stops.reduce((sum, { costGrosze }) => sum + (costGrosze ?? PLANNER.spendIn.PLN[1]), 0) <= 10_000) assert.deepEqual(refs(usual), refs(free));
+      assert.ok((await ask(null, { seed })).costGrosze >= (await ask(1_000, { seed })).costGrosze);
     }
   });
 

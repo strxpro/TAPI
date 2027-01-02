@@ -238,6 +238,14 @@ export const PLANNER = {
    * nothing. From the third, a better dinner and a ticket go first. In between little by little. Nothing ever fills the sum up.
    */
   purse: { PLN: [5_000, 10_000, 25_000], EUR: [1_500, 3_500, 8_000] } satisfies Record<Currency, readonly [number, number, number]>,
+  /**
+   * The sums of the knob, for one person. For one day the planner lays a plan for each of them up to the asked one and keeps the dearest:
+   * more money never gives a cheaper plan.
+   */
+  rungs: {
+    PLN: [0, 2_000, 3_000, 4_000, 5_000, 6_000, 8_000, 10_000, 12_000, 15_000, 20_000, 30_000, 50_000, 100_000],
+    EUR: [0, 500, 1_000, 1_500, 2_000, 3_000, 4_000, 5_000, 7_000, 10_000, 15_000, 20_000, 30_000],
+  } satisfies Record<Currency, readonly number[]>,
   /** Nobody leaves these without paying: with nothing left they are out, also when the price is not known. */
   sells: ['restaurant', 'cafe', 'sweets', 'bar', 'club'],
   /** Looking around is free: no money is kept back for these when their prices are not known. */

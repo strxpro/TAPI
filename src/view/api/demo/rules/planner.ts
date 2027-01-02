@@ -415,9 +415,33 @@ function draft(request: PlanRequest, stops: PlanStop[], shorts: ReadonlyMap<numb
 }
 
 /**
- * From the earliest hour, always the best of what still fits. `kept` with `only`: that one day anew, around the others.
+ * A plan of one day is never cheaper for a bigger sum: it is laid for every sum of the knob up to the asked one, and the dearest stays
+ * (of equal ones the one for the most money). When something to eat is open and there is money for it, one stop is that.
  */
 export function generate(ctx: Ctx, request: PlanRequest, kept: readonly PlanPlaceRef[] = [], only?: number): PlanDraft {
+  if (only !== undefined || lengthOf(request) > 1) return lay(ctx, request, kept, only);
+  const fed = ({ stops }: PlanDraft) => stops.some(({ place }) => includes(PLANNER.meals.kinds, place.kind ?? ''));
+  const most = request.budgetGrosze;
+  const sums: (number | null)[] = PLANNER.rungs[groundOf(request).currency].filter((sum) => most === null || sum <= most);
+  if (most === null) sums.push(null);
+  let best: PlanDraft | null = null;
+  for (const budgetGrosze of sums) {
+    const asked = { ...request, budgetGrosze };
+    let draft = lay(ctx, asked);
+    for (let at = draft.stops.length - 1; at >= 0 && !fed(draft); at--) {
+      const other = lay(ctx, asked, [], undefined, at);
+      if (fed(other)) draft = other;
+    }
+    if (!best || draft.costGrosze >= best.costGrosze) best = draft;
+  }
+  return { ...best!, request };
+}
+
+/**
+ * From the earliest hour, always the best of what still fits. `kept` with `only`: that one day anew, around the others.
+ * `eatAt`: that stop is something to eat, when anything fits there.
+ */
+function lay(ctx: Ctx, request: PlanRequest, kept: readonly PlanPlaceRef[] = [], only?: number, eatAt?: number): PlanDraft {
   const windows = windowsOf(request);
   const span = dayOf(request);
   const hours = hoursIn(span);
@@ -446,9 +470,9 @@ export function generate(ctx: Ctx, request: PlanRequest, kept: readonly PlanPlac
     const target = targetOf(request, rest);
     let left = money;
     shorts.delete(window.day);
-    const pool = places.filter((place) => !taken.has(place.group) && isAwake(place, window))
+    const all = places.filter((place) => !taken.has(place.group) && isAwake(place, window))
       .sort((a, b) => (charms.get(b.key) ?? 0) - (charms.get(a.key) ?? 0) || (a.key < b.key ? -1 : 1)).slice(0, PLANNER.pool);
-    const pick = (most: number): { point: Point; rides: number } | null => {
+    const pick = (most: number, pool: readonly Place[] = all): { point: Point; rides: number } | null => {
       const { free, from, rides } = course;
       const early = soonestOf(request, rest, today.length, target);
       const [before, last] = [today.at(-2), today.at(-1)];
@@ -470,7 +494,7 @@ export function generate(ctx: Ctx, request: PlanRequest, kept: readonly PlanPlac
       return options.sort(best)[0] ?? null;
     };
     while (today.length < target) {
-      const found = pick(left);
+      const found = (today.length === eatAt && pick(left, all.filter(eats))) || pick(left);
       if (!found) {
         const time = window.end - Math.max(course.free, soonestOf(request, rest, today.length, target)) >= PLANNER.stay[request.pace] * MINUTE;
         if (today.length < PLANNER.stops[request.pace]) shorts.set(window.day, left !== Infinity && pick(Infinity) ? 'budget' : time ? 'places' : 'time');
