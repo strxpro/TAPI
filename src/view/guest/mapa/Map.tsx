@@ -50,7 +50,7 @@ const Quiet = lazy(() => import('../miasto/Quiet'));
 const TOWN = 66;
 const TOP = 132;
 const FLOATS = 70;
-const DECK = { tall: 196, small: 156, row: 82 } as const;
+const DECK = { tall: 196, small: 156, row: 82, note: 178 } as const;
 /** With bigger letters a card grows by so much for each whole size, px. */
 const GROWS = 150;
 const ROW_GROWS = 60;
@@ -623,7 +623,7 @@ function OfTown({ town, params, entryKey, active }: ScreenProps<'guest.map'> & {
         )}
 
         <Panel
-          pose={seat} onPose={setPose} tall={tall}
+          pose={seat} onPose={setPose} tall={note && small ? Math.max(tall, Math.round(DECK.note * letters)) : tall /* A sentence with its button is taller than a row of cards. */}
           over={() => (ranging ? (
             <div className="map-reach" role="group" aria-label={t('ring')}>
               <button type="button" data-press="" aria-label={t('reachLess')} disabled={rest === 0} onClick={() => stretch(-1)}><Icon name="minus" size={20} weight={2.6} /></button>
