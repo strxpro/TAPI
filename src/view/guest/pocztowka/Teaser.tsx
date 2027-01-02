@@ -17,7 +17,7 @@ import './teaser.css';
 const WAITS_MS = 700;
 
 /** Its place is kept from the start, so that the button beside it does not move away from under a finger. */
-export function Teaser(_: { look?: 'small' }) {
+export function Teaser() {
   const t = useT(copy);
   const f = useFormat();
   const { card, status } = useCard();

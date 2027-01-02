@@ -221,4 +221,8 @@ test('G-SZUKAJ-02 działy aplikacji, danie z ceną i jedna literówka', city, as
   await h.tap(button(h, /^Chodzi o „Zorzyk”/));
   await expect(field(h)).toHaveValue('Zorzyk');
   await expect(pictures(h).first()).toContainText('Zorzyk');
+  // „poziom” is a word of the same screen: a tap has to end on it.
+  await field(h).fill('poziom');
+  await h.tap(pictures(h).or(sheet(h).locator('.q-in')).filter({ hasText: 'Punkty i poziom' }).first());
+  await expect(h.page.getByRole('heading', { level: 1, name: 'Punkty' })).toBeVisible();
 });

@@ -123,7 +123,7 @@ export function Party({ result, was }: { result: TapResult; was?: Barwa }) {
               ) : <Affords />) : <span className="sk-gift" />}
             </div>
           )}
-          <div className="sk-on">{stage >= 2 && !test ? <Teaser look="small" /> : null}{stage >= last ? <Button onPress={() => router.replace('guest.venue', { venueId: venue.id })}>{t('next')}</Button> : null}</div>
+          <div className="sk-on">{stage >= 2 && !test ? <Teaser /> : null}{stage >= last ? <Button onPress={() => router.replace('guest.venue', { venueId: venue.id })}>{t('next')}</Button> : null}</div>
         </>
       )}>
         <p className="k-sr" role="status">{test ? t('worksWhy') : t('sum', { points: f.points(result.earned), name: venue.name, balance: f.points(result.balance) })}</p>
