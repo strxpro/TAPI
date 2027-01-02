@@ -30,10 +30,10 @@
 .okno[data-over] > .okno-glow { opacity: 1; }
 
 /* Without a cut-out the photograph itself is alive: it breathes in its frame, only while somebody can see it. */
-.okno[data-drift] .okno-drift { animation: okno-drift 15s ease-in-out infinite alternate; animation-play-state: paused; }
+.okno[data-drift] .okno-drift { animation: okno-drift 15s ease-in-out 2 alternate both; animation-play-state: paused; }
 .okno[data-drift][data-seen] .okno-drift { animation-play-state: running; }
 @keyframes okno-drift { from { transform: scale(1.03); } to { transform: translate(-1.6%, -2.2%) scale(1.13); } }
-[data-lite] .okno-drift { animation: none !important; }
+[data-lzej] .okno-drift { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .okno-drift { animation: none !important; } }
 
 /* ── a name ── */
@@ -43,8 +43,7 @@
 /* ── a cut-out thing ── */
 .wycinek { position: relative; display: block; flex: none; }
 .wycinek img { position: absolute; left: 0; top: 0; max-width: none; user-select: none; -webkit-user-drag: none; }
-/* The shadow of paper lying on paper: one, static. */
-.wycinek[data-edge] { filter: drop-shadow(0 calc(var(--edge-of) * 0.5) calc(var(--edge-of) * 0.7) var(--cast)); }
+/* The shadow of paper lying on paper is baked into the picture together with the edge (`Wycinek`). */
 /* Somebody else's server did not let us read the pixels: the same edge from a filter, still static. */
 .wycinek[data-edge='filter'] img { filter: drop-shadow(var(--edge-of) 0 0 var(--white)) drop-shadow(calc(var(--edge-of) * -1) 0 0 var(--white)) drop-shadow(0 var(--edge-of) 0 var(--white)) drop-shadow(0 calc(var(--edge-of) * -1) 0 var(--white)); }
 /* A drawing gets its white edge from a stroke under itself. */

@@ -10,6 +10,7 @@ import { tie } from '../okno/fit';
 import { widthOf } from '../okno/measure';
 import { zoom } from '../okno/Nazwa';
 import { Okno } from '../okno/Okno';
+import { noteSize, useCopy, type Need } from '../kopia';
 import { cutOf, focalOf, refOf, useAddress, zoomOf, type Picture } from '../okno/picture';
 import { around, photoSpot, type Cut } from '../okno/place';
 import { PIN, pinPath } from '../okno/shape';
@@ -150,6 +151,9 @@ export function Kafel(props: KafelProps) {
   const failed = (near && first === 'zdjecie' && gone) || (url !== null && broken === url);
   const look: Widok = failed ? 'rzecz' : first;
   const [natural, setNatural] = useState<number | null>(null);
+  const [need, setNeed] = useState<Need | null>(null);
+  if (typeof photo === 'object') noteSize(url, photo?.width, photo?.height);
+  const src = useCopy(url, need);
   const ratio = (typeof photo === 'object' && photo && photo.width / photo.height) || natural || 0.75;
   const { x: fx, y: fy } = focalOf(photo);
   const closer = zoomOf(photo);
@@ -294,12 +298,13 @@ export function Kafel(props: KafelProps) {
   pictureSize.current = { ratio, fx, fy, closer };
   const sizePic = () => {
     const { w: W, h: H, beside } = laid.current;
-    if (!pic.current || !W) return;
+    if (!W) return;
     const { x: _x, y: _y, ...hole } = skin.current.framed(W, H, 1, beside);
     const { ratio: r, fx: x, fy: y, closer: nearer } = pictureSize.current;
     const wide = photoSpot({ x: 0, y: 0, ...hole }, { ratio: r, focal: { x, y }, zoom: nearer }, 0).w;
     laid.current.base = wide;
-    Object.assign(pic.current.style, { width: `${wide}px`, height: `${wide / r}px` });
+    setNeed((was) => (Math.abs((was?.w ?? 0) - wide) < 1 ? was : { w: wide, h: wide / r, fit: 'exact' }));
+    if (pic.current) Object.assign(pic.current.style, { width: `${wide}px`, height: `${wide / r}px` });
   };
 
   useLayoutEffect(() => {
@@ -389,12 +394,13 @@ export function Kafel(props: KafelProps) {
       style={style}
     >
       <span ref={pane} className="kafel-pane" aria-hidden="true">
-        {look === 'zdjecie' ? <span ref={frame} className="kafel-frame">{url ? (
+        {look === 'zdjecie' ? <span ref={frame} className="kafel-frame">{url && src ? (
           <img
             ref={pic}
             className="kafel-pic"
-            src={url}
+            src={src}
             alt=""
+            decoding="async"
             draggable={false}
             onLoad={(event) => {
               const img = event.currentTarget;

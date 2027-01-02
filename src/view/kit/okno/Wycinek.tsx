@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { VenueKind } from '../../api/contract';
 import { barwa, type Barwa } from '../../theme';
+import { noteSize, useCopy } from '../kopia';
 import { Rysunek } from './drawings';
 import { useAddress } from './picture';
 import type { Cut } from './place';
@@ -20,6 +21,8 @@ export interface WycinekProps {
   style?: CSSProperties;
 }
 
+/** Around a sticker there is so much room for its edge and its shadow, in edges. */
+const ROOM = 3;
 /** A sticker is baked once: the edge and the shadow are pixels, not a filter that would be counted in every frame. */
 const baked = new Map<string, Promise<string | null>>();
 function bake(url: string, w: number, h: number, edge: number): Promise<string | null> {
@@ -34,7 +37,7 @@ async function sticker(url: string, w: number, h: number, edge: number): Promise
   img.src = url;
   await img.decode();
   const k = Math.min(2, devicePixelRatio || 1);
-  const pad = edge * 1.6 * k;
+  const pad = edge * ROOM * k;
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(w * k + pad * 2);
   canvas.height = Math.ceil(h * k + pad * 2);
@@ -48,6 +51,12 @@ async function sticker(url: string, w: number, h: number, edge: number): Promise
   pen.fillRect(0, 0, canvas.width, canvas.height);
   pen.globalCompositeOperation = 'source-over';
   put();
+  // The shadow of paper lying on paper, under everything that is there already.
+  pen.globalCompositeOperation = 'destination-over';
+  pen.shadowColor = getComputedStyle(document.documentElement).getPropertyValue('--cast') || 'transparent';
+  pen.shadowOffsetY = edge * 0.5 * k;
+  pen.shadowBlur = edge * 1.4 * k;
+  pen.drawImage(canvas, 0, 0);
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/webp', 0.9));
   canvas.width = canvas.height = 0;
   return blob && URL.createObjectURL(blob);
@@ -60,6 +69,8 @@ export function Wycinek({ cut, kind = 'other', hue, size, edge = false, turn = 0
   const w = ratio >= 1 ? size : size * ratio;
   const h = w / ratio;
   const border = edge === true ? size * 0.05 : edge || 0;
+  if (cut) noteSize(url, cut.width, cut.height);
+  const plain = useCopy(border ? null : url, { w, h, fit: 'exact', clear: true });
   const [made, setMade] = useState<{ from: string; url: string | null } | null>(null);
   useEffect(() => {
     if (!url || !border) return;
@@ -71,7 +82,7 @@ export function Wycinek({ cut, kind = 'other', hue, size, edge = false, turn = 0
   }, [url, w, h, border]);
   const mine = made?.from === url ? made : null;
   const drawn = !cut || gone;
-  const pad = border * 1.6;
+  const pad = border * ROOM;
   return (
     <span
       className={`wycinek ${className ?? ''}`}
@@ -83,9 +94,9 @@ export function Wycinek({ cut, kind = 'other', hue, size, edge = false, turn = 0
       {drawn ? (
         <Rysunek kind={kind} />
       ) : border && mine?.url ? (
-        <img src={mine.url} alt="" draggable={false} style={{ left: -pad, top: -pad, width: w + pad * 2, height: h + pad * 2 }} />
-      ) : url ? (
-        <img src={url} alt="" draggable={false} style={{ width: w, height: h }} />
+        <img src={mine.url} alt="" decoding="async" draggable={false} style={{ left: -pad, top: -pad, width: w + pad * 2, height: h + pad * 2 }} />
+      ) : (border ? url : plain) ? (
+        <img src={(border ? url : plain) ?? ''} alt="" decoding="async" draggable={false} style={{ width: w, height: h }} />
       ) : null}
     </span>
   );

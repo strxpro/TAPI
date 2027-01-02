@@ -33,13 +33,13 @@ test('relacje stoją na pierwszym ekranie, a otoczka blednie po obejrzeniu', cit
 test('kółko pokazuje tę relację, którą otwiera, a lokale z czymś nowym stoją przed resztą', city, async (h) => {
   await expect(row(h).first()).toBeVisible();
   await h.wait(1500);
-  const srcOf = (where) => h.page.locator(where).first().evaluate((el) => (el.querySelector('img')?.currentSrc ?? '').replace(/-\d+(?=\.\w+$)/, '').slice(-200));
+  const srcOf = (where) => h.page.locator(where).first().evaluate((el) => (el.querySelector('img')?.dataset.of ?? '').replace(/-\d+(?=\.\w+$)/, '').slice(-200));
   const many = await row(h).count();
   for (let i = 0; i < Math.min(3, many - 1); i++) {
     const one = row(h).nth(i);
     await one.evaluate((el) => el.scrollIntoView({ inline: 'center', block: 'nearest' }));
     await h.wait(300);
-    const shown = await one.locator('.or-in').evaluate((el) => ({ photo: el.querySelector('img')?.currentSrc ?? null, words: el.innerText }));
+    const shown = await one.locator('.or-in').evaluate((el) => ({ photo: el.querySelector('img')?.dataset.of ?? null, words: el.innerText }));
     await h.tap(one);
     await h.wait(1100);
     if (shown.photo) expect(await srcOf('.s-pane[data-at=now]')).toBe(shown.photo.replace(/-\d+(?=\.\w+$)/, '').slice(-200));

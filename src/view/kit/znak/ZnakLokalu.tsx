@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCopy } from '../kopia';
 import { useAddress } from '../okno/picture';
 import { letterSign, loadSigns, plateFor, sampleSign, type OfPlace } from './znak';
 
@@ -30,6 +31,7 @@ export function ZnakLokalu({ venue, size = 40, rim = false, alt, className, styl
   }, [sample]);
   const { url, gone } = useAddress(sample === null && logo ? logo.ref : null);
   const [broken, setBroken] = useState<string | null>(null);
+  const src = useCopy(url, { w: size, h: size, clear: true });
   const picture = sample === null && !!logo && !gone && broken !== url;
   const sign = sample ?? (picture ? null : sample === undefined ? undefined : letterSign(venue));
   return (
@@ -41,7 +43,7 @@ export function ZnakLokalu({ venue, size = 40, rim = false, alt, className, styl
       style={{ '--znak': `${size}px`, ...sign?.paints, ...(!sign && logo && { '--plate': plateFor(logo.color) }), ...style } as CSSProperties}
     >
       {sign ? <svg viewBox="0 0 96 96" dangerouslySetInnerHTML={{ __html: sign.inside }} /> : null}
-      {picture && url ? <img src={url} alt="" draggable={false} decoding="async" onError={() => setBroken(url)} /> : null}
+      {picture && url && src ? <img src={src} alt="" draggable={false} decoding="async" onError={() => setBroken(url)} /> : null}
     </span>
   );
 }

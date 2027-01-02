@@ -1,7 +1,9 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { useMedia } from '../api/hooks';
 import type { Photo as PhotoData } from '../api/contract';
 import { noteFoto } from './foto';
+import { nameOf, noteSize, useCopy } from './kopia';
+import { watchSize } from './okno/watch';
 import { sampleOf, sampleUrl, type SampleId, type SamplePhoto } from './samples';
 
 export interface PhotoProps {
@@ -42,11 +44,21 @@ export function Photo({ photo, alt = '', shape = 'fill', size, height, radius, g
   const [shown, setShown] = useState<string | null>(null);
   const [broken, setBroken] = useState<string | null>(null);
   const url = local ?? remote;
+  const root = useRef<HTMLSpanElement>(null);
+  const [room, setRoom] = useState<{ w: number; h: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (size !== undefined || !el) return;
+    return watchSize(el, (next) => next.w && next.h && setRoom((was) => (was && Math.abs(was.w - next.w) < 1 && Math.abs(was.h - next.h) < 1 ? was : next)));
+  }, [size]);
+  if (typeof photo === 'object') noteSize(url, photo?.width, photo?.height);
+  const src = useCopy(url, size !== undefined ? { w: size, h: size } : room);
   const { x, y } = (typeof photo === 'object' && photo?.focal) || sample?.focal || { x: 0.5, y: 0.5 };
   const color = (typeof photo === 'object' && photo?.color) || sample?.color;
   const gone = !ref || error !== null || (url !== null && broken === url);
   return (
     <span
+      ref={root}
       className={`k-photo ${className ?? ''}`}
       data-shape={shape}
       {...(alt ? { role: 'img', 'aria-label': alt } : { 'aria-hidden': true })}
@@ -61,16 +73,17 @@ export function Photo({ photo, alt = '', shape = 'fill', size, height, radius, g
         } as CSSProperties
       }
     >
-      {url && !gone ? (
+      {url && src && !gone ? (
         <img
-          src={url}
+          src={src}
+          data-of={nameOf(url)}
           alt=""
           decoding="async"
           draggable={false}
-          data-shown={shown === url || undefined}
+          data-shown={shown === src || undefined}
           style={{ objectPosition: `${x * 100}% ${y * 100}%` }}
           onLoad={() => {
-            setShown(url);
+            setShown(src);
             noteFoto(ref, true);
           }}
           onError={() => {

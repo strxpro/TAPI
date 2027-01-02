@@ -3,6 +3,7 @@ import type { VenueKind } from '../../api/contract';
 import { calm, clamp, lerp, onDraw, smooth, Spring, wake } from '../../motion/spring';
 import { barwa, type Barwa } from '../../theme';
 import { Rysunek } from './drawings';
+import { nameOf, noteSize, useCopy, type Need } from '../kopia';
 import { cutOf, focalOf, isDark, refOf, useAddress, zoomOf, type Picture } from './picture';
 import { cutSpot, inFrame, OUT, outside, photoSpot, type Cut, type Scene, type Spot } from './place';
 import { boxPts, mixPts, pathOf, PIN, pinPts, windowPath, type Box } from './shape';
@@ -92,6 +93,12 @@ export function Okno({ photo, cut: given, kind = 'other', hue, size, tall = PIN,
   const now = useRef<{ part: number; box: Box | null; pop: number }>({ part: typeof open === 'number' ? open : open.p, box: null, pop: 1 });
   const room = useRef<Size>(size ? { w: size, h: size * tall } : { w: 0, h: 0 });
   const base = useRef({ photo: 0, cut: 0 });
+  /** What the pictures are laid out in: no more points than that are kept. */
+  const [needs, setNeeds] = useState<{ photo: Need | null; cut: Need | null }>({ photo: null, cut: null });
+  if (typeof photo === 'object') noteSize(url, photo?.width, photo?.height);
+  if (cut) noteSize(cutUrl, cut.width, cut.height);
+  const src = useCopy(url, needs.photo);
+  const cutSrc = useCopy(cutUrl, needs.cut);
 
   const paint = () => {
     const { w: W, h: H } = room.current;
@@ -156,6 +163,12 @@ export function Okno({ photo, cut: given, kind = 'other', hue, size, tall = PIN,
     base.current = { photo: spot.w, cut: scene.cut ? cutSpot(box, scene, spot, size ? 0 : 1).w : 0 };
     if (pic.current) Object.assign(pic.current.style, { width: `${spot.w}px`, height: `${spot.w / scene.ratio}px` });
     if (thing.current && scene.cut) Object.assign(thing.current.style, { width: `${base.current.cut}px`, height: `${base.current.cut / scene.cut.ratio}px` });
+    const { photo: wide, cut: thingWide } = base.current;
+    const same = (need: Need | null, width: number) => Math.abs((need?.w ?? 0) - width) < 1;
+    setNeeds((was) => (same(was.photo, wide) && same(was.cut, thingWide) ? was : {
+      photo: { w: wide, h: wide / scene.ratio, fit: 'exact' },
+      cut: scene.cut && thingWide ? { w: thingWide, h: thingWide / scene.cut.ratio, fit: 'exact', clear: true } : null,
+    }));
     paint();
   };
   const layout = useRef(settle);
@@ -225,18 +238,20 @@ export function Okno({ photo, cut: given, kind = 'other', hue, size, tall = PIN,
     >
       {glow ? <i ref={light} className="okno-glow" /> : null}
       <span ref={pane} className="okno-pane" data-empty={empty || undefined}>
-        {url && !empty ? (
+        {url && src && !empty ? (
           <span className="okno-drift">
             <img
               ref={pic}
               className="okno-pic"
-              src={url}
+              src={src}
+              data-of={nameOf(url)}
               alt=""
               draggable={false}
-              data-shown={shown.has(url) ? '' : undefined}
+              decoding="async"
+              data-shown={shown.has(src) ? '' : undefined}
               onLoad={(event) => {
                 if (typeof photo !== 'object') setNatural(event.currentTarget.naturalWidth / event.currentTarget.naturalHeight);
-                onLoad(url)(event);
+                onLoad(src)(event);
               }}
               onError={() => setBroken(url)}
             />
@@ -247,8 +262,8 @@ export function Okno({ photo, cut: given, kind = 'other', hue, size, tall = PIN,
         <span ref={out} className="okno-out">
           {empty ? (
             <span ref={thing} className="okno-thing" data-shown=""><Rysunek kind={kind} /></span>
-          ) : cutUrl ? (
-            <img ref={thing as Ref<HTMLImageElement>} className="okno-thing" src={cutUrl} alt="" draggable={false} data-shown={shown.has(cutUrl) ? '' : undefined} onLoad={onLoad(cutUrl)} />
+          ) : cutSrc ? (
+            <img ref={thing as Ref<HTMLImageElement>} className="okno-thing" src={cutSrc} alt="" decoding="async" draggable={false} data-shown={shown.has(cutSrc) ? '' : undefined} onLoad={onLoad(cutSrc)} />
           ) : null}
         </span>
       ) : null}
