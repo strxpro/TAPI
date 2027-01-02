@@ -16,12 +16,14 @@ import './miasto.css';
 export const TownPill = memo(function TownPill({ note }: { note: string }) {
   const t = useT(words);
   const f = useFormat();
-  const { town } = useTown();
+  const { town, source } = useTown();
   const name = f.pick(town.name);
+  // Nobody has said yet that this is their town.
+  const line = source === 'default' ? t('townOther') : note;
   return (
     <button type="button" className="od-town" data-press="" aria-haspopup="dialog" aria-label={`${t('townPick', { town: name })}. ${note}`} onClick={() => { feel('dotyk'); sheets.open('town', {}); }}>
       <Icon name="pin" size={21} weight={2.2} />
-      <span><b data-long={name.length > 13 || undefined}>{name}</b><small>{note}</small></span>
+      <span><b data-long={name.length > 13 || undefined}>{name}</b><small>{line}</small></span>
       <Icon name="down" size={15} weight={2.6} />
     </button>
   );

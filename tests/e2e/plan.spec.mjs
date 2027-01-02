@@ -254,7 +254,7 @@ test('G-PLAN-07 małe miasto: gdy lepszego planu nie ma, ekran mówi to jednym z
   await build(h, 'dziś cały dzień, do 400 zł');
   const best = await stops(h);
   const plenty = top(h).locator('[data-plenty]');
-  await expect(plenty).toHaveText('To najlepsze, co tu mamy, a reszta zostaje w kieszeni.');
+  await expect(plenty).toHaveText('Więcej nie trzeba, reszta zostaje w kieszeni.');
   await turn(h, [0.85, 0.7]);
   await expect(top(h).locator('.od-knob')).toContainText('5000');
   const { spent } = await adds(h);

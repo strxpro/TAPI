@@ -14,7 +14,7 @@ import { useToPlan } from './plans';
 import { eventPrice, isOn, useSave } from './rows';
 import { words } from './words';
 
-const DAYS = 5;
+const DAYS = 4;
 /** More of one day stand in the calendar. */
 const A_DAY = 4;
 const GAP = 6;
@@ -49,7 +49,7 @@ export const EventsFloor = memo(function EventsFloor({ city, hue }: { city: City
     <Pietro hue={hue} title={t('events')} full={false} id="events" edge="torn">
       {days.length > 1 ? (
         <Pasek label={t('day')} value={day[0]} onChange={setChosen} even={days.length > 3} options={days.map(([key]) => ({
-          id: key, name: capital(f.day(key, { now })), short: capital(new Intl.DateTimeFormat(f.locale, { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${key}T12:00:00Z`)).replace('.', '')), label: capital(f.date(key, 'long')),
+          id: key, name: capital(f.day(key, { now })), short: key === today ? t('todayShort') : `${capital(new Intl.DateTimeFormat(f.locale, { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${key}T12:00:00Z`)).replace('.', ''))}\u00a0${key.slice(8)}.${key.slice(5, 7)}`, label: capital(f.date(key, 'long')),
         }))} />
       ) : null}
       <Fields key={day[0]} events={day[1].slice(0, A_DAY)} now={now} town={town} />
@@ -62,7 +62,7 @@ const capital = (text: string): string => text.charAt(0).toUpperCase() + text.sl
 function Fields({ events, now, town }: { events: readonly EventCard[]; now: number; town: Town }) {
   const box = useRef<HTMLDivElement>(null);
   const cards = useRef<(HTMLElement | null)[]>([]);
-  const [picked, setPicked] = useState(events.length === 1 ? 0 : -1);
+  const [picked, setPicked] = useState(0);
   const [sizes, setSizes] = useState({ least: 86, open: 260 });
   const alone = events.length === 1;
   const height = alone ? sizes.open : Math.max(events.length * (sizes.least + GAP) + 24, sizes.open + (events.length - 1) * (sizes.least + GAP) + GAP);
@@ -112,8 +112,8 @@ function Fields({ events, now, town }: { events: readonly EventCard[]; now: numb
       {events.map((event, i) => (
         <Field key={event.id} event={event} now={now} town={town} hue={dyeOf(event.id)} height={height} open={picked === i} alone={alone} host={(el) => void (cards.current[i] = el)}
           onPick={() => {
-            feel(picked === i ? 'cofnij' : 'rosnie');
-            if (!alone) setPicked(picked === i ? -1 : i);
+            feel('rosnie');
+            setPicked(i);
           }} />
       ))}
     </div>
@@ -135,11 +135,12 @@ function Field({ event, now, town, hue, height, open, alone, host, onPick }: { e
   const done = plan.act.state === 'done';
   return (
     <article ref={host} className="od-ev" {...barwa(hue)} style={{ height }} data-open={open || undefined}>
-      <button type="button" className="od-ev-head" aria-expanded={alone ? undefined : open} onClick={(press) => (alone ? openEvent(event)({ point: { x: press.clientX, y: press.clientY }, rect: press.currentTarget.getBoundingClientRect() }) : onPick())}>
-        <b>{time}</b><span>{title}{event.isNew ? <i>{t('fresh')}</i> : null}</span><small>{place}</small>
+      <button type="button" className="od-ev-head" aria-expanded={alone ? undefined : open} onClick={(press) => (open ? openEvent(event)({ point: { x: press.clientX, y: press.clientY }, rect: press.currentTarget.getBoundingClientRect() }) : onPick())}>
+        <b>{time}</b><span>{title}{event.isNew ? <i>{t('fresh')}</i> : null}</span>
       </button>
       <div className="od-ev-pic" aria-hidden="true"><Rzecz picture={event.cover ?? event.venue?.cover ?? null} {...(event.venue && { kind: event.venue.kind })} size={PIC} /></div>
       <div className="od-ev-more" inert={!open}>
+        <small>{place}</small>
         <p>{about.data ? f.pick(about.data.about) : about.status === 'error' ? place : ' '}</p>
         <div>
           <Button size="small" {...(done ? { icon: 'check' as const, onPress: plan.open } : { act: plan.act })}>{t(done ? 'inPlan' : 'toPlan')}</Button>

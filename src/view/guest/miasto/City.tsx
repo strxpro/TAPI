@@ -32,6 +32,12 @@ const FIRST = SKY - 1;
 
 export default function City(props: ScreenProps<'guest.city'>) {
   const { town } = useTown();
+  // And it begins at the top, wherever one was in the last one.
+  const shown = useRef(town.id);
+  if (shown.current !== town.id) {
+    shown.current = town.id;
+    router.keepScroll(props.entryKey, 0);
+  }
   // Another town is another screen: nothing of the one before may stay under its name.
   return <OfTown key={town.id} town={town} {...props} />;
 }
@@ -66,7 +72,10 @@ function OfTown({ town, entryKey, active }: ScreenProps<'guest.city'> & { town: 
   // The first screen praises, so a place that lives from alcohol is not in it. The list, the map and the search have it.
   const lead = useMemo(() => {
     const praised = city.venues.filter(({ alcohol }) => !alcohol);
-    return praised.length && praised.length < city.venues.length ? { ...city, venues: praised } : city;
+    const shown = praised.length ? praised : city.venues;
+    // And a photograph of the place itself goes before a picture that only gives the mood.
+    const own = shown.filter(({ cover }) => cover && !cover.source);
+    return { ...city, venues: [...own, ...shown.filter((one) => !own.includes(one))] };
   }, [city]);
   return (
     <div className="od">

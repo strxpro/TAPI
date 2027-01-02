@@ -13,4 +13,4 @@ export interface Shelf {
 }
 /** A town nobody has joined yet has no stories, and there the photograph keeps the room. */
 export const shelfOf = (city: City, { height }: Room): Shelf | null =>
-  city.listed || city.session?.flags.stories === false ? null : height > 740 ? { size: 66, rise: 34, peek: 52, ground: 44 } : { size: 54, rise: 28, peek: 43, ground: 36 };
+  city.listed || city.session?.flags.stories === false ? null : height > 740 ? { size: 66, rise: 34, peek: 66, ground: 44 } : { size: 54, rise: 28, peek: 54, ground: 36 };

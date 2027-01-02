@@ -3,18 +3,17 @@
  * the places that are open then stand up from behind the hill and those that have shut go down. The pin at the top holds the hour.
  */
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as Finger } from 'react';
-import { useQuery } from '../../api';
 import type { EventCard, VenueCard } from '../../api/contract';
 import { feel, Icon, Okno, Pietro, PIN, PinShape, pressOf, say } from '../../kit';
 import { swallowClick } from '../../kit/swallow';
 import { calm, clamp, onDraw, rubber, Speed, Spring, SPRINGS, wake } from '../../motion';
 import { useFormat, useT } from '../../i18n/core';
-import { openPanel, router } from '../../shell/app';
+import { router } from '../../shell/app';
 import { barwa } from '../../theme';
 import { hourOf, seat, SKY, stepOf } from './crowd';
 import type { City, Room } from './data';
 import { openEvent } from './known';
-import { countOpen, edgesAt, isoOf, nextAt, openAt, rewardAt } from './moment';
+import { countOpen, edgesAt, isoOf, nextAt, openAt } from './moment';
 import { isOn, openVenue } from './rows';
 import { words } from './words';
 import './dial.css';
@@ -34,7 +33,7 @@ const ROLLS = 0.34;
 const SLOP = 8;
 /** Four in front with their names, three behind them, where nothing is written. */
 const FRONT = [0.135, 0.38, 0.62, 0.865];
-const BACK = [0.257, 0.02, 0.5];
+const BACK = [0.257, 0.743];
 
 /** The hour of the clock in the town, 19.07 = 19:04. */
 function clock(at: number, timeZone: string): number {
@@ -68,12 +67,9 @@ export const Dial = memo(function Dial({ city, room, hue }: { city: City; room: 
   const [step, setStep] = useState(0);
   const at = step ? Math.floor(now / HALF_HOUR) * HALF_HOUR + step * HALF_HOUR : now;
   const h0 = clock(now, town.timezone);
-  const offers = useQuery('coupons.list', { town: town.id, limit: 50 }, { keepPrevious: true });
 
   /* What there is at that hour. */
   const count = useMemo(() => countOpen(venues, at, now), [venues, at, now]);
-  const byId = useMemo(() => new Map(venues.map((venue) => [venue.id, venue])), [venues]);
-  const rewards = useMemo(() => (offers.data?.items ?? []).filter((offer) => rewardAt(offer, byId, at, now, town.timezone)), [offers.data, byId, at, now, town.timezone]);
   // A shop with wine is counted and stands on the map. It never stands here as a picture.
   const plain = useMemo(() => venues.filter(({ alcohol }) => !alcohol), [venues]);
   const open = useMemo(() => plain.filter((venue) => openAt(venue, at, now) === true), [plain, at, now]);
@@ -208,15 +204,11 @@ export const Dial = memo(function Dial({ city, room, hue }: { city: City; room: 
   }, [R, events, Math.floor(h0 * 4)]);
 
   const time = f.time(isoOf(at));
-  const many = `${count.sure}${count.more ? '+' : ''}`;
-  const label = t('openLabel', { count: count.sure });
+  const said = t(count.more ? 'openLeast' : 'openCount', { count: count.sure, time });
   return (
     <Pietro hue={hue} title={step ? t('nowAt', { time }) : t('now')} full={false} id="now" edge="arc">
       <div className="td" style={{ height: H }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <div className="td-window" style={{ height: H - 62 }}><div className="td-sky" style={{ width: 2 * R, height: 2 * R, left: W / 2 - R, top }}><div ref={wheel} className="td-wheel">{drawing}</div></div></div>
-        <button type="button" className="td-count" data-press="" style={{ top: top + (roomy ? 86 : 64) }} aria-label={`${many} ${label}, ${time}`} onClick={() => { feel('wybor'); router.push('guest.places', { at: isoOf(at) }); }}>
-          <b key={many} className="k-pop">{many}</b><span>{label}<Icon name="next" size={17} weight={2.8} /></span>
-        </button>
         <Beside event={event} edges={edges} at={at} now={now} size={roomy ? 82 : 66} top={top + (roomy ? 74 : 58)} />
         <div className="td-crowd">
           {crowd.map((venue, i) => {
@@ -229,7 +221,7 @@ export const Dial = memo(function Dial({ city, room, hue }: { city: City; room: 
         <svg className="td-hill" width={W} height={190} viewBox={`0 0 ${W} 190`} style={{ top: H - 152 }} aria-hidden="true"><path d={ground(W)} {...barwa(HILL)} /></svg>
         {crowd.slice(0, FRONT.length).map((venue, i) => <span key={i} className="td-name" aria-hidden="true" style={{ left: FRONT[i]! * W - W * 0.119, width: W * 0.238, top: hill(FRONT[i]!) + 15 }}>{venue ? <b key={venue.id}>{venue.name}</b> : null}</span>)}
         {open.length ? null : <p className="td-none">{t('noneAt')}</p>}
-        {offers.data?.items.length ? <button type="button" className="td-rewards" data-press="" onClick={() => { feel('wybor'); openPanel('rewards'); }}><Icon name="ticket" size={19} weight={2.3} />{rewards.length ? t('rewards', { count: rewards.length }) : t('noRewards')}<Icon name="next" size={15} weight={2.8} /></button> : null}
+        {open.length ? <button type="button" className="td-count" data-press="" onClick={() => { feel('wybor'); router.push('guest.places', { at: isoOf(at) }); }}><span>{said}</span><Icon name="next" size={18} weight={2.8} /></button> : null}
         <button ref={knob} type="button" className="td-knob od-hour" role="slider" aria-label={t('dial')} aria-valuemin={0} aria-valuemax={MOST} aria-valuenow={step} aria-valuetext={time} data-moved={step ? '' : undefined} style={{ width: face, height: face * PIN, left: W / 2 - face / 2 }} onKeyDown={keys} onClick={tapped}>
           <PinShape size={face} /><b style={{ fontSize: face * 0.262 * Math.min(1.15, zoom) }}>{time}</b><small>{step ? t('toNowShort') : t('nowShort')}</small>
         </button>

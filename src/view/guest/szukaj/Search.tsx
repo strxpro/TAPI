@@ -10,7 +10,7 @@ import { router, sheets } from '../../shell/app';
 import type { SheetProps } from '../../shell/sheets';
 import { barwa } from '../../theme';
 import { findAll } from '../lokal/menu-find';
-import { groupsIn } from '../miasto/groups';
+import { GROUPS, groupsIn } from '../miasto/groups';
 import { openEvent } from '../miasto/known';
 import { isoOf, openAt } from '../miasto/moment';
 import { useNear } from '../miasto/near';
@@ -20,7 +20,7 @@ import { words } from '../miasto/words';
 import { bringWish, isWish } from '../plan/wish';
 import { copy, sorts } from './copy';
 import { capital, useParts } from './parts';
-import { OtherFound, useDoorNames, useOthers } from './Others';
+import { OtherFound, says, useDoorNames, useOthers, type Other } from './Others';
 import { EventFound, Hints, plain, PlaceFound } from './rows';
 import { argsOf, CLOSE, comeBack, forgetSearches, howMany, listUnder, NOTHING, rememberSearch, useHourOf, useRecent, useWanted, want, type Wanted } from './store';
 import { SHOWN } from './things';
@@ -46,6 +46,7 @@ function useSettled(value: string): string {
 export default function Search({ params, active, close }: SheetProps<'search'>) {
   const t = useT(copy);
   const s = useT(sorts);
+  const o = useT(words);
   const f = useFormat();
   const w = glossary[useLocale()];
   const { town } = useTown();
@@ -64,6 +65,9 @@ export default function Search({ params, active, close }: SheetProps<'search'>) 
   const filters = howMany(wanted) + (wanted.at ? 1 : 0);
   const idle = !wanted.q.trim() && !filters;
   const venues = usePages('venues.list', { ...argsOf({ ...wanted, q }, at), town: town.id }, { enabled: Boolean(q) || filters > 0, keepPrevious: true });
+  // „Kawa” is a name of a kind too: its places are the same ones that stand under it on the table.
+  const meant = q.length > 2 && !wanted.kinds.length ? GROUPS.find((group) => says(o(group.id), q)) : undefined;
+  const alike = useQuery('venues.list', { ...argsOf({ ...wanted, q: '', kinds: meant?.kinds ?? [] }, at), town: town.id, limit: 50 }, { enabled: meant !== undefined }).data?.items;
   const events = useQuery('events.list', { q, town: town.id, limit: 3, ...(at && { near: at }) }, { enabled: q.length > 1 && !filters, keepPrevious: false });
   const hints = useQuery('search.suggest', { q, town: town.id }, { enabled: q.length > 1, keepPrevious: true });
   const problem = useProblem(venues.error);
@@ -76,9 +80,10 @@ export default function Search({ params, active, close }: SheetProps<'search'>) 
   const items = venues.data?.items;
   const { at: hour } = wanted;
   const found = useDeferredValue(useMemo(() => {
-    const all = items && shutAdsLast(items);
+    const of = meant && items ? (alike ?? []).filter(({ id }) => items.every((one) => one.id !== id)) : [];
+    const all = items && shutAdsLast([...items, ...of]);
     return hour ? all?.filter((venue) => openAt(venue, Date.parse(hour), client.serverNow()) === true) : all;
-  }, [items, hour]));
+  }, [items, alike, meant, hour]));
   const happening = q && !filters ? (events.data?.items ?? []) : [];
   const count = (found?.length ?? 0) + happening.length + others.length;
   // Somebody who types the name of a place wants the place, then what goes on in it.
@@ -108,8 +113,10 @@ export default function Search({ params, active, close }: SheetProps<'search'>) 
       {happening.map((event, i) => <EventFound key={event.id} event={event} q={q} now={now} turn={i} onOpen={leaving(openEvent(event))} />)}
     </>
   ) : null;
-  // Each says itself what it is, so they need no headline.
-  const otherRows = others.length ? others.map((one, i) => <OtherFound key={one.key} one={one} q={q} turn={i} onOpen={one.stays ? (press) => { close(); one.open(press); } : leaving(one.open)} />) : null;
+  const row = (one: Other, i: number) => <OtherFound key={one.key} one={one} q={q} turn={i} onOpen={one.stays ? (press) => { close(); one.open(press); } : leaving(one.open)} />;
+  const rewards = others.filter(({ key }) => key.startsWith('offer-'));
+  // Each of the rest says itself what it is, so they need no headline.
+  const otherRows = others.length ? <>{others.filter((one) => !rewards.includes(one)).map(row)}{rewards.length ? <h3>{t('door_rewards')}</h3> : null}{rewards.map(row)}</> : null;
 
   return (
     <form className="q" noValidate onSubmit={(event) => { event.preventDefault(); rememberSearch(wanted.q); (document.activeElement as HTMLElement | null)?.blur(); }}>
@@ -143,7 +150,7 @@ export default function Search({ params, active, close }: SheetProps<'search'>) 
                     {named ? null : <>{otherRows}{eventRows}</>}
                     {!named && (otherRows || eventRows) && found?.length ? <h3>{t('places')}</h3> : null}
                     {found?.map((venue, i) => <PlaceFound key={venue.id} venue={venue} q={q} turn={i} looks={active && i < 6} onOpen={leaving(openVenue(venue))} />)}
-                    {named ? <>{eventRows}{otherRows}</> : null}
+                    {named ? <>{otherRows}{eventRows}</> : null}
                     {venues.moreError ? <p className="f-note" role="alert">{more?.title ?? t('moreFailed')}</p> : null}
                     {venues.hasMore ? <Button look="soft" onPress={() => void venues.loadMore()} busy={venues.loadingMore}>{t('more')}</Button> : null}
                     {found?.length ? <div className="q-foot">

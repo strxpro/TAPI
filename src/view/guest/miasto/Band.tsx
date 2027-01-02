@@ -1,5 +1,6 @@
 /** One place of the list as a strip of its own colour, from one edge of the screen to the other. Pulled aside, it is kept. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { minutesOnFoot } from '../../api';
 import type { VenueCard } from '../../api/contract';
 import { feel, Icon, Okno, PIN, PinShape, pressOf, widthOf, ZnakLokalu } from '../../kit';
 import { clamp, onDraw, rubber, Spring, SPRINGS, useDrag } from '../../motion';
@@ -13,6 +14,10 @@ import { openVenue, useSave } from './rows';
 import { words } from './words';
 import './lista.css';
 
+/** Farther than this nobody walks: only the distance is said, the same as on the map. */
+const WALK_MIN = 40;
+const PRICES = { 1: 'cheap', 2: 'fair', 3: 'dear' } as const;
+
 /** What is said of a place, the same in the list and in the deck. */
 export function usePlace(venue: VenueCard) {
   const t = useT(copy);
@@ -20,15 +25,18 @@ export function usePlace(venue: VenueCard) {
   const f = useFormat();
   const locale = useLocale();
   const open = f.open(venue.open);
-  const away = venue.distanceM === null ? null : f.distance(venue.distanceM);
+  const metres = venue.distanceM;
+  const walk = metres === null ? null : minutesOnFoot(metres);
+  const away = metres === null || walk === null ? null : walk <= WALK_MIN ? `${f.duration(walk)}, ${f.distance(metres)}` : f.distance(metres);
   const rating = venue.rating?.average.toLocaleString(f.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) ?? null;
   const mark = venue.sponsored ? glossary[locale].legal.ad : venue.mine ? o('yours') : venue.isNew ? o('fresh') : null;
   const online = venue.takesBookings ? o('bookOnline') : null;
   const sample = venue.sample ? o('example') : null;
+  const price = venue.priceLevel ? o(PRICES[venue.priceLevel]) : null;
   const where = away ?? venue.district ?? kindText(venue, locale);
   return {
-    open, rating, mark, online, sample, where,
-    label: [venue.name, mark, sample, kindText(venue, locale), open, rating ? o('whyRated', { rating }) : null, away ?? venue.district, online].filter(Boolean).join(', '),
+    open, rating, mark, online, sample, where, price,
+    label: [venue.name, mark, sample, kindText(venue, locale), open, rating ? o('whyRated', { rating }) : null, away ?? venue.district, price, online].filter(Boolean).join(', '),
     saveLabel: t(venue.saved ? 'unsaveNamed' : 'saveNamed', { name: venue.name }),
   };
 }
@@ -51,7 +59,7 @@ const FAR = 92;
 export function Band({ venue, turn, width }: { venue: VenueCard; turn: number; width: number }) {
   const beat = BEAT[turn % BEAT.length]!;
   const save = useSave('venue', venue);
-  const { label, saveLabel, open, rating, mark, online, sample, where } = usePlace(venue);
+  const { label, saveLabel, open, rating, mark, online, sample, where, price } = usePlace(venue);
   const card = useRef<HTMLDivElement>(null);
   const under = useRef<HTMLSpanElement>(null);
   const [x] = useState(() => new Spring(0, SPRINGS.recoil));
@@ -104,7 +112,7 @@ export function Band({ venue, turn, width }: { venue: VenueCard; turn: number; w
             <span className="ml-more">
               {rating ? <em><Icon name="star" size={14} filled />{rating}</em> : null}
               <span>{where}</span>
-              {(venue.priceLevel ?? 0) > 1 ? <span aria-hidden="true">{'•'.repeat(venue.priceLevel!)}</span> : null}
+              {price ? <span>{price}</span> : null}
             </span>
             {sample || online ? <span className="ml-tags">{sample ? <i>{sample}</i> : null}{online ? <i><Icon name="calendar" size={14} weight={2.3} />{online}</i> : null}</span> : null}
           </span>

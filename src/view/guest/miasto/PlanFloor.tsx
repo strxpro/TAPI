@@ -5,6 +5,7 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { currencyIn, useQuery, useSession } from '../../api';
 import type { Currency, PlanRequest, PlanStop } from '../../api/contract';
+import { PLANNER } from '../../config/business';
 import { Button, Chip, Droga, feel, Icon, Pietro, TextButton, Wait } from '../../kit';
 import { storage } from '../../feel/bridge';
 import { useFormat, useT } from '../../i18n/core';
@@ -16,11 +17,8 @@ import { Knob } from './Knob';
 import { draftOf } from './plans';
 import { words } from './words';
 
-/** What can be set, in whole złoty or euro; after the last one there is no limit. */
-const SUMS: Record<Currency, readonly number[]> = {
-  PLN: [0, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 140, 160, 180, 200, 250, 300, 350, 400, 500, 600, 800, 1000],
-  EUR: [0, 5, 10, 15, 20, 25, 30, 35, 40, 50, 60, 70, 80, 100, 120, 150, 200, 250, 300],
-};
+/** What can be set, in whole złoty or euro; after the last one there is no limit. The planner lays for exactly these. */
+const SUMS = { PLN: PLANNER.rungs.PLN.map((grosze) => grosze / 100), EUR: PLANNER.rungs.EUR.map((cents) => cents / 100) } satisfies Record<Currency, readonly number[]>;
 const FIRST: Record<Currency, number> = { PLN: 120, EUR: 40 };
 const KEY = 'city.budget';
 const QUARTER = 15;

@@ -30,6 +30,8 @@ type Way = 'list' | 'deck' | 'map';
 let lately: Exclude<Way, 'map'> = 'list';
 const SKY = 230;
 const YELLOW = 91;
+/** So close to now it is now, ms. */
+const SOON = 600_000;
 
 export default function Places({ params, entryKey, active }: ScreenProps<'guest.places'>) {
   const t = useT(copy);
@@ -62,7 +64,8 @@ export default function Places({ params, entryKey, active }: ScreenProps<'guest.
   useLight(entryKey, one?.hue ?? SKY);
 
   // The kind has its own row; everything else that is on stands here by its name, and a touch switches it off.
-  const on = useParts({ ...wanted, q: '', at: hour ?? null }).filter((part) => part.key !== one?.id);
+  const on = useParts({ ...wanted, q: '', at: hour ?? null }).filter(({ key }) => key !== one?.id && key !== 'at' && key !== 'open');
+  const whenOpen = hour ?? (wanted.open ? '' : null);
   const off = (change: Partial<typeof wanted>) => {
     feel('cofnij');
     if ('at' in change) router.setParams(entryKey, {});
@@ -94,6 +97,11 @@ export default function Places({ params, entryKey, active }: ScreenProps<'guest.
           ))}
         </div>
       ) : null}
+      <div className="ms-when"><Pasek label={o('when')} value={whenOpen === null ? 'all' : 'open'} height={44} options={[{ id: 'open', name: hour && Date.parse(hour) - now > SOON ? o('openAtHour', { time: f.time(hour) }) : o('openNow') }, { id: 'all', name: o('wayAll') }]}
+        onChange={(next) => {
+          if (hour) router.setParams(entryKey, {});
+          want({ open: next === 'open' });
+        }} /></div>
       {on.length ? <div className="od-on">{on.map((part) => <button key={part.key} type="button" data-press="" aria-label={o('off', { name: part.name })} onClick={() => off(part.off)}>{capital(part.name)}<Icon name="close" size={14} weight={2.6} /></button>)}</div> : null}
       {venues.status === 'loading' ? <Wait blocks={[[1.2, 1], [1, 1.2], [1.1, 1]]} height={210} /> : venues.status === 'error' ? (
         venues.error.code === 'offline' ? <Offline onAgain={venues.refetch} /> : <Problem onAgain={venues.refetch}>{problem?.body}</Problem>
