@@ -17,9 +17,9 @@ import { preloadCard, preloadSheet, type World } from './routes';
 import './corner.css';
 
 const copy = defineCopy({
-  pl: { open: 'Twoje konto', unread: 'Masz nowe powiadomienia', guest: 'Gość', search: 'Szukaj', city: 'Na miasto' },
-  en: { open: 'Your account', unread: 'You have new notifications', guest: 'Guest', search: 'Search', city: 'To town' },
-  it: { open: 'Il tuo account', unread: 'Hai nuove notifiche', guest: 'Ospite', search: 'Cerca', city: 'In città' },
+  pl: { open: 'Twoje konto', unread: 'Masz nowe powiadomienia', guest: 'Gość', search: 'Szukaj', city: 'Na miasto', cityShort: 'Miasto' },
+  en: { open: 'Your account', unread: 'You have new notifications', guest: 'Guest', search: 'Search', city: 'To town', cityShort: 'Town' },
+  it: { open: 'Il tuo account', unread: 'Hai nuove notifiche', guest: 'Ospite', search: 'Cerca', city: 'In città', cityShort: 'Città' },
 });
 
 /** How far between two levels, 0 to 1. */
@@ -80,7 +80,7 @@ export const Corner = memo(function Corner({ world, session, frameRef, away }: P
     return (
       <div ref={frameRef} className="corner" hidden={away}>
         <button type="button" className="find" aria-label={t('search')} onClick={() => { feel('dotyk'); sheets.open('here'); }}><Icon name="search" size={22} weight={2.4} /></button>
-        <button type="button" className="to-city" data-press="" onClick={(event) => { feel('dotyk'); void worlds.enter('guest', { origin: { x: event.clientX, y: event.clientY } }); }}><Icon name="city" size={22} weight={2} /><b>{t('city')}</b></button>
+        <button type="button" className="to-city" data-press="" aria-label={t('city')} onClick={(event) => { feel('dotyk'); void worlds.enter('guest', { origin: { x: event.clientX, y: event.clientY } }); }}><Icon name="city" size={22} weight={2} /><b>{t('cityShort')}</b></button>
       </div>
     );
   }

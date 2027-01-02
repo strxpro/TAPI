@@ -55,7 +55,8 @@ html[data-covered] .frame { content-visibility: hidden; }
 
 /* The corner that belongs to search and the face. A screen with a way out of its own has no face, so its title may be wider. */
 .layer { --avatar-room: 0px; }
-.layer[data-face] { --avatar-room: 146px; }
+.layer[data-face] { --avatar-room: 112px; }
+@media (max-width: 389px) { .layer[data-face] { --avatar-room: 104px; } }
 [data-frame=guest] .layer[data-face] { --avatar-room: 118px; }
 /* Search stands in the corner of every screen, so what a head has at its right ends before it. */
 [data-frame=guest] .layer.deep:not([data-full], [data-bare]) { --avatar-room: 58px; }
