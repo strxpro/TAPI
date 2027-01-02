@@ -101,8 +101,8 @@ export const inDays = (days) => new Date(clock() + days * DAY).toISOString();
 export const dateIn = (days) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(clock() + days * DAY);
 /** The day of taps and results turns at 5:00, so half past midnight still belongs to yesterday. */
 export const workDay = (days = 0) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(clock() + days * DAY - 5 * 3_600_000);
-/** `close` = `open`: around the clock, so the hour of the test does not matter. */
-export const ALWAYS = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((day) => [day, [{ open: '06:00', close: '06:00' }]]));
+/** `close` = `open`: around the clock, from the hour a day of TAPI begins, so the hour of the test does not matter: closing today leaves nothing of yesterday open. */
+export const ALWAYS = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((day) => [day, [{ open: '05:00', close: '05:00' }]]));
 export const PIN = { lat: 50.0612, lng: 19.9371 };
 export const GUEST_TERMS = TERMS.guest;
 export const APPLY = { termsVersion: TERMS.biz, phone: '+48 600 100 200', message: 'Prowadzę ten lokal.' };

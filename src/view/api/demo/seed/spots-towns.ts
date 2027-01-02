@@ -71,7 +71,7 @@ export function townSpots(id: string): readonly CitySpot[] {
   const name = NAMES[id] ?? '';
   return (LINES[id] ?? []).map(([key, kind, [pl, en, it], [notePl, noteEn, noteIt], lat, lng, address, district, stayMin, moods, interests, check = [], link = null]) => ({
     id: `spot-${id.slice(3, 5)}-${key}`, kind, name: { pl, en, it }, note: { pl: notePl, en: noteEn, it: noteIt }, lat, lng, address: `${address}, ${name}`, district, stayMin, moods, interests, check, link, cover: null,
-    town: { id, name: { pl: name, en: name, it: name }, country: id.startsWith('it') ? 'IT' as const : 'PL' as const },
+    town: { id, name: { pl: name, en: '', it: '' }, country: id.startsWith('it') ? 'IT' as const : 'PL' as const },
   }));
 }
 /** All of them, for the migration and the tests. */

@@ -21,7 +21,8 @@ const ITEM = {
 };
 /** A key is a uuid, as the app makes them. */
 const KEYS = { tap: crypto.randomUUID(), coupon: crypto.randomUUID(), message: crypto.randomUUID() };
-const PLAN = { get date() { return dateIn(1); }, from: '11:00', to: '18:00', moods: ['foodie'], pace: 'normal', budgetGrosze: null, start: null, seed: 7 };
+/** The sum is the one at which money changes nothing: the venue has another id in each world, so its luck must not decide. */
+const PLAN = { get date() { return dateIn(1); }, from: '11:00', to: '18:00', moods: ['foodie'], pace: 'normal', budgetGrosze: 10_000, start: null, seed: 7 };
 
 /**
  * One evening of one venue. `ask(who, method, args)` = it has to work, `no(who, method, args)` = it has to be refused.
@@ -444,7 +445,7 @@ export async function scenario(world) {
     await no('Celina', 'plans.get', { shareCode });
     await ask('Bartek', 'plans.get', { planId: plan.id });
     await ask('Bartek', 'plans.mine', {});
-    const TRIP = { ...PLAN, days: 3, firstFrom: '15:00', lastTo: '13:00', who: 'pair', people: 2, interests: ['art'], budgetGrosze: 60_000 };
+    const TRIP = { ...PLAN, days: 3, firstFrom: '15:00', lastTo: '13:00', who: 'pair', people: 2, interests: ['art'], budgetGrosze: 30_000 };
     const trip = await ask(null, 'plans.generate', TRIP);
     const kept = trip.stops.map(({ place: { type, id, day } }) => ({ type, id, day }));
     await ask('Bartek', 'plans.refill', { request: TRIP, stops: kept, day: 1 });
