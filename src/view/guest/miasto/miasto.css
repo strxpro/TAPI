@@ -116,7 +116,6 @@
 .od-map { position: absolute; left: 0; right: 0; }
 /* Behind the frames the map is only a memory of the town: a small soft picture, in the light of the place. */
 .od-town-behind { position: absolute; inset: 0; }
-.od-credit-map { position: absolute; left: 20px; bottom: calc(58px + var(--lift, 0px)); font: 600 12.5px/16px var(--font-text); pointer-events: none; }
 .od-cap { position: absolute; z-index: 7; left: 0; right: 0; pointer-events: none; }
 .od-cap > i { position: absolute; inset: 0; background: linear-gradient(var(--full) 8%, transparent); }
 [data-theme=dark] .od-cap > i { background: linear-gradient(var(--glow) 8%, transparent); }

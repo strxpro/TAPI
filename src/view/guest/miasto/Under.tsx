@@ -5,7 +5,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { feel } from '../../kit';
 import { useFormat, useT } from '../../i18n/core';
-import { Backdrop, hasBackdrop, type BackdropHandle } from '../../map/Backdrop';
+import { Backdrop, type BackdropHandle } from '../../map/Backdrop';
 import { clamp, lerp, onDraw, type Spring } from '../../motion';
 import { router } from '../../shell/app';
 import { foretell } from '../../shell/light';
@@ -70,7 +70,6 @@ export const Under = memo(function Under({ city: { town }, room, at, y, height, 
       <div className="od-town-behind" onClick={() => openMap(chosen)}>
         <Backdrop ref={picture} town={town.id} theme={theme} seen={FAINT[theme]} width={room.width} height={height} tip={tip} start={start} />
       </div>
-      {hasBackdrop(town.id) ? <span className="od-credit-map">© OpenStreetMap</span> : null}
     </div>
   );
 });
