@@ -16,7 +16,7 @@ import { wearAccent } from './accent';
 import { Flood, type FloodOrder } from './Flood';
 import { Nav } from './Nav';
 import { Near } from './Near';
-import { hasAvatar, hasFace, isFull, navStands, navVersion, subscribeNav } from './bar';
+import { hasAvatar, isFull, navStands, navVersion, subscribeNav } from './bar';
 import { isTab, preload, preloadRest, TABS, type Tab } from './routes';
 import { PANEL, PANEL_TAB, screenOn, tabShown } from './router';
 import { SheetRoom } from './SheetRoom';
@@ -186,7 +186,7 @@ export function Frame({ session, online, demo, queue = 0, welcome = false }: Fra
         ))}
       </main>
       <Nav world={world} tab={tabShown(shown.nav)} screen={panel ? null : top} badges={badges} frameRef={stage.nav} onHeld={glance} />
-      <Corner world={world} session={session} frameRef={stage.corner} away={!stands || !hasFace(top)} />
+      <Corner world={world} session={session} frameRef={stage.corner} away={!stands || !hasAvatar(top)} />
       {world === 'guest' && <Find gone={door || !stands || !hasAvatar(top) || nav.sheets.some(({ sheet }) => ASKS.has(sheet))} />}
       <Near shown={world === 'guest' && stands && !nav.sheets.length && !transition} />
       {door && <Welcome session={session} onEnd={closeDoor} />}

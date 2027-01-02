@@ -4,7 +4,6 @@ import { requireSession, usePages, useQuery, useSession } from '../../api';
 import { useT } from '../../i18n/core';
 import { Button, IconButton, PageHead, Pasek, Screen, Wait } from '../../kit';
 import { sheets, useScroll } from '../../shell/app';
-import { useNoFace } from '../../shell/bar';
 import { useLight } from '../../shell/light';
 import { preload, type RouteName, type ScreenProps } from '../../shell/routes';
 import { barwa } from '../../theme';
@@ -30,7 +29,6 @@ export default function Crew({ entryKey, active }: ScreenProps<'guest.crew'>) {
   const box = useRef<HTMLDivElement>(null);
   useScroll(entryKey, box);
   useLight(entryKey, HUE);
-  useNoFace(entryKey);
   useEffect(() => {
     if (!inside || !active) return;
     const timer = setTimeout(() => { for (const name of NEXT) void preload(name).catch(() => undefined); }, 250);
