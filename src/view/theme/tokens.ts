@@ -44,8 +44,8 @@ export function rememberHue(what: Coloured): void {
   if (hue !== undefined) known.set(what.id, hue);
 }
 
-/** For people, rooms and plans, which have no kind: far enough from each other to be told apart. */
-const SPREAD = [5, 22, 37, 62, 91, 125, 203, 232, 262, 293, 325, 355] as const;
+/** For people, rooms and plans, which have no kind: far enough from each other to be told apart, and nobody is green. */
+const SPREAD = [5, 22, 37, 62, 91, 309, 203, 232, 262, 293, 325, 355] as const;
 function spread(id: string): number {
   let hash = 0x811c9dc5;
   for (let i = 0; i < id.length; i++) hash = Math.imul(hash ^ id.charCodeAt(i), 0x01000193);

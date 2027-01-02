@@ -19,7 +19,7 @@ const WAYS: Record<HeardFrom, { hue: number; cut?: readonly [SampleId, number, n
   tiktok: { hue: 203, drawn: 'play', size: 84 },
   sticker: { hue: 92, drawn: 'sign', size: 84 },
   venue: { hue: 22, cut: ['wycinek-burger', 768, 860], size: 124 },
-  other: { hue: 125, cut: ['rzecz-rower', 420, 259], size: 116 },
+  other: { hue: 262, cut: ['rzecz-rower', 420, 259], size: 116 },
 };
 
 export default function Skad({ close }: SheetProps<'heard'>) {

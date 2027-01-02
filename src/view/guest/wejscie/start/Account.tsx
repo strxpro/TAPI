@@ -191,7 +191,7 @@ function Hello({ name, isNew, kind, busy, onNext }: { name: string; isNew: boole
       if (!el || !isNew) return;
       const [w, h] = [el.clientWidth, el.clientHeight];
       burst(el, 0, h * 0.72, { count: 22, power: 1250, way: 28, fan: 60, hues: [355, 232, 37], size: 30, ms: 1700 });
-      burst(el, w, h * 0.72, { count: 22, power: 1250, way: -28, fan: 60, hues: [150, 293, 325], size: 30, ms: 1700 });
+      burst(el, w, h * 0.72, { count: 22, power: 1250, way: -28, fan: 60, hues: [92, 293, 325], size: 30, ms: 1700 });
     }, 320);
     return () => clearTimeout(timer);
   }, []);

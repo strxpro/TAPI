@@ -14,7 +14,7 @@ export const LIKES: readonly { id: InterestId; hue: number; thing: Thing }[] = [
   { id: 'ice_cream', hue: 325, thing: { cut: ['rzecz-lody', 347, 460] } },
   { id: 'vinyl', hue: 203, thing: { cut: ['wycinek-plyta', 640, 639] } },
   { id: 'street_food', hue: 92, thing: { cut: ['rzecz-burger', 362, 400] } },
-  { id: 'art', hue: 125, thing: { kind: 'culture' } },
+  { id: 'art', hue: 203, thing: { kind: 'culture' } },
   { id: 'trips', hue: 355, thing: { cut: ['rzecz-rower', 420, 259] } },
   { id: 'dates', hue: 5, thing: { cut: ['wycinek-swieca', 342, 620] } },
   { id: 'books', hue: 262, thing: { cut: ['rzecz-ksiazki', 248, 520] } },
@@ -23,7 +23,7 @@ export const LIKES: readonly { id: InterestId; hue: number; thing: Thing }[] = [
   { id: 'breakfast', hue: 92, thing: { cut: ['wycinek-croissanty', 700, 497] } },
   { id: 'cinema', hue: 22, thing: { drawn: 'cinema' } },
   { id: 'sights', hue: 262, thing: { cut: ['rzecz-mariacki', 253, 520] } },
-  { id: 'markets', hue: 125, thing: { cut: ['rzecz-hortensje', 393, 440] } },
+  { id: 'markets', hue: 62, thing: { cut: ['rzecz-hortensje', 393, 440] } },
   { id: 'beauty', hue: 325, thing: { kind: 'beauty' } },
 ];
 

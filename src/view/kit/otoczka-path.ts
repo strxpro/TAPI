@@ -2,8 +2,8 @@
 import { clamp } from '../motion/spring';
 import type { Points } from './okno/shape';
 
-/** Yellow, pink, sky, lime, violet, orange. */
-const CANDY = [92, 350, 230, 125, 296, 40] as const;
+/** Yellow, pink, sky, orange, violet, lagoon. */
+const CANDY = [92, 350, 230, 40, 296, 203] as const;
 /** Closer than this on the wheel two colours are one for the eye. */
 const NEAR = 38;
 /** More pieces than this are a dotted line. */

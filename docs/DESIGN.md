@@ -33,7 +33,7 @@ Z **jednego odcienia** (0–360) wychodzi cały zestaw, osobno na dzień i na no
 | `--night`, `--shade`, `--sheen` | takie same w dzień i w nocy: zasłona na ciemnym zdjęciu, ciemna i jasna strona rysunku |
 
 - `{...barwa(lokal)}` na dowolnym elemencie ubiera wszystko w środku w kolor lokalu: odcień z jego zdjęcia, a gdy go nie ma, z rodzaju. `barwa('cafe')`, `barwa('biz')`, `barwa(210)` działają tak samo.
-- **Barwy są jasne i wesołe, nigdy ciemnozielone ani miętowe.** Czego nie ma: pól między limonką (125) a laguną (203). `hueFor` sam odsyła taki odcień do bliższego z nich, także gdy przyszedł ze zdjęcia lokalu.
+- **Barwy są jasne i wesołe, nigdy ciemnozielone ani miętowe.** Czego nie ma: pól między limonką (125) a laguną (203). `hueFor` sam odsyła taki odcień do bliższego z nich, także gdy przyszedł ze zdjęcia lokalu. Osoby, rozmowy i otoczki relacji nie dostają nawet limonki.
 - **Tusz to śliwka tak głęboka, że czyta się jak czerń** (`#1C1626`): litery i główny guzik. Ten sam odcień mają cienie, linie i cichsze litery.
 - Rodzaje: jedzenie 37, kawa 91, słodkie 355, sklepy 232, bar 293, klub 303, kultura 125, uroda 325, nocleg 262, inne 203.
 - Światy: gość to malina (5), firma słońce (92), panel TAPI kobalt (266, jedyne pole z białymi literami). Kolor zmienia się tylko razem z miejscem.
@@ -62,7 +62,7 @@ Jeden krój, **TAPI Sans** (Mona Sans, OFL), cztery stałe pliki: 560, 700, 800,
 | cel dotyku | co najmniej 44 px |
 | miejsce pod treścią na pasek | `--nav-room` |
 
-**Lupa ma prawy górny róg i nikomu go nie oddaje** (`Find` w `shell/Corner.tsx`): na zakładce, na ekranie otwartym z boku i nad arkuszem stoi w tym samym punkcie, nie rusza się przy przewijaniu, a szukanie wyrasta z niej i do niej wraca. Awatar stoi obok, tylko na zakładkach, ale nie w Znajomych (`useNoFace`): tam pełno twarzy, a moja jest w rzędzie kółek.
+**Lupa ma prawy górny róg i nikomu go nie oddaje** (`Find` w `shell/Corner.tsx`): na zakładce, na ekranie otwartym z boku i nad arkuszem stoi w tym samym punkcie, nie rusza się przy przewijaniu, a szukanie wyrasta z niej i do niej wraca. Awatar stoi obok na każdej zakładce, także w Znajomych; na Profilu jest wielki w treści.
 
 - Nagłówek ekranu zostawia jej miejsce: `padding-right: var(--avatar-room, 0px)`. Rama sama liczy, ile to jest. Guziki ekranu stoją przed lupą.
 - Arkusz kończy się pod jej linią. U dołu wchodzi dolnymi rogami pod menu, więc między nimi nie widać paska strony.

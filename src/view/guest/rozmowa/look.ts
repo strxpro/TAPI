@@ -10,7 +10,8 @@ const apart = (a: number, b: number): number => Math.abs(((a - b + 540) % 360) -
 /** My bubbles are painted in my colour. On a ground of nearly the same one they take the one across the circle, or they would melt into it. */
 export function mineHue(me: Id, theme: TalkTheme): number {
   const [own, ground] = [hueFor(me), THEME_HUE[theme]];
-  return apart(own, ground) < 40 ? (ground + 150) % 360 : own;
+  // From the rose that lies in the green, which no person is: a little further, to the lagoon.
+  return apart(own, ground) < 40 ? (ground + (theme === 'rose' ? 210 : 150)) % 360 : own;
 }
 
 export const REACTION_HUE: Record<ReactionKey, number> = { heart: 355, haha: 92, wow: 232, sad: 262, clap: 62, fire: 37, yes: 156, no: 293 };

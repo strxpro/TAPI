@@ -12,7 +12,7 @@ const PLACES = [
   { hue: 293, cut: null, size: 0.86, turn: -5 },
   { hue: 232, cut: THINGS.burger, size: 0.96, turn: 5 },
   { hue: 325, cut: THINGS.latarnia, size: 1.12, turn: -6 },
-  { hue: 125, cut: THINGS.ksiazki, size: 1.16, turn: 4 },
+  { hue: 203, cut: THINGS.ksiazki, size: 1.16, turn: 4 },
 ] as const;
 const CUP = 1;
 /** How much of the width the finger goes for one place, and which part of that way is enough. */
