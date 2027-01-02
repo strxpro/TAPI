@@ -10,7 +10,7 @@ export default defineFeature({
     'guest.bookings': () => import('./Kieszen').then(({ PocketScreen }) => ({ default: PocketScreen })),
   },
   cards: {
-    points: () => import('./Plansza'), saved: () => import('./Kept'), level: () => import('./Poziom'), rewards: () => import('./Rewards'),
+    points: () => import('./Plansza'), saved: () => import('./Kept'), level: () => import('./Poziom'), rewards: () => import('../nagrody/Sklep'),
     album: () => import('./Album'), coupons: () => import('./Kieszen'), plans: () => import('./Plany'),
   },
   sheets: { worlds: () => import('./WorldsSheet') },

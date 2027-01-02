@@ -160,7 +160,7 @@ describe('the app on the database', { skip: ready ? false : 'only with TAPI_APP=
     await expect(h.page.getByRole('button', { name: 'Panel TAPI' })).toBeVisible();
     const V = { venueId };
     const worlds = {
-      guest: [['guest.venue', V], ['guest.menu', V], ['guest.reviews', V], ['guest.event', { eventId }], ['guest.events'], ['guest.bookings'], ['guest.coupons'], ['guest.points'], ['guest.visits'], ['guest.saved'], ['guest.inbox'],
+      guest: [['guest.venue', V], ['guest.menu', V], ['guest.reviews', V], ['guest.event', { eventId }], ['guest.events'], ['guest.bookings'], ['guest.coupons'], ['guest.points'], ['guest.visits'], ['guest.shop'], ['guest.surprise'], ['guest.saved'], ['guest.inbox'],
         ['guest.ranking'], ['guest.plans'], ['guest.plan', { planId }], ['guest.planner'], ['guest.room', { roomId }], ['guest.privacy'], ['guest.notifications'], ['guest.account'], ['guest.interests'], ['guest.settings'], ['guest.help']],
       biz: ['today', 'bookings', 'redeem', 'offers', 'venue', 'card', 'hours', 'menu', 'photos', 'preview', 'results', 'reviews', 'settings', 'stands', 'team', 'plan'].map((name) => [`biz.${name}`, V]),
       admin: [['admin.queue'], ['admin.audit'], ['admin.broadcasts'], ['admin.business'], ['admin.events'], ['admin.flags'], ['admin.goal'], ['admin.people'], ['admin.person', { personId }], ['admin.spots'], ['admin.stands'], ['admin.venue', V], ['admin.venues']],

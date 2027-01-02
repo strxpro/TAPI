@@ -3,7 +3,6 @@
 /* The paint of a strip reaches past its fields and would let the whole card be dragged sideways. */
 .me-card .k-pasek:not([data-rolls]), .u-sheet .k-pasek:not([data-rolls]) { overflow-x: clip; }
 .me-card > .u-group:first-child:not([data-block]) { padding-top: 2px; }
-.me-have { font-size: 1rem; font-weight: 740; color: var(--sub); }
 .me-who { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .me-who > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .me-who em { font-style: normal; font-weight: 760; color: var(--ink); }
@@ -76,25 +75,6 @@
 .me-history { margin: 0; padding: 0; list-style: none; }
 .me-history > li[data-less] .wiersz-end { color: var(--sub); }
 
-/* ── a reward: what can be had now has its word on it ── */
-.me-prize { position: relative; container-type: inline-size; }
-.me-take { display: inline-grid; place-items: center; min-height: 38px; padding: 0 15px; border-radius: 19px; background: var(--i, var(--ink)); color: var(--f, var(--paper)); font-size: 1rem; font-weight: 800; letter-spacing: -.01em; }
-/* Large letters on a small phone: the button goes under the words instead of squeezing them. */
-@container (max-width: 18rem) {
-  .me-prize > .wiersz:has(.me-take) { flex-wrap: wrap; row-gap: 5px; padding-bottom: 12px; }
-  .me-prize > .wiersz:has(.me-take) > .wiersz-main { flex-basis: calc(100% - 75px); }
-  .me-prize > .wiersz:has(.me-take) > .wiersz-end { margin-left: 75px; }
-}
-.me-prize-bar { display: block; height: 8px; margin: -3px 2px 11px 73px; border-radius: 4px; background: var(--field); overflow: hidden; }
-.me-prize-bar > i { display: block; height: 100%; border-radius: inherit; background: var(--full); transform-origin: 0 50%; }
-/* Taken: its colour runs under the row and coins fly out of the code. */
-.me-prize[data-won]::before { content: ''; position: absolute; inset: 0 -10px; border-radius: 19px; background: var(--full); animation: me-won 1.5s var(--ease) both; }
-.me-prize[data-won] > .wiersz { position: relative; }
-@keyframes me-won { 0% { opacity: 0; clip-path: inset(0 0 0 100% round 19px); } 22% { opacity: 1; clip-path: inset(0 round 19px); } 62% { opacity: .8; } 100% { opacity: 0; clip-path: inset(0 round 19px); } }
-.me-coins { position: absolute; z-index: 2; right: 44px; top: 50%; pointer-events: none; }
-.me-coins > i { position: absolute; width: 13px; height: 13px; margin: -6px; border-radius: 50%; background: var(--full); box-shadow: 0 0 0 2px var(--ink); opacity: 0; animation: me-coin 900ms calc(120ms + var(--late)) var(--ease) both; }
-@keyframes me-coin { 0% { opacity: 1; transform: scale(.3); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
-
 /* ── what waits, the soonest first ── */
 .me-ahead { display: flex; flex-direction: column; gap: 6px; }
 .me-fold[data-open] .u-row-next { transform: rotate(180deg); }
@@ -165,6 +145,4 @@
 @media (prefers-reduced-motion: reduce) {
   .me-slot, .me-list, .me-new { transition-duration: 1ms !important; }
   .me-bar > i { animation: none; }
-  .me-coins { display: none; }
-  .me-prize[data-won]::before { animation-duration: 1ms; }
 }

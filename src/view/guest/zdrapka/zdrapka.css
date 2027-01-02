@@ -1,0 +1,66 @@
+/* ── the section and the screen ── */
+.zd-section { display: flex; flex-direction: column; }
+.zd-section > .naglowek-row { margin-bottom: 14px; }
+.zd-place { display: grid; place-items: center; }
+.zd-screen { position: absolute; inset: 0; background: var(--full); color: var(--onfull); --p-ink: var(--ink); --p-sub: var(--sub); --p-field: var(--field); --p-paper: var(--surf); }
+.zd-screen .k-main { gap: 0; }
+/* Paper lies on the colour of the screen: what is written on it takes the ink of paper, also in the dark. */
+.zd-screen :is(.zd-in, .zd-shop) { --ink: var(--p-ink); --sub: var(--p-sub); --field: var(--p-field); --paper: var(--p-paper); --f: var(--p-paper); --i: var(--p-ink); }
+.zd-screen .naglowek { text-align: center; }
+.zd-screen .zd-place { flex: 1; min-height: 0; padding-top: 10px; }
+.zd-balance .k-word { --size: calc(21px + var(--more)); }
+
+/* ── the card ── */
+.zd { position: relative; }
+.zd-empty { aspect-ratio: 22 / 23; }
+.zd-paper { position: absolute; inset: 0; background: var(--surf); }
+.zd-in { position: absolute; left: 0; right: 0; top: 0; display: grid; place-items: center; color: var(--ink); }
+.zd-hand { position: absolute; inset: 0; cursor: grab; }
+.zd-foil { display: block; width: 100%; height: 100%; pointer-events: none; }
+.zd-bump { position: absolute; pointer-events: none; }
+.zd-bump > i { position: relative; display: block; color: var(--glow); transition: transform var(--fade) var(--ease), opacity var(--press) linear; }
+.zd-bump > i::after { content: '?'; position: absolute; inset: 0 0 8%; display: grid; place-items: center; color: var(--deep); font: 900 var(--q)/1 var(--font-head); }
+.zd-bump[data-gone] > i { transform: scale(.2); opacity: 0; }
+.zd-crumbs { position: absolute; left: 0; top: 0; pointer-events: none; }
+.zd-crumb { position: absolute; width: 11px; height: 9px; margin: -5px; border-radius: 60% 40% 70% 30%; background: var(--full); opacity: 0; }
+.zd-crumb:nth-child(3n) { background: var(--glow); width: 7px; }
+
+/* ── what was inside ── */
+.zd-prize { display: flex; flex-direction: column; align-items: center; max-width: 78%; text-align: center; }
+.zd-prize > b { font-family: var(--font-head); font-weight: 900; line-height: .95; letter-spacing: -.06em; }
+.zd-prize > span { font-size: calc(18px + var(--more) * .6); font-weight: 750; line-height: 1.15; text-wrap: balance; }
+.zd-prize > strong { font-family: var(--font-head); font-size: calc(20px + var(--more) * .6); font-weight: 860; letter-spacing: -.02em; line-height: 1.05; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.zd-prize > em { font-style: normal; font-weight: 700; color: var(--sub); }
+.zd-prize[data-coupon] { max-width: 86%; margin-top: -14%; gap: 3px; }
+.zd-prize[data-coupon] > span:not(.zd-thing) { font-size: .9375rem; color: var(--sub); }
+.zd-prize > .k-button { margin-top: 8px; }
+.zd-thing { display: grid; place-items: center; }
+.zd-prize[data-fresh] { animation: zd-out 620ms var(--ease-spring) both; }
+@keyframes zd-out { from { transform: translateY(22%) scale(.3); opacity: 0; } 45% { opacity: 1; } 60% { transform: translateY(-9%) scale(1.22); } }
+.zd-sky { position: fixed; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; }
+.zd-sky > i { position: absolute; left: 0; top: 0; width: 20px; height: 21px; background: var(--full); }
+
+/* ── under it ── */
+.zd-how { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 106px; padding-top: 8px; justify-content: center; }
+.zd-say { text-align: center; font-family: var(--font-head); font-size: calc(21px + var(--more)); font-weight: 860; letter-spacing: -.02em; line-height: 1.15; text-wrap: balance; }
+.zd-section > .zd-say, .zd-screen .zd-say { min-height: 44px; display: flex; align-items: center; justify-content: center; }
+.zd-note { font-size: 1rem; font-weight: 700; text-align: center; text-wrap: balance; }
+.zd-aloud { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.zd-week { display: flex; align-items: flex-start; gap: 5px; padding: 6px 0 12px; list-style: none; }
+.zd-week > li { display: grid; place-items: center; padding-bottom: 3px; background: color-mix(in srgb, var(--onfull) 14%, transparent); font-family: var(--font-head); font-size: 14px; font-weight: 850; }
+.zd-week > li:last-child { font-size: 18px; }
+.zd-week > li[data-on] { background: var(--surf); color: var(--p-ink, var(--ink)); }
+.zd-week > li[data-new] { animation: zd-day 520ms var(--ease-spring) 700ms both; }
+@keyframes zd-day { from { transform: scale(0); } }
+
+/* ── the door to the shop ── */
+.zd-shop { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; margin-top: 14px; padding: 12px 150px 12px 18px; border-radius: var(--r-card); background: var(--surf); color: var(--ink); }
+.zd-shop-words { display: flex; flex-direction: column; min-width: 0; }
+.zd-shop-words > b { font-family: var(--font-head); font-size: calc(19px + var(--more) * .7); font-weight: 860; letter-spacing: -.02em; line-height: 1.1; }
+.zd-shop-words > small { font-size: .9375rem; font-weight: 600; color: var(--sub); line-height: 1.25; }
+.zd-shop-things { position: absolute; right: 10px; bottom: 9px; display: flex; }
+.zd-shop-things > i + i { margin-left: -14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .zd-prize[data-fresh], .zd-week > li[data-new] { animation: none; }
+}

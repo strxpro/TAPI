@@ -7,7 +7,7 @@ test('G-JA-01 bez konta: jedno zdanie, jedno wejście, a nagrody, noc, język i 
   // The rewards of this town are real, and nobody is told he lacks points before he has any.
   await expect(board(h).getByRole('button', { name: /^Nagrody \d+ do zdobycia/ })).toBeVisible();
   await go(h, 'Nagrody');
-  await expect(room(h).locator('.wiersz').first()).toBeVisible();
+  await expect(room(h).locator('.sh-card').first()).toBeVisible();
   await expect(room(h)).not.toContainText(/brakuje/i);
   await home(h);
   // Nothing that needs an account pretends to be here.
@@ -45,7 +45,7 @@ test('G-JA-01 nowe konto jest puste, a każda pustka ma jeden następny krok', {
   await expect(board(h).locator('.ty-slip')).toHaveCount(2);
   await expect(board(h).getByRole('button', { name: /^Zacznij tutaj/ })).toBeVisible();
   await go(h, 'Nagrody');
-  await expect(panel(h).getByRole('heading', { name: 'Do zdobycia: Kraków' })).toBeVisible();
+  await expect(room(h)).toContainText('Do pierwszej nagrody brakuje');
   await go(h, 'Zapisane');
   await expect(panel(h).getByRole('button', { name: 'Znajdź miejsce', exact: true })).toBeVisible();
   // A tab or a row with nothing behind it is not there.
@@ -70,12 +70,14 @@ test('G-JA-01 punkty: na co stać, album z tym, co znane, a pod liczbą poziom, 
   await go(h, 'Album');
   await expect(room(h).getByRole('button', { name: /, (jeszcze nie)?odkryte$/ })).toHaveCount(12);
   await go(h, 'Nagrody');
-  await expect(panel(h).getByRole('heading', { name: 'Stać Cię na' })).toBeVisible();
-  const one = room(h).locator('.wiersz').first();
+  await expect(room(h)).toContainText(/Stać Cię na \d+ nagr/);
+  const one = room(h).locator('.sh-card').first();
   const name = (await one.getAttribute('aria-label')).split(',')[0];
-  await expect(one).toContainText('Biorę');
   await h.tap(one);
-  await expect(h.page.getByRole('dialog').last()).toContainText(name);
+  await screen(h, 'guest.reward');
+  await expect(h.page.locator('[data-screen="guest.reward"]')).toContainText(name);
+  // A place that is shut at this hour shows itself instead.
+  await expect(button(h, /^(Biorę za \d+|Zobacz lokal)/)).toBeVisible();
   await back(h);
   // The number leads to one page that answers all: the level, what it is for, how points come, where they came from.
   await home(h);

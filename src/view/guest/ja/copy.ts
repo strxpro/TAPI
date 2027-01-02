@@ -12,7 +12,7 @@ export const copy = defineCopy({
     toTake: 'do wzięcia', toEarn: 'do zdobycia', waits: { one: 'czeka', few: 'czekają', many: 'czeka' }, forLater: 'na później', ofPlaces: { one: 'z {count} miejsca', few: 'z {count} miejsc', many: 'z {count} miejsc' }, toFind: 'do odkrycia',
     newsCount: { one: '{count} nowa', few: '{count} nowe', many: '{count} nowych' }, settingsHold: 'Język, miasto, powiadomienia', night: 'Noc', speakAndSet: 'Język i ustawienia', iHaveVenue: 'Mam lokal',
     helloText: 'Z kontem zbierasz punkty w lokalach i wymieniasz je na kupony.', open: 'Załóż konto', already: 'Masz już konto? Wejdziesz tym samym guzikiem.',
-    inTown: 'Do zdobycia: {town}', prizesTitle: 'Weź je za punkty', prizesStranger: `Pierwsza wizyta w lokalu to od razu ${FIRST} punktów.`, couponsTitle: 'Kupony i stoliki w jednym miejscu', couponsStranger: 'Rezerwujesz i odbierasz w telefonie, pokazujesz w lokalu.', plansTitle: 'Dzień ułożony za Ciebie',
+    couponsTitle: 'Kupony i stoliki w jednym miejscu', couponsStranger: 'Rezerwujesz i odbierasz w telefonie, pokazujesz w lokalu.', plansTitle: 'Dzień ułożony za Ciebie',
     nothingKept: 'Nic teraz nie czeka', nothingKeptText: 'Zarezerwuj stolik albo weź kupon na karcie lokalu. Znajdziesz je tutaj.',
 
     strangerTitle: 'Punkty zbierasz z kontem', strangerText: 'Za każdą wizytę w lokalu. Potem wymieniasz je na kupony.',
@@ -21,8 +21,7 @@ export const copy = defineCopy({
     goneBy: 'Konto zniknie najpóźniej {date}', goneText: 'Do tego dnia wszystko działa. Możesz się rozmyślić.', tooLate: 'Usuwanie konta już się zaczęło. Za późno, żeby je zatrzymać.', keep: 'Zostaję',
 
     people: { one: '{count} osoba', few: '{count} osoby', many: '{count} osób' }, waiting: 'czeka na odpowiedź', left: 'jeszcze {time}',
-    afford: 'Stać Cię na', youHave: 'masz {points}', soon: 'Jeszcze trochę', free: 'gratis', missing: 'brakuje {points}', morePrizes: 'Pokaż jeszcze {count}',
-    noPrizes: 'Na razie bez nagród', prizesThere: 'Nagrody w Krakowie', noPrizesText: '{town}: pojawią się, gdy lokale dodadzą oferty.', otherTown: 'Zmień miejscowość', prizesFailed: 'Nagrody się nie wczytały', pointsFailed: 'Punkty się nie wczytały', again: 'Spróbujmy jeszcze raz.',
+    otherTown: 'Zmień miejscowość', pointsFailed: 'Punkty się nie wczytały', again: 'Spróbujmy jeszcze raz.',
     albumKnown: { one: 'Znasz {seen} z {count} miejsca', few: 'Znasz {seen} z {count} miejsc', many: 'Znasz {seen} z {count} miejsc' }, albumNone: { one: '{count} miejsce czeka na odkrycie', few: '{count} miejsca czekają na odkrycie', many: '{count} miejsc czeka na odkrycie' }, albumDone: 'Komplet. Znasz tu każde miejsce.', albumMore: 'Rozłóż cały album', albumAll: 'Wszystkie pieczątki', albumSeen: '{name}, odkryte', albumNew: '{name}, jeszcze nieodkryte',
     quarters: 'Odkryta mapa', quartersOf: '{seen} z {count} części miasta',
     ways: 'Jak zdobywasz punkty', forFirst: 'Pierwsza wizyta w lokalu', forNext: 'Każda następna', forWeeks: 'Wizyty tydzień po tygodniu', upTo: 'do +{points}',
@@ -89,7 +88,7 @@ export const copy = defineCopy({
     toTake: 'yours to take', toEarn: 'to earn', waits: { one: 'waiting', other: 'waiting' }, forLater: 'for later', ofPlaces: { one: 'of {count} place', other: 'of {count} places' }, toFind: 'to discover',
     newsCount: { one: '{count} new', other: '{count} new' }, settingsHold: 'Language, town, notifications', night: 'Night', speakAndSet: 'Language and settings', iHaveVenue: 'I have a venue',
     helloText: 'With an account you collect points in venues and swap them for coupons.', open: 'Create an account', already: 'Already have one? The same button lets you in.',
-    inTown: 'Up for grabs in {town}', prizesTitle: 'Swap points for them', prizesStranger: `A first visit to a venue is ${FIRST} points straight away.`, couponsTitle: 'Coupons and tables in one place', couponsStranger: 'Book and collect on the phone, show it at the venue.', plansTitle: 'A day planned for you',
+    couponsTitle: 'Coupons and tables in one place', couponsStranger: 'Book and collect on the phone, show it at the venue.', plansTitle: 'A day planned for you',
     nothingKept: 'Nothing is waiting now', nothingKeptText: 'Book a table or take a coupon on a venue’s card. You will find them here.',
 
     strangerTitle: 'Points need an account', strangerText: 'You get them for every visit to a venue and swap them for coupons.',
@@ -98,8 +97,7 @@ export const copy = defineCopy({
     goneBy: 'The account goes by {date}', goneText: 'Everything works until that day. You can change your mind.', tooLate: 'The account is already being deleted. It is too late to stop it.', keep: 'I’m staying',
 
     people: { one: '{count} person', other: '{count} people' }, waiting: 'waiting for an answer', left: '{time} left',
-    afford: 'You can afford', youHave: 'you have {points}', soon: 'Nearly there', free: 'free', missing: '{points} to go', morePrizes: 'Show {count} more',
-    noPrizes: 'No rewards for now', prizesThere: 'Rewards in Kraków', noPrizesText: '{town}: they show up when venues add offers.', otherTown: 'Change town', prizesFailed: 'The rewards did not load', pointsFailed: 'Your points did not load', again: 'Let’s try again.',
+    otherTown: 'Change town', pointsFailed: 'Your points did not load', again: 'Let’s try again.',
     albumKnown: { one: 'You know {seen} of {count} place', other: 'You know {seen} of {count} places' }, albumNone: { one: '{count} place waits to be discovered', other: '{count} places wait to be discovered' }, albumDone: 'Complete. You know every place here.', albumMore: 'Unfold the whole album', albumAll: 'All stamps', albumSeen: '{name}, discovered', albumNew: '{name}, not discovered yet',
     quarters: 'Uncovered map', quartersOf: '{seen} of {count} parts of town',
     ways: 'How you earn points', forFirst: 'First visit to a venue', forNext: 'Every next one', forWeeks: 'Visits week after week', upTo: 'to +{points}',
@@ -166,7 +164,7 @@ export const copy = defineCopy({
     toTake: 'da prendere', toEarn: 'da guadagnare', waits: { one: 'ti aspetta', other: 'ti aspettano' }, forLater: 'per dopo', ofPlaces: { one: 'di {count} posto', other: 'di {count} posti' }, toFind: 'da scoprire',
     newsCount: { one: '{count} nuova', other: '{count} nuove' }, settingsHold: 'Lingua, località, notifiche', night: 'Notte', speakAndSet: 'Lingua e impostazioni', iHaveVenue: 'Ho un locale',
     helloText: 'Con un account raccogli punti nei locali e li scambi con i coupon.', open: 'Crea un account', already: 'Ce l’hai già? Entri con lo stesso pulsante.',
-    inTown: 'Da guadagnare: {town}', prizesTitle: 'Prendili con i punti', prizesStranger: `La prima visita in un locale vale subito ${FIRST} punti.`, couponsTitle: 'Coupon e tavoli in un solo posto', couponsStranger: 'Prenoti e prendi sul telefono, mostri nel locale.', plansTitle: 'La giornata già pronta',
+    couponsTitle: 'Coupon e tavoli in un solo posto', couponsStranger: 'Prenoti e prendi sul telefono, mostri nel locale.', plansTitle: 'La giornata già pronta',
     nothingKept: 'Adesso non c’è niente in attesa', nothingKeptText: 'Prenota un tavolo o prendi un coupon dalla scheda di un locale. Li trovi qui.',
 
     strangerTitle: 'I punti si raccolgono con un account', strangerText: 'Ne ricevi a ogni visita in un locale e li scambi con i coupon.',
@@ -175,8 +173,7 @@ export const copy = defineCopy({
     goneBy: 'L’account sparisce entro il {date}', goneText: 'Fino a quel giorno funziona tutto. Puoi ripensarci.', tooLate: 'L’eliminazione è già iniziata. È troppo tardi per fermarla.', keep: 'Resto',
 
     people: { one: '{count} persona', other: '{count} persone' }, waiting: 'in attesa di risposta', left: 'ancora {time}',
-    afford: 'Puoi permetterti', youHave: 'hai {points}', soon: 'Ci sei quasi', free: 'gratis', missing: 'mancano {points}', morePrizes: 'Altri premi: {count}',
-    noPrizes: 'Per ora nessun premio', prizesThere: 'Premi a Cracovia', noPrizesText: '{town}: arrivano quando i locali aggiungono offerte.', otherTown: 'Cambia località', prizesFailed: 'I premi non si sono caricati', pointsFailed: 'I punti non si sono caricati', again: 'Riproviamo.',
+    otherTown: 'Cambia località', pointsFailed: 'I punti non si sono caricati', again: 'Riproviamo.',
     albumKnown: { one: 'Conosci {seen} posto su {count}', other: 'Conosci {seen} posti su {count}' }, albumNone: { one: '{count} posto da scoprire', other: '{count} posti da scoprire' }, albumDone: 'Completo. Qui conosci ogni posto.', albumMore: 'Apri tutto l’album', albumAll: 'Tutti i timbri', albumSeen: '{name}, scoperto', albumNew: '{name}, ancora da scoprire',
     quarters: 'Mappa scoperta', quartersOf: '{seen} di {count} zone della città',
     ways: 'Come guadagni punti', forFirst: 'Prima visita in un locale', forNext: 'Ogni visita dopo', forWeeks: 'Visite settimana dopo settimana', upTo: 'fino a +{points}',

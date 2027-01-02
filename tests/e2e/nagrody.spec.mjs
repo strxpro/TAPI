@@ -39,29 +39,71 @@ test('G-NAGRODY-01 stan równa się sumie historii, także po kuponie', phone, a
   expect(shown.reduce((sum, text) => sum + Number.parseInt(text.replace('−', '-').replace('+', ''), 10), 0)).toBe(balance);
 });
 
-test('G-NAGRODY-02 na półce są tylko oferty lokali, które można wziąć', phone, async (h) => {
+const cards = (h) => room(h).locator('.sh-card');
+const pagesIn = async (h) => {
+  for (let n = -1; n !== (await cards(h).count()); ) {
+    n = await cards(h).count();
+    await cards(h).last().evaluate((one) => one.scrollIntoView());
+    await h.wait(250);
+  }
+};
+
+test('G-NAGRODY-02 w sklepie stoją wszystkie nagrody miasta, a „Stać Cię” zostawia te, na które są punkty', phone, async (h) => {
   await signIn(h);
   await visit(h, 3);
-  const offers = (await call(h, 'coupons.list', { claimable: true, limit: 50 })).value.items;
+  const all = (await call(h, 'coupons.list', { limit: 50 })).value.items;
+  const { balance } = (await call(h, 'points.get')).value;
   await rewards(h);
-  const part = room(h).locator('.u-group').filter({ hasText: /^Stać Cię na/ });
-  const shelf = part.locator('.wiersz');
-  await expect(shelf.first()).toBeVisible();
-  const more = part.getByRole('button', { name: /^Pokaż jeszcze/ });
-  if (await more.count()) await h.tap(more);
-  await expect(part.getByText('Biorę')).toHaveCount(offers.length);
-  await expect(shelf).toHaveCount(offers.length);
-  const said = (await shelf.allTextContents()).join(' ');
-  for (const offer of offers) expect(said).toContain(offer.venue.name);
+  await expect(room(h)).toContainText(`${balance} punkt`);
+  await pagesIn(h);
+  await expect(cards(h)).toHaveCount(all.length);
+  const said = (await cards(h).allTextContents()).join(' ');
+  for (const { venue } of all) expect(said).toContain(venue.name);
+  // What is too dear says how much is missing.
+  const dear = all.find(({ cost }) => cost > balance);
+  await expect(room(h).getByRole('button', { name: new RegExp(`^${dear.title.pl}, ${dear.venue.name}`) })).toContainText(`brakuje ${dear.cost - balance}`);
+  await h.tap(room(h).getByRole('switch', { name: 'Stać Cię' }));
+  await pagesIn(h);
+  const mine = all.filter(({ cost, left, my }) => cost > 0 && cost <= balance && left !== 0 && !['first_only', 'visits', 'used', 'sold_out'].includes(my.why));
+  await expect(cards(h)).toHaveCount(mine.length);
+  expect((await cards(h).allTextContents()).join(' ')).not.toContain('brakuje');
 });
 
-test('G-NAGRODY-02 wzięta nagroda stoi na liście ze swoim kodem i prowadzi do kuponu', phone, async (h) => {
+test('G-NAGRODY-02 lupa znajduje nagrodę i lokal, rodzaje pokazują swoje, a pustka mówi, co dalej', phone, async (h) => {
+  await signIn(h);
+  await rewards(h);
+  const glass = room(h).getByRole('searchbox', { name: 'Nagroda albo lokal' });
+  const [first] = (await call(h, 'coupons.list', { limit: 50 })).value.items;
+  await glass.fill(first.venue.name.toUpperCase());
+  await expect.poll(async () => (await cards(h).allTextContents()).every((text) => text.includes(first.venue.name))).toBe(true);
+  await glass.fill('takiego czegoś nie ma');
+  await expect(room(h).getByRole('heading', { name: 'Nic takiego tu nie ma' })).toBeVisible();
+  await h.tap(room(h).getByRole('button', { name: 'Pokaż wszystkie' }));
+  await expect(glass).toHaveValue('');
+  await h.tap(room(h).getByRole('group', { name: 'Rodzaje' }).getByRole('button', { name: 'Kawa' }));
+  await expect(cards(h).first()).toBeVisible();
+  const cafes = (await call(h, 'coupons.list', { limit: 50 })).value.items.filter(({ venue }) => venue.kind === 'cafe').length;
+  await expect(cards(h)).toHaveCount(cafes);
+});
+
+test('G-NAGRODY-02 karta rośnie z kafla, jeden guzik zamienia ją w kupon, a kod stoi potem u góry sklepu', phone, async (h) => {
   await signIn(h);
   await visit(h, 3);
-  const offer = (await call(h, 'coupons.list', { claimable: true, limit: 12 })).value.items.find((one) => one.cost > 0);
-  const claim = (await call(h, 'coupons.claim', { offerId: offer.id })).value;
-  await rewards(h);
-  const row = room(h).getByRole('button', { name: /Masz ten kupon/ });
+  const before = (await call(h, 'points.get')).value.balance;
+  await show(h, 'guest.shop');
+  const shop = h.page.locator('[data-screen="guest.shop"]');
+  await h.tap(shop.getByRole('switch', { name: 'Stać Cię' }));
+  await h.tap(shop.locator('.sh-card').first());
+  const take = top(h).getByRole('button', { name: /^Biorę za \d+/ });
+  await expect(take).toBeVisible();
+  const cost = Number((await take.innerText()).replace(/\D/g, ''));
+  await h.tap(take);
+  await expect.poll(() => h.page.evaluate(() => window.router.screen.name)).toBe('guest.claim');
+  expect((await call(h, 'points.get')).value.balance).toBe(before - cost);
+  const [claim] = (await call(h, 'coupons.mine', { status: 'active' })).value.items;
+  await h.wait(600);
+  await h.emit('back', {});
+  const row = shop.getByRole('button', { name: /Masz ten kupon/ });
   await expect(row).toContainText(`${claim.code.slice(0, 3)} ${claim.code.slice(3)}`);
   await h.tap(row);
   expect(await h.page.evaluate(() => window.router.screen.name)).toBe('guest.claim');

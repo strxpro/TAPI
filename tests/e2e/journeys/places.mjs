@@ -97,6 +97,7 @@ export const paramsOf = (it) => ({
   'guest.stories': { venueId: it.storyVenueId },
   'guest.stamp': { code: 'BR7K2XQM', via: 'typed' },
   'guest.claim': { claimId: it.claimId },
+  'guest.reward': it.offer,
   'guest.booking': { bookingId: it.bookingId },
   'guest.plan': { planId: it.planId },
   'guest.room': { roomId: it.roomId },

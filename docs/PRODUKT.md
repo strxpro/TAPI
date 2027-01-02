@@ -25,7 +25,7 @@ Trzy światy w jednej aplikacji. Ten sam zestaw klocków, inne kolory i inny tem
 3. **Mapa** — miasto za mgłą, która znika wokół odwiedzonych miejsc. Pinezki, karta lokalu wysuwana palcem, trasa pieszo (prawdziwa odległość albo żadna).
 4. **Wizytówka lokalu** — wielka nazwa, otwarte/zamknięte do której, zdjęcia, menu, oferta, wydarzenia, opinie, rezerwacja, zapisz, trasa, telefon, zgłoś.
 5. **Stuknij** — aparat (QR) i NFC, plus kod z klawiatury. Udane stuknięcie to najlepszy moment aplikacji: stempel, punkty, mgła znika, oferta dnia. Raz na lokal na dobę.
-6. **Punkty i nagrody** — stan, poziom, seria tygodni, historia. Kupon odbierasz przytrzymaniem; pokazuje kod QR + 6 znaków, ważny 10 minut; obsługa go potwierdza i telefon gościa od razu świętuje.
+6. **Punkty i nagrody** — stan, poziom, seria tygodni, historia. Nagrody to sklep: wszystkie kupony w mieście, lupa, rodzaje, „Stać Cię”. Raz dziennie niespodzianka do zdrapania albo wytrząśnięcia: coś dostaje każdy, za darmo, a serwer ustala co, zanim palec dotknie farby. Lokal sam decyduje, czy dorzuca do niej swój kupon i ile dziennie. Kupon odbierasz przytrzymaniem; pokazuje kod QR + 6 znaków, ważny 10 minut; obsługa go potwierdza i telefon gościa od razu świętuje.
 7. **Rezerwacja** — ile osób, kiedy, imię. Trzy dotknięcia. Status na żywo, odwołanie, przypomnienie.
 8. **Plan dnia** — klimat, pora, tempo → trasa 3–5 miejsc na osi czasu, które można przeciągać i wymieniać. Zapis, wysłanie znajomym.
 9. **Znajomi** — dodawani linkiem, kodem albo po nicku, grupy, rozmowy, relacje i kapsuły czasu, wspólny wieczór (pokój): czat, głosowanie dokąd idziemy, wspólne zdjęcia odsłaniane następnego dnia. Ranking tylko z prawdziwych punktów i tylko między znajomymi.
