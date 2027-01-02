@@ -312,8 +312,12 @@ const styles = StyleSheet.create({
   root: { justifyContent: 'space-between', overflow: 'hidden' },
   /** A point, not a box: everything about the window is laid round it. */
   middle: { position: 'absolute', width: 0, height: 0, alignItems: 'center', justifyContent: 'center' },
-  glass: { position: 'absolute', opacity: 0.3 },
-  piece: { position: 'absolute' },
+  /**
+   * `overflow`: only a view that clips gets its border from the graphics chip (`invalidateLayer` in RCTViewComponentView.mm).
+   * Any other is painted by the processor into a picture as big as its border: here 12 600 × 12 600 pixels, over 600 MB.
+   */
+  glass: { position: 'absolute', opacity: 0.3, overflow: 'hidden' },
+  piece: { position: 'absolute', overflow: 'hidden' },
   corner: { position: 'absolute', borderColor: WHITE },
   end: { position: 'absolute', width: LINE, height: LINE, borderRadius: LINE / 2, backgroundColor: WHITE },
   top: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, paddingHorizontal: 16 },
